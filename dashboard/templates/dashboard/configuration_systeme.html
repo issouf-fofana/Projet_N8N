@@ -109,7 +109,34 @@
             </div>
         </div>
 
-        <div class="d-flex gap-3 justify-content-end">
+        <div class="config-card mt-4">
+            <div class="config-card-header">
+                <i class="bi bi-hdd-network"></i>
+                <div>
+                    <h5>Chemins source SMB (dépôt d'origine)</h5>
+                    <small>Dossiers où les fichiers sont déposés à l'origine sur le réseau — lus par run_auto.py / watcher.py pour copier vers les dossiers d'import ci-dessus</small>
+                </div>
+            </div>
+            <div class="config-body">
+                {% for champ in champs_sources_smb %}
+                <div class="config-row">
+                    <div class="config-label">
+                        {{ champ.label }}
+                        <small>{{ champ.key }}</small>
+                    </div>
+                    <div class="config-input-wrap">
+                        <i class="bi bi-hdd-network config-input-icon"></i>
+                        <input type="text" name="{{ champ.key }}" value="{{ champ.value }}"
+                               class="config-input"
+                               placeholder="/mnt/... ou //serveur/partage/...">
+                    </div>
+                    <span class="badge-type badge-smb">SMB</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="d-flex gap-3 justify-content-end mt-3">
             <a href="{% url 'dashboard:dashboard' %}" class="btn btn-outline-secondary" style="border-radius:0;font-size:.85rem;">
                 <i class="bi bi-arrow-left"></i> Retour
             </a>

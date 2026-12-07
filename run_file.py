@@ -3,25 +3,39 @@ import shutil
 import re
 from datetime import datetime
 from collections import defaultdict
-
-SOURCE_BASE = "/mnt/partage-share"
+from decouple import Config, RepositoryEnv
 
 # Détection automatique du chemin selon la machine
 _script_dir = os.path.dirname(os.path.abspath(__file__))
 DEST_BASE = os.path.join(_script_dir, "media")
 
+# Chemins SOURCE lus depuis config.env (configurables via l'UI "Configuration système")
+_config_env_path = os.path.join(_script_dir, "config.env")
+_cfg = Config(RepositoryEnv(_config_env_path)) if os.path.exists(_config_env_path) else None
+SOURCE_BASE = "/mnt/partage-share"
+
+
+def _src(key, default):
+    if _cfg is not None:
+        try:
+            return _cfg(key, default=default)
+        except Exception:
+            return default
+    return default
+
+
 SOURCES = {
-    f"{SOURCE_BASE}/FOFANA/Etats Natacha/Commande/PRESENTATION_COMMANDE/ASTEN": "commande_asten",
-    f"{SOURCE_BASE}/FOFANA/Etats Natacha/Commande/PRESENTATION_COMMANDE/CMD CYRUS": "commande_cyrus",
-    f"{SOURCE_BASE}/FOFANA/Etats Natacha/Commande/PRESENTATION_COMMANDE/GPV": "commande_gpv",
-    f"{SOURCE_BASE}/FOFANA/Etats Natacha/Commande/PRESENTATION_COMMANDE/LEGEND": "commande_legend",
+    _src('SOURCE_SMB_COMMANDES_ASTEN', f"{SOURCE_BASE}/FOFANA/Etats Natacha/Commande/PRESENTATION_COMMANDE/ASTEN"): "commande_asten",
+    _src('SOURCE_SMB_COMMANDES_CYRUS', f"{SOURCE_BASE}/FOFANA/Etats Natacha/Commande/PRESENTATION_COMMANDE/CMD CYRUS"): "commande_cyrus",
+    _src('SOURCE_SMB_COMMANDES_GPV', f"{SOURCE_BASE}/FOFANA/Etats Natacha/Commande/PRESENTATION_COMMANDE/GPV"): "commande_gpv",
+    _src('SOURCE_SMB_COMMANDES_LEGEND', f"{SOURCE_BASE}/FOFANA/Etats Natacha/Commande/PRESENTATION_COMMANDE/LEGEND"): "commande_legend",
 
-    f"{SOURCE_BASE}/ASTEN/SALAMI/Mdme_Natacha/Vérification_BRS/BRS/BRS_IC": "br_ic",
-    f"{SOURCE_BASE}/ASTEN/SALAMI/Mdme_Natacha/Vérification_BRS/BRS/ASTEN/Receptions": "br_asten",
-    f"{SOURCE_BASE}/ASTEN/SALAMI/Mdme_Natacha/Vérification_BRS/Anomalies_BR_ASTEN": "anomalie_br",
+    _src('SOURCE_SMB_BR_IC', f"{SOURCE_BASE}/ASTEN/SALAMI/Mdme_Natacha/Vérification_BRS/BRS/BRS_IC"): "br_ic",
+    _src('SOURCE_SMB_BR_ASTEN', f"{SOURCE_BASE}/ASTEN/SALAMI/Mdme_Natacha/Vérification_BRS/BRS/ASTEN/Receptions"): "br_asten",
+    _src('SOURCE_SMB_ANOMALIE_BR', f"{SOURCE_BASE}/ASTEN/SALAMI/Mdme_Natacha/Vérification_BRS/Anomalies_BR_ASTEN"): "anomalie_br",
 
-    f"{SOURCE_BASE}/ASTEN/SALAMI/Mdme_Natacha/Verification_Factures_ASTEN/Fact_ASTEN": "facture_asten",
-    f"{SOURCE_BASE}/ASTEN/SALAMI/Mme_Jeannette/Vérification_Factures_GPV/Fact-CYRUS": "facture_cyrus",
+    _src('SOURCE_SMB_FACTURE_ASTEN', f"{SOURCE_BASE}/ASTEN/SALAMI/Mdme_Natacha/Verification_Factures_ASTEN/Fact_ASTEN"): "facture_asten",
+    _src('SOURCE_SMB_FACTURE_CYRUS', f"{SOURCE_BASE}/ASTEN/SALAMI/Mme_Jeannette/Vérification_Factures_GPV/Fact-CYRUS"): "facture_cyrus",
 }
 
 # Extensions acceptées par dossier (par défaut : csv uniquement)

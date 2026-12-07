@@ -3346,6 +3346,18 @@ def configuration_systeme(request):
         ('DOSSIER_VERSIONS_ASTEN',      'Versions Asten (Backup)',          'folder'),
     ]
 
+    CHAMPS_SOURCES_SMB = [
+        ('SOURCE_SMB_COMMANDES_ASTEN',  'Source SMB — Commandes Asten',     'smb'),
+        ('SOURCE_SMB_COMMANDES_CYRUS',  'Source SMB — Commandes Cyrus',     'smb'),
+        ('SOURCE_SMB_COMMANDES_GPV',    'Source SMB — Commandes GPV',       'smb'),
+        ('SOURCE_SMB_COMMANDES_LEGEND', 'Source SMB — Commandes Legend',    'smb'),
+        ('SOURCE_SMB_BR_IC',            'Source SMB — BR IC',               'smb'),
+        ('SOURCE_SMB_BR_ASTEN',         'Source SMB — BR Asten',            'smb'),
+        ('SOURCE_SMB_ANOMALIE_BR',      'Source SMB — Anomalies BR',        'smb'),
+        ('SOURCE_SMB_FACTURE_ASTEN',    'Source SMB — Factures Asten',      'smb'),
+        ('SOURCE_SMB_FACTURE_CYRUS',    'Source SMB — Factures Cyrus',      'smb'),
+    ]
+
     # Lire le fichier config.env
     def read_config():
         vals = {}
@@ -3445,7 +3457,7 @@ def configuration_systeme(request):
 
         vals = read_config()
         changed = []
-        for key, label, _ in CHAMPS:
+        for key, label, _ in CHAMPS + CHAMPS_SOURCES_SMB:
             new_val = request.POST.get(key, '').strip()
             if new_val != vals.get(key, ''):
                 update_config(key, new_val)
@@ -3471,6 +3483,7 @@ def configuration_systeme(request):
         return ''
     champs_ctx    = [{'key': k, 'label': l, 'type': t, 'value': vals.get(k) or get_default(k)} for k, l, t in CHAMPS]
     champs_ia_ctx = [{'key': k, 'label': l, 'type': t, 'value': vals.get(k) or get_default(k)} for k, l, t in CHAMPS_IA]
+    champs_sources_smb_ctx = [{'key': k, 'label': l, 'type': t, 'value': vals.get(k) or get_default(k)} for k, l, t in CHAMPS_SOURCES_SMB]
 
     # Charger config types fichiers + erreurs ignorées en arrière-plan
     import threading as _th
@@ -3488,6 +3501,7 @@ def configuration_systeme(request):
     return render(request, 'dashboard/configuration_systeme.html', {
         'champs': champs_ctx,
         'champs_ia': champs_ia_ctx,
+        'champs_sources_smb': champs_sources_smb_ctx,
         'ai_provider': ai_provider,
         'types_fichiers': types_fichiers_ctx,
         'erreurs_ignorees': erreurs_ignorees_ctx,

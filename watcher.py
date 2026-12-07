@@ -10,22 +10,37 @@ import time
 import subprocess
 import logging
 from pathlib import Path
+from decouple import Config, RepositoryEnv
 from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
 
 # ── Configuration ──────────────────────────────────────────────
+_SCRIPT_DIR_CFG = Path(__file__).parent
+_config_env_path = _SCRIPT_DIR_CFG / "config.env"
+_cfg = Config(RepositoryEnv(str(_config_env_path))) if _config_env_path.exists() else None
 SOURCE_BASE = "/mnt/partage-share"
 
+
+def _src(key, default):
+    if _cfg is not None:
+        try:
+            return _cfg(key, default=default)
+        except Exception:
+            return default
+    return default
+
+
+# Chemins SOURCE lus depuis config.env (configurables via l'UI "Configuration système")
 DOSSIERS_SURVEILLES = [
-    f"{SOURCE_BASE}/FOFANA/Etats Natacha/Commande/PRESENTATION_COMMANDE/ASTEN",
-    f"{SOURCE_BASE}/FOFANA/Etats Natacha/Commande/PRESENTATION_COMMANDE/CMD CYRUS",
-    f"{SOURCE_BASE}/FOFANA/Etats Natacha/Commande/PRESENTATION_COMMANDE/GPV",
-    f"{SOURCE_BASE}/FOFANA/Etats Natacha/Commande/PRESENTATION_COMMANDE/LEGEND",
-    f"{SOURCE_BASE}/ASTEN/SALAMI/Mdme_Natacha/Vérification_BRS/BRS/BRS_IC",
-    f"{SOURCE_BASE}/ASTEN/SALAMI/Mdme_Natacha/Vérification_BRS/BRS/ASTEN/Receptions",
-    f"{SOURCE_BASE}/ASTEN/SALAMI/Mdme_Natacha/Vérification_BRS/Anomalies_BR_ASTEN",
-    f"{SOURCE_BASE}/ASTEN/SALAMI/Mdme_Natacha/Verification_Factures_ASTEN/Fact_ASTEN",
-    f"{SOURCE_BASE}/ASTEN/SALAMI/Mme_Jeannette/Vérification_Factures_GPV/Fact-CYRUS",
+    _src('SOURCE_SMB_COMMANDES_ASTEN', f"{SOURCE_BASE}/FOFANA/Etats Natacha/Commande/PRESENTATION_COMMANDE/ASTEN"),
+    _src('SOURCE_SMB_COMMANDES_CYRUS', f"{SOURCE_BASE}/FOFANA/Etats Natacha/Commande/PRESENTATION_COMMANDE/CMD CYRUS"),
+    _src('SOURCE_SMB_COMMANDES_GPV', f"{SOURCE_BASE}/FOFANA/Etats Natacha/Commande/PRESENTATION_COMMANDE/GPV"),
+    _src('SOURCE_SMB_COMMANDES_LEGEND', f"{SOURCE_BASE}/FOFANA/Etats Natacha/Commande/PRESENTATION_COMMANDE/LEGEND"),
+    _src('SOURCE_SMB_BR_IC', f"{SOURCE_BASE}/ASTEN/SALAMI/Mdme_Natacha/Vérification_BRS/BRS/BRS_IC"),
+    _src('SOURCE_SMB_BR_ASTEN', f"{SOURCE_BASE}/ASTEN/SALAMI/Mdme_Natacha/Vérification_BRS/BRS/ASTEN/Receptions"),
+    _src('SOURCE_SMB_ANOMALIE_BR', f"{SOURCE_BASE}/ASTEN/SALAMI/Mdme_Natacha/Vérification_BRS/Anomalies_BR_ASTEN"),
+    _src('SOURCE_SMB_FACTURE_ASTEN', f"{SOURCE_BASE}/ASTEN/SALAMI/Mdme_Natacha/Verification_Factures_ASTEN/Fact_ASTEN"),
+    _src('SOURCE_SMB_FACTURE_CYRUS', f"{SOURCE_BASE}/ASTEN/SALAMI/Mme_Jeannette/Vérification_Factures_GPV/Fact-CYRUS"),
 ]
 
 # Délai d'attente après le dernier événement avant de lancer l'import (secondes)
