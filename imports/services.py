@@ -1,8 +1,17 @@
 import csv
 import os
 import re
+import sys
 import unicodedata
 import pandas as pd
+
+# Certains exports (BR Asten notamment) contiennent des lignes avec un champ
+# anormalement long (ex: donnée corrompue, retour chariot manquant fusionnant
+# plusieurs lignes) qui dépasse la limite par défaut du module csv (131072
+# octets) et fait échouer tout l'import du fichier avec
+# "field larger than field limit". On relève la limite au maximum supporté
+# par la plateforme pour ne plus bloquer sur ce cas.
+csv.field_size_limit(min(sys.maxsize, 2**31 - 1))
 from datetime import datetime
 from pathlib import Path
 from django.conf import settings
