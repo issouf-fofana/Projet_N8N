@@ -125,12 +125,14 @@
                         <small>{{ champ.key }}</small>
                     </div>
                     <div class="config-input-wrap">
-                        <i class="bi bi-hdd-network config-input-icon"></i>
+                        <i class="bi bi-{% if champ.type == 'text' %}clock-history{% else %}hdd-network{% endif %} config-input-icon"></i>
                         <input type="text" name="{{ champ.key }}" value="{{ champ.value }}"
                                class="config-input"
-                               placeholder="/mnt/... ou //serveur/partage/...">
+                               placeholder="{% if champ.type == 'text' %}ex: 2{% else %}/mnt/... ou //serveur/partage/...{% endif %}">
                     </div>
-                    <span class="badge-type badge-smb">SMB</span>
+                    <span class="badge-type badge-{{ champ.type }}">
+                        {% if champ.type == 'text' %}MIN{% else %}SMB{% endif %}
+                    </span>
                 </div>
                 {% endfor %}
             </div>

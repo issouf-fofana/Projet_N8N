@@ -230,9 +230,10 @@ def run_once(known_files_cache):
 
 
 def main():
+    interval_default = int(_src('INTERVALLE_RUN_AUTO_MINUTES', '2'))
     parser = argparse.ArgumentParser(description="Surveillance continue SMB → media/")
     parser.add_argument('--once', action='store_true', help='Une seule passe puis quitter')
-    parser.add_argument('--interval', type=int, default=2, help='Intervalle en minutes (défaut: 2)')
+    parser.add_argument('--interval', type=int, default=interval_default, help=f'Intervalle en minutes (défaut: {interval_default}, lu depuis config.env)')
     args = parser.parse_args()
 
     interval_sec = args.interval * 60
