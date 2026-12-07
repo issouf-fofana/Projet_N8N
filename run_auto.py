@@ -240,7 +240,7 @@ def main():
 
     log("=" * 55)
     log("  Surveillance démarrée")
-    log(f"  Source     : {SOURCE_BASE}")
+    log(f"  Sources    : {len(SOURCES)} dossier(s) (voir config.env — SOURCE_SMB_*)")
     log(f"  Destination: {DEST_BASE}")
     if not args.once:
         log(f"  Intervalle : toutes les {args.interval} minute(s)")
