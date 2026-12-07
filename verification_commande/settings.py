@@ -85,6 +85,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'core.context_processors.ecarts_notification',
+                'core.context_processors.config_run_auto',
             ],
         },
     },
@@ -186,6 +187,9 @@ DOSSIER_ANOMALIE_BR = config('DOSSIER_ANOMALIE_BR', default='anomalie_br')
 DOSSIER_FACTURE_BACKUP = config('DOSSIER_FACTURE_BACKUP', default='facture_backup')
 # Factures Sage (fichiers CSV)
 DOSSIER_FACTURES_SAGE = config('DOSSIER_FACTURES_SAGE', default='smb://10.0.70.150/automate-ic/ARCHIVES')
+
+# Intervalle (minutes) de run_auto.py — utilisé pour afficher le compteur "Prochain import" dans l'UI
+INTERVALLE_RUN_AUTO_MINUTES = config('INTERVALLE_RUN_AUTO_MINUTES', default=2, cast=int)
 FACTURES_SAGE_PREFIX = config('FACTURES_SAGE_PREFIX', default='SAGE-I-SP_')
 
 def get_dossier_path(dossier_config):

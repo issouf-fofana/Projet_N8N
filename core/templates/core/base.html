@@ -1716,9 +1716,11 @@
         // Ne pas afficher le bandeau import sur les pages tickets/email
         if (!banner || window.location.pathname.startsWith('/tickets/')) return;
 
+        var intervalleRunAutoSec = {{ intervalle_run_auto_minutes|default:2 }} * 60;
         function prochainImport() {
             var now = new Date();
-            var restant = 300 - ((now.getMinutes() % 5) * 60 + now.getSeconds());
+            var cycleMin = intervalleRunAutoSec / 60;
+            var restant = intervalleRunAutoSec - ((now.getMinutes() % cycleMin) * 60 + now.getSeconds());
             var m = Math.floor(restant / 60), s = restant % 60;
             return 'Prochain import dans ' + (m > 0 ? m + 'min ' : '') + s + 's';
         }

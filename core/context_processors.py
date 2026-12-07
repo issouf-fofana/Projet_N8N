@@ -1,4 +1,13 @@
+from django.conf import settings
 from django.utils import timezone
+
+
+def config_run_auto(request):
+    """Expose l'intervalle de run_auto.py (config.env) pour le compteur 'Prochain import' du bandeau."""
+    try:
+        return {'intervalle_run_auto_minutes': int(getattr(settings, 'INTERVALLE_RUN_AUTO_MINUTES', 2))}
+    except (TypeError, ValueError):
+        return {'intervalle_run_auto_minutes': 2}
 
 
 def ecarts_notification(request):

@@ -3356,7 +3356,7 @@ def configuration_systeme(request):
         ('SOURCE_SMB_ANOMALIE_BR',      'Source SMB — Anomalies BR',        'smb'),
         ('SOURCE_SMB_FACTURE_ASTEN',    'Source SMB — Factures Asten',      'smb'),
         ('SOURCE_SMB_FACTURE_CYRUS',    'Source SMB — Factures Cyrus',      'smb'),
-        ('INTERVALLE_RUN_AUTO_MINUTES', 'Intervalle copie SMB → media (minutes)', 'text'),
+        ('INTERVALLE_RUN_AUTO_MINUTES', 'Intervalle copie SMB → media (minutes) — pilote aussi le compteur "Prochain import"', 'text'),
     ]
 
     # Lire le fichier config.env
