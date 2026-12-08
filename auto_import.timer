@@ -1,8 +1,8 @@
 [Unit]
-Description=Lance auto_import toutes les 5 minutes (import BR/factures même sans événement SMB — watchdog peu fiable sur montage CIFS)
+Description=Lance auto_import toutes les 2 minutes (import BR/factures même sans événement SMB — watchdog peu fiable sur montage CIFS)
 
 [Timer]
-OnCalendar=*:0/5
+OnCalendar=*:0/2
 Persistent=true
 
 [Install]
