@@ -1627,13 +1627,37 @@ def accueil(request):
     except:
         stats_br = {'total': 0, 'integres': 0, 'non_integres': 0, 'taux_integration': 0, 'taux_non_integration': 0}
     
-    # FACTURES (Cyrus/Asten — stats SQL rapides)
+    # FACTURES (Cyrus/Asten — filtrées sur la période sélectionnée, comme Asten/GPV/Legend/BR)
     try:
-        from imports.services import get_factures_stats_sql
-        fv_sql = get_factures_stats_sql()
-        nb_int_acc  = fv_sql.get('integrees', 0) + fv_sql.get('integrees_vide', 0)
-        nb_eca_acc  = fv_sql.get('ecarts', 0)
-        nb_tot_acc  = fv_sql.get('total', 0)
+        from django.db import connection as _conn_fact
+        _ck_fact = 'accueil_factures_' + str(date_debut) + '_' + str(date_fin)
+        fact_agg = _cache.get(_ck_fact)
+        if fact_agg is None:
+            with _conn_fact.cursor() as _cur_fact:
+                _sql = """
+                    SELECT
+                        COUNT(*) AS total,
+                        COUNT(*) FILTER (WHERE m.statut_effectif IN ('integre', 'integre_vide')) AS integrees,
+                        COUNT(*) FILTER (WHERE m.statut_effectif = 'non_integre') AS ecarts
+                    FROM mv_factures_joined m
+                    LEFT JOIN core_magasin fa ON fa.code = m.cidc
+                    WHERE COALESCE(fa.exclure_factures, false) = false
+                """
+                _params = []
+                if date_debut:
+                    _sql += " AND m.dfac_date >= %s"
+                    _params.append(date_debut)
+                if date_fin:
+                    _sql += " AND m.dfac_date <= %s"
+                    _params.append(date_fin)
+                _cur_fact.execute(_sql, _params)
+                _cols = [d[0] for d in _cur_fact.description]
+                fact_agg = dict(zip(_cols, _cur_fact.fetchone()))
+            _cache.set(_ck_fact, fact_agg, 60)  # 1 min
+
+        nb_tot_acc = fact_agg['total'] or 0
+        nb_int_acc = fact_agg['integrees'] or 0
+        nb_eca_acc = fact_agg['ecarts'] or 0
         taux_int = round(nb_int_acc / nb_tot_acc * 100, 2) if nb_tot_acc else 0
         stats_factures = {
             'total':               nb_tot_acc,
