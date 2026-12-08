@@ -1612,8 +1612,11 @@ def scanner_et_importer_fichiers():
                         print(f"[BR Asten] {fichier.name} → {import_obj.nombre_lignes} lignes importées")
                     else:
                         print(f"[BR Asten] {fichier.name} → 0 nouvelles lignes (déjà en base).")
+                    supprimer_fichier_source(fichier)
                 elif import_obj:
                     print(f"[BR Asten] {fichier.name} → Erreur : {import_obj.statut}")
+            elif import_existant and import_existant.statut == 'termine':
+                supprimer_fichier_source(fichier)
         except Exception as e:
             print(f"Erreur import fichier BR Asten {fichier.name}: {e}")
             # Marquer l'import comme erreur pour éviter les tentatives répétées
@@ -1645,6 +1648,7 @@ def scanner_et_importer_fichiers():
                     type_fichier='br_ic', nom_fichier=f_ic.name, statut='termine'
                 ).first()
                 if import_existant and import_existant.date_import and import_existant.date_import >= date_modif_fichier_tz:
+                    supprimer_fichier_source(f_ic)
                     continue
 
                 from br.models import BRICLigne
@@ -1662,6 +1666,7 @@ def scanner_et_importer_fichiers():
                     nombre_lignes=nb, nombre_nouveaux=nb, statut='termine'
                 )
                 print(f"[BR IC] {f_ic.name} → {nb} lignes en base")
+                supprimer_fichier_source(f_ic)
             except Exception as e:
                 try:
                     imp = ImportFichier.objects.filter(type_fichier='br_ic', nom_fichier=f_ic.name, statut='en_cours').first()
