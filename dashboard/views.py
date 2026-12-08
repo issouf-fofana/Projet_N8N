@@ -5239,6 +5239,7 @@ def activite_live(request):
 def api_activite(request):
     """API JSON — dernières activités pour le polling du journal live."""
     import os
+    import json
     from imports.models import ImportFichier
     from django.utils import timezone as _tz
 
@@ -5286,12 +5287,43 @@ def api_activite(request):
     with _import_lock:
         import_bg = dict(_import_state)
 
+    # ── Récupération fichiers SMB (copies run_auto.py → media/) ───────────
+    # Lu depuis logs/run_auto_copies.jsonl (JSON lines écrit par run_auto.py
+    # à chaque copie réussie). Permet de voir, par source (Cyrus, Asten...),
+    # quand le dernier fichier a été récupéré — indépendamment de l'import DB.
+    copies_log_path = os.path.join(settings.BASE_DIR, 'logs', 'run_auto_copies.jsonl')
+    recuperation_sources = {}
+    if os.path.exists(copies_log_path):
+        try:
+            with open(copies_log_path, 'r', encoding='utf-8', errors='replace') as f:
+                lines = f.readlines()[-2000:]
+            for line in lines:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    entry = json.loads(line)
+                except ValueError:
+                    continue
+                source = entry.get('source', '?')
+                stats = recuperation_sources.setdefault(source, {'dernier_fichier': None, 'derniere_ts': None, 'nb_recent': 0})
+                stats['nb_recent'] += 1
+                if stats['derniere_ts'] is None or entry.get('ts', '') > stats['derniere_ts']:
+                    stats['derniere_ts'] = entry.get('ts')
+                    stats['dernier_fichier'] = entry.get('fichier')
+        except Exception:
+            pass
+    recuperation_sources = [
+        {'source': k, **v} for k, v in sorted(recuperation_sources.items())
+    ]
+
     return JsonResponse({
         'imports':        imports,
         'log_lines':      log_lines,
         'run_auto_actif': run_auto_actif,
         'import_bg':      import_bg,
         'now':            _tz.now().isoformat(),
+        'recuperation_sources': recuperation_sources,
     })
 
 

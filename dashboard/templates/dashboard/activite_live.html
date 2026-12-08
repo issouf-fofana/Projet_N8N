@@ -49,6 +49,14 @@
 .refresh-info { margin-left:auto; font-size:0.75rem; color:#9ca3af; display:flex; align-items:center; gap:6px; }
 .spinner-sm { width:12px; height:12px; border:2px solid #e5e7eb; border-top-color:#6366f1; border-radius:50%; animation:spin .7s linear infinite; }
 @keyframes spin { to { transform:rotate(360deg); } }
+
+/* Panneau récupération SMB */
+.recup-table { width:100%; border-collapse:collapse; font-size:0.82rem; }
+.recup-table th { background:#f8fafc; padding:8px 14px; text-align:left; font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:#6b7280; border-bottom:2px solid #e5e7eb; white-space:nowrap; }
+.recup-table td { padding:7px 14px; border-bottom:1px solid #f3f4f6; vertical-align:middle; }
+.recup-table tr:hover td { background:#f0f7ff; }
+.recup-stale { color:#dc2626; font-weight:600; }
+.recup-ok    { color:#059669; font-weight:600; }
 </style>
 {% endblock %}
 
@@ -109,6 +117,30 @@
 
 </div>
 
+<div style="padding:0 20px 20px">
+    <div class="act-panel" style="width:100%">
+        <div class="act-header">
+            <i class="bi bi-hdd-network" style="color:#f59e0b"></i>
+            <h2>Récupération fichiers (SMB → media/)</h2>
+        </div>
+        <div class="act-body">
+            <table class="recup-table">
+                <thead>
+                    <tr>
+                        <th>Source</th>
+                        <th>Dernier fichier copié</th>
+                        <th>Récupéré le</th>
+                        <th>Copies récentes</th>
+                    </tr>
+                </thead>
+                <tbody id="recup-tbody">
+                    <tr><td colspan="4" class="text-center text-muted py-4">Chargement…</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
 <script>
 const API_URL = "{% url 'dashboard:api_activite' %}";
 const INTERVAL = 5000; // 5 secondes
@@ -117,7 +149,17 @@ const LABELS = {
     asten:'Asten', cyrus:'Cyrus', gpv:'GPV', legend:'Legend',
     br_asten:'BR Asten', br_ic:'BR IC',
     facture_asten:'Fact. Asten', facture_cyrus:'Fact. Cyrus',
-    facture_backup:'Backup'
+    facture_backup:'Backup',
+    commande_asten:'Cmd. Asten', commande_cyrus:'Cmd. Cyrus',
+    commande_gpv:'Cmd. GPV', commande_legend:'Cmd. Legend',
+    anomalie_br:'Anomalies BR'
+};
+
+// Les dossiers de run_auto.py (ex: commande_cyrus) n'ont pas tous un badge CSS
+// dédié : on retombe sur le badge du type le plus proche.
+const BADGE_CLASS = {
+    commande_asten:'asten', commande_cyrus:'cyrus', commande_gpv:'gpv', commande_legend:'legend',
+    anomalie_br:'br_asten'
 };
 
 function fmtDate(iso) {
@@ -166,6 +208,31 @@ function renderLog(lines) {
     term.scrollTop = term.scrollHeight;
 }
 
+function renderRecuperation(sources) {
+    const tbody = document.getElementById('recup-tbody');
+    if (!sources.length) {
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4"><i class="bi bi-inbox"></i> Aucune copie enregistrée (logs/run_auto_copies.jsonl)</td></tr>';
+        return;
+    }
+    const now = new Date();
+    tbody.innerHTML = sources.map(s => {
+        const label = LABELS[s.source] || s.source;
+        const badgeClass = BADGE_CLASS[s.source] || s.source;
+        let staleClass = '', staleLabel = '';
+        if (s.derniere_ts) {
+            const ageMin = (now - new Date(s.derniere_ts)) / 60000;
+            if (ageMin > 60) { staleClass = 'recup-stale'; staleLabel = ' (inactif depuis ' + Math.round(ageMin / 60) + 'h)'; }
+            else { staleClass = 'recup-ok'; }
+        }
+        return `<tr>
+            <td><span class="badge-type badge-${badgeClass}">${label}</span></td>
+            <td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${s.dernier_fichier || ''}">${s.dernier_fichier || '—'}</td>
+            <td class="${staleClass} text-nowrap">${fmtDate(s.derniere_ts)}${staleLabel}</td>
+            <td class="text-end">${s.nb_recent}</td>
+        </tr>`;
+    }).join('');
+}
+
 function renderRunBadge(actif) {
     const badge = document.getElementById('run-badge');
     const label = document.getElementById('run-label');
@@ -181,6 +248,7 @@ async function refresh() {
         renderImports(data.imports);
         renderLog(data.log_lines);
         renderRunBadge(data.run_auto_actif);
+        renderRecuperation(data.recuperation_sources || []);
         document.getElementById('last-refresh').textContent = 'Mis à jour ' + new Date().toLocaleTimeString('fr-FR');
     } catch(e) {
         document.getElementById('last-refresh').textContent = 'Erreur réseau';

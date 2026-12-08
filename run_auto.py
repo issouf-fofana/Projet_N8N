@@ -14,6 +14,7 @@ import os
 import sys
 import shutil
 import re
+import json
 import argparse
 import time
 from datetime import datetime
@@ -81,6 +82,41 @@ def log(msg):
     print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] {msg}", flush=True)
 
 
+# ── Log structuré des copies, consultable depuis l'UI (page "Récupération fichiers") ──
+COPY_LOG_PATH = os.path.join(_script_dir, "logs", "run_auto_copies.jsonl")
+COPY_LOG_MAX_LINES = 2000  # rotation simple : on retronque au-delà
+
+
+def log_copie(folder_name, filename, source_dir):
+    """Ajoute une entrée JSON lines pour une copie réussie (source → media/)."""
+    try:
+        os.makedirs(os.path.dirname(COPY_LOG_PATH), exist_ok=True)
+        entry = {
+            "ts": datetime.now().isoformat(timespec="seconds"),
+            "source": folder_name,
+            "fichier": filename,
+            "dossier_source": source_dir,
+        }
+        with open(COPY_LOG_PATH, "a", encoding="utf-8") as f:
+            f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    except Exception as e:
+        log(f"  [LOG] Impossible d'écrire {COPY_LOG_PATH} : {e}")
+
+
+def _rotation_log_copies():
+    """Si le fichier dépasse COPY_LOG_MAX_LINES, ne garde que les plus récentes."""
+    try:
+        if not os.path.exists(COPY_LOG_PATH):
+            return
+        with open(COPY_LOG_PATH, "r", encoding="utf-8") as f:
+            lines = f.readlines()
+        if len(lines) > COPY_LOG_MAX_LINES:
+            with open(COPY_LOG_PATH, "w", encoding="utf-8") as f:
+                f.writelines(lines[-COPY_LOG_MAX_LINES:])
+    except Exception as e:
+        log(f"  [LOG] Rotation impossible : {e}")
+
+
 def get_known_files(dest_dir, extensions):
     """Retourne l'ensemble des noms de fichiers déjà présents dans dest."""
     if not os.path.isdir(dest_dir):
@@ -139,6 +175,7 @@ def scan_source(source_dir, dest_dir, folder_name, known_files):
                     if not os.path.exists(dest_file) or mtime > os.path.getmtime(dest_file):
                         shutil.copy2(source_file, dest_file)
                         log(f"  [COPY] {folder_name}/{file}")
+                        log_copie(folder_name, file, source_dir)
                         copied += 1
                     continue
 
@@ -165,6 +202,7 @@ def scan_source(source_dir, dest_dir, folder_name, known_files):
                 shutil.copy2(source_file, dest_file)
                 known_files.add(dest_name)
                 log(f"  [NOUVEAU] {folder_name}/{dest_name}")
+                log_copie(folder_name, dest_name, source_dir)
                 copied += 1
 
             except Exception as e:
@@ -225,6 +263,9 @@ def run_once(known_files_cache):
         if copied:
             deduplicate(dest_path, folder_name)
             total_new += copied
+
+    if total_new:
+        _rotation_log_copies()
 
     return total_new
 
