@@ -2864,7 +2864,10 @@ def importer_factures_cyrus_en_base():
     if not dossier.exists():
         return False
 
-    fichiers = sorted(dossier.glob('*.csv'), key=lambda p: p.stat().st_mtime, reverse=True)
+    fichiers = sorted(
+        list(dossier.glob('*.csv')) + list(dossier.glob('*.CSV')),
+        key=lambda p: p.stat().st_mtime, reverse=True,
+    )
     if not fichiers:
         return False
 
@@ -2988,7 +2991,10 @@ def importer_factures_asten_en_base():
     if not dossier.exists():
         return False
 
-    fichiers = sorted(dossier.glob('*.csv'), key=lambda p: p.name)
+    fichiers = sorted(
+        list(dossier.glob('*.csv')) + list(dossier.glob('*.CSV')),
+        key=lambda p: p.name,
+    )
     if not fichiers:
         return False
 
