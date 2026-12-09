@@ -353,9 +353,11 @@ def _get_top5_magasins(debut=None, fin=None, n=5, source=None):
     sage = []
     if want_sage:
         try:
+            from django.db.models import F as _F
             from imports.models import FactureSage
             sage = list(
                 FactureSage.objects.filter(date_depot__gte=debut, date_depot__lte=fin)
+                .annotate(prefix=_F('nom_fichier'))
                 .values('prefix')
                 .annotate(total=Count('id')).order_by('-total')[:n]
             )
@@ -366,9 +368,11 @@ def _get_top5_magasins(debut=None, fin=None, n=5, source=None):
     backup = []
     if want_backup:
         try:
+            from django.db.models import F as _F
             from imports.models import FactureBackupCyrus
             backup = list(
                 FactureBackupCyrus.objects.filter(date_modif__date__gte=debut, date_modif__date__lte=fin)
+                .annotate(magasin_code=_F('code_magasin'))
                 .values('magasin_code')
                 .annotate(total=Count('id')).order_by('-total')[:n]
             )
@@ -1830,7 +1834,6 @@ def accueil(request):
 
     # MAGASINS AYANT/N'AYANT PAS PASSÉ COMMANDE GPV SUR LA PÉRIODE
     try:
-        from gpv.models import CommandeGPV
         from core.models import Magasin
 
         filtres_periode = {}
