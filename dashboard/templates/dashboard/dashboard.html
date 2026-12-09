@@ -2268,6 +2268,7 @@
                             <th class="border-0"><i class="bi bi-hash"></i> N° BR</th>
                             <th class="border-0"><i class="bi bi-shop"></i> Magasin</th>
                             <th class="border-0"><i class="bi bi-check2-circle"></i> Statut IC</th>
+                            <th class="border-0"><i class="bi bi-clock-history"></i> Intégré le</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -2276,7 +2277,7 @@
                             <tr class="align-middle">
                                 <td class="fw-semibold">{{ br.date_br|date:"d/m/Y" }}</td>
                                 <td>
-                                    <a href="{% url 'dashboard:detail_br_asten' br.id %}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}" 
+                                    <a href="{% url 'dashboard:detail_br_asten' br.id %}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}"
                                        class="text-decoration-none">
                                         <strong class="text-primary">{{ br.numero_br }}</strong>
                                     </a>
@@ -2293,11 +2294,14 @@
                                         <span class="badge bg-success">{{ br.statut_ic|default:"Intégré" }}</span>
                                     {% endif %}
                                 </td>
+                                <td>
+                                    <small class="text-muted">{{ br.date_import|date:"d/m/Y H:i" }}</small>
+                                </td>
                             </tr>
                             {% endfor %}
                         {% else %}
                             <tr>
-                                <td colspan="4" class="text-center py-4 text-muted">Aucun BR trouvé.</td>
+                                <td colspan="5" class="text-center py-4 text-muted">Aucun BR trouvé.</td>
                             </tr>
                         {% endif %}
                     </tbody>
