@@ -272,6 +272,12 @@ def _run_controle(magasin_codes):
             json.dumps({"running": False, "finished": True, "done": total, "total": total}),
             encoding="utf-8"
         )
+        # Les compteurs KPI de /article-commandable/ sont cachés 15 min : à
+        # invalider ici pour refléter ce nouveau contrôle immédiatement.
+        from django.core.cache import cache as _cache
+        _cache.delete("article_commandable_kpi_TOUS")
+        for code in codes:
+            _cache.delete(f"article_commandable_kpi_{code}")
 
     if _auto_corriger_active():
         from .models import ControleConformite
@@ -770,62 +776,74 @@ def rapport_controle_db(request):
             return JsonResponse({"error": "Aucun rapport en base"}, status=404)
         controles = ControleConformite.objects.filter(id__in=derniers_ids)
 
-    # Stats globales
+    # Stats globales + compteurs par motif (pour les onglets) — coûteux en mode
+    # "Tous les magasins" (déduplication par référence sur tout le catalogue),
+    # donc mis en cache 15 min : sinon ce recalcul tournait à chaque clic de
+    # filtre/tri/page alors que le tableau lui-même est déjà paginé côté serveur.
+    from django.core.cache import cache as _cache
     from django.db.models import Count, Sum
-    if magasin:
-        # Un seul magasin : les stats du contrôle reflètent déjà sa situation réelle.
-        stats = controles.aggregate(total=Sum('total'), ok=Sum('ok'), ko=Sum('ko'))
-        total_global = stats['total'] or 0
-        ok_global    = stats['ok'] or 0
-        ko_global    = stats['ko'] or 0
+    _cache_key = f"article_commandable_kpi_{magasin or 'TOUS'}"
+    _cached = _cache.get(_cache_key)
+    if _cached is not None:
+        total_global, ok_global, ko_global, motifs_counts, info_count = _cached
     else:
-        # Tous les magasins : plusieurs magasins physiques partagent parfois le même
-        # assortiment CEGID (même fichier source), donc une même référence apparaît
-        # plusieurs fois dans la somme brute des "total" par magasin. On déduplique
-        # par référence pour que le KPI global reflète le catalogue réel, pas le
-        # nombre de vérifications magasin×article (le détail par ligne, lui, reste
-        # inchangé : chaque magasin garde sa propre situation OK/KO dans le tableau).
-        from django.db.models import Q as _Qko
-        refs = (
-            ArticleConformite.objects
-                .filter(controle__in=controles)
-                .exclude(resultat='INFO')
-                .values('reference')
-                .annotate(ko_count=Count('id', filter=_Qko(resultat='KO')))
-        )
-        total_global = len(refs)
-        ko_global    = sum(1 for r in refs if r['ko_count'] > 0)
-        ok_global    = total_global - ko_global
-    taux_global  = round(ok_global / total_global * 100, 1) if total_global else 0
+        if magasin:
+            # Un seul magasin : les stats du contrôle reflètent déjà sa situation réelle.
+            stats = controles.aggregate(total=Sum('total'), ok=Sum('ok'), ko=Sum('ko'))
+            total_global = stats['total'] or 0
+            ok_global    = stats['ok'] or 0
+            ko_global    = stats['ko'] or 0
+        else:
+            # Tous les magasins : plusieurs magasins physiques partagent parfois le même
+            # assortiment CEGID (même fichier source), donc une même référence apparaît
+            # plusieurs fois dans la somme brute des "total" par magasin. On déduplique
+            # par référence pour que le KPI global reflète le catalogue réel, pas le
+            # nombre de vérifications magasin×article (le détail par ligne, lui, reste
+            # inchangé : chaque magasin garde sa propre situation OK/KO dans le tableau).
+            from django.db.models import Q as _Qko
+            refs = (
+                ArticleConformite.objects
+                    .filter(controle__in=controles)
+                    .exclude(resultat='INFO')
+                    .values('reference')
+                    .annotate(ko_count=Count('id', filter=_Qko(resultat='KO')))
+            )
+            total_global = len(refs)
+            ko_global    = sum(1 for r in refs if r['ko_count'] > 0)
+            ok_global    = total_global - ko_global
 
-    # Compteurs par motif (pour les onglets)
+        _articles_kpi_qs = ArticleConformite.objects.filter(controle__in=controles)
+        if magasin:
+            motifs_counts = dict(
+                _articles_kpi_qs.filter(resultat='KO')
+                           .values('motif')
+                           .annotate(n=Count('id'))
+                           .values_list('motif', 'n')
+            )
+            info_count = _articles_kpi_qs.filter(resultat='INFO').count()
+        else:
+            # Même déduplication par référence que pour ko_global ci-dessus, sinon les
+            # compteurs par motif (onglets) ne correspondent plus au total KO affiché.
+            # Une référence peut avoir le même motif dans plusieurs magasins partageant
+            # l'assortiment : on ne la compte qu'une fois, avec le premier motif rencontré.
+            vu = set()
+            motifs_counts = {}
+            for ref, mot in (
+                _articles_kpi_qs.filter(resultat='KO')
+                           .order_by('reference', 'id')
+                           .values_list('reference', 'motif')
+            ):
+                if ref in vu:
+                    continue
+                vu.add(ref)
+                motifs_counts[mot] = motifs_counts.get(mot, 0) + 1
+            info_refs = set(_articles_kpi_qs.filter(resultat='INFO').values_list('reference', flat=True))
+            info_count = len(info_refs - vu)
+
+        _cache.set(_cache_key, (total_global, ok_global, ko_global, motifs_counts, info_count), 900)
+
+    taux_global  = round(ok_global / total_global * 100, 1) if total_global else 0
     articles_qs = ArticleConformite.objects.filter(controle__in=controles)
-    if magasin:
-        motifs_counts = dict(
-            articles_qs.filter(resultat='KO')
-                       .values('motif')
-                       .annotate(n=Count('id'))
-                       .values_list('motif', 'n')
-        )
-        info_count = articles_qs.filter(resultat='INFO').count()
-    else:
-        # Même déduplication par référence que pour ko_global ci-dessus, sinon les
-        # compteurs par motif (onglets) ne correspondent plus au total KO affiché.
-        # Une référence peut avoir le même motif dans plusieurs magasins partageant
-        # l'assortiment : on ne la compte qu'une fois, avec le premier motif rencontré.
-        vu = set()
-        motifs_counts = {}
-        for ref, mot in (
-            articles_qs.filter(resultat='KO')
-                       .order_by('reference', 'id')
-                       .values_list('reference', 'motif')
-        ):
-            if ref in vu:
-                continue
-            vu.add(ref)
-            motifs_counts[mot] = motifs_counts.get(mot, 0) + 1
-        info_refs = set(articles_qs.filter(resultat='INFO').values_list('reference', flat=True))
-        info_count = len(info_refs - vu)
 
     # Filtres
     if resultat:

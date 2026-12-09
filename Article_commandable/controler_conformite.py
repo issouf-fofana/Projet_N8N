@@ -628,6 +628,14 @@ def _sauvegarder_en_base(magasin_code, backup_prefix, ts, total, ok, ko, taux, s
                 ))
             ArticleConformite.objects.bulk_create(articles, batch_size=500)
             print(f"  DB   : {len(articles)} articles insérés en base (magasin {magasin_code})")
+
+        # Les compteurs KPI de /article-commandable/ sont cachés 15 min côté vue
+        # (entree_journal.views.rapport_controle_db) : invalider ici, après
+        # chaque écriture en base, qu'elle vienne de l'interface web, du cron
+        # ou d'un lancement manuel du script.
+        from django.core.cache import cache as _cache
+        _cache.delete("article_commandable_kpi_TOUS")
+        _cache.delete(f"article_commandable_kpi_{magasin_code}")
     except Exception as e:
         print(f"  ⚠️  Erreur sauvegarde base : {e}")
 
