@@ -4865,11 +4865,15 @@ def vue_factures_backup(request):
     f_date_debut = request.GET.get('date_debut', '').strip()
     f_date_fin   = request.GET.get('date_fin', '').strip()
 
-    # Par défaut : 30 derniers jours
+    # Par défaut : aujourd'hui (même défaut que le Dashboard, pour des
+    # chiffres directement comparables entre les deux pages)
     if not f_date_debut and not f_date_fin and not f_magasin and not f_search:
-        f_date_fin   = _date.today().isoformat()
-        f_date_debut = (_date.today() - _td(days=30)).isoformat()
-    f_full_asten = request.GET.get('full_asten', '').strip()
+        f_date_fin = f_date_debut = _date.today().isoformat()
+    # Par défaut : Full Asten actif (même défaut que le Dashboard) —
+    # désactivable explicitement via full_asten=0.
+    f_full_asten = request.GET.get('full_asten', '1').strip()
+    if f_full_asten == '0':
+        f_full_asten = ''
     try:
         page_num = max(1, int(request.GET.get('page', 1)))
     except (ValueError, TypeError):
