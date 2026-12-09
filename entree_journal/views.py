@@ -295,15 +295,28 @@ def _run_controle(magasin_codes):
 def _list_controle_rapports():
     if not CONTROLE_DIR.exists():
         return []
-    rapports = sorted(CONTROLE_DIR.glob("conformite_*.json"), reverse=True)
+    # Trié par date de modification réelle (pas par nom de fichier : un tri
+    # alphabétique sur "conformite_{magasin}_{ts}.json" mettait en tête tous
+    # les contrôles du magasin dont le code est le plus grand numériquement,
+    # ex. 417 avant 100 ou 080, noyant les autres magasins hors des 20 gardés).
+    # On ne garde qu'un seul rapport par magasin (le plus récent) pour que le
+    # menu liste bien tous les magasins au lieu de répéter le même plusieurs fois.
+    rapports = sorted(CONTROLE_DIR.glob("conformite_*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
     result = []
-    for p in rapports[:20]:
+    vus = set()
+    for p in rapports:
+        if len(vus) >= 40:  # assez large pour tous les magasins suivis (~30)
+            break
         try:
             with open(p, encoding="utf-8") as f:
                 data = json.load(f)
+            mag = data.get("magasin", "")
+            if mag in vus:
+                continue
+            vus.add(mag)
             result.append({
                 "filename":        p.name,
-                "magasin":         data.get("magasin", ""),
+                "magasin":         mag,
                 "date":            data.get("date", ""),
                 "total":           data.get("total", 0),
                 "ok":              data.get("ok", 0),
