@@ -2873,15 +2873,28 @@ def importer_factures_cyrus_en_base():
     # Déjà importé tel quel (même nom) — rien de neuf à charger.
     deja_importe = FactureCyrusLigne.objects.filter(fichier=fichier).exists()
 
+    # Documents non vérifiables contre Asten (reprend les règles de deploy/) :
+    # avoirs TYFC="A", livraisons différées NENT="109", et factures dont
+    # TOUTES les lignes sont des articles "HORS STOCK" (aucune présence
+    # physique en magasin, donc rien à rapprocher d'un BL Asten).
+    CYRUS_TYFC_EXCLUS = {'A'}
+    CYRUS_NENT_EXCLUS = {'109'}
+    CYRUS_LIBELLE_HORS_STOCK = 'HORS STOCK'
+
     lignes = []
     if not deja_importe:
         try:
+            lignes_brutes = []  # (cle, dict kwargs, lart) avant filtre hors-stock
             for row in _iter_csv_rows(csv_path):
                 nsee = str(row.get('NSEE', '')).strip()
                 nfac = str(row.get('NFAC', '')).strip()
                 cidc = str(row.get('CIDC', '')).strip()
                 dfac_str = str(row.get('DFAC', '')).strip()
+                tyfc = str(row.get('TYFC', '') or '').strip()
+                nent = str(row.get('NENT', '') or '').strip()
                 if not nfac or not cidc:
+                    continue
+                if tyfc in CYRUS_TYFC_EXCLUS or nent in CYRUS_NENT_EXCLUS:
                     continue
                 cle = f"{nsee}00{nfac}" if nsee else nfac
 
@@ -2900,21 +2913,39 @@ def importer_factures_cyrus_en_base():
                         except ValueError:
                             continue
 
-                lignes.append(FactureCyrusLigne(
+                lart = str(row.get('LART', '') or '').strip()
+                lignes_brutes.append(dict(
                     cle_facture=cle,
                     nsee=nsee,
                     nfac=nfac,
                     dfac_str=dfac_str,
                     dfac_date=dfac_date,
                     cidc=cidc,
-                    lart=str(row.get('LART', '') or '').strip(),
+                    lart=lart,
                     nart=str(row.get('NART', '') or '').strip(),
+                    tyfc=tyfc,
+                    nent=nent,
                     qlvu=_dec(row.get('QLVU')),
                     pvtc=_dec(row.get('PVTC')),
                     ptvc=_dec(row.get('PTVC')),
                     pfth=_dec(row.get('PFTH')),
                     fichier=fichier,
                 ))
+
+            # Documents 100% HORS STOCK : si toutes les lignes d'une même
+            # facture (cle_facture) ont un LART commençant par "HORS STOCK",
+            # la facture entière est écartée.
+            hors_stock_par_cle = {}
+            for l in lignes_brutes:
+                est_hs = l['lart'].upper().startswith(CYRUS_LIBELLE_HORS_STOCK)
+                cle = l['cle_facture']
+                hors_stock_par_cle[cle] = hors_stock_par_cle.get(cle, True) and est_hs
+
+            lignes = [
+                FactureCyrusLigne(**l)
+                for l in lignes_brutes
+                if not hors_stock_par_cle.get(l['cle_facture'], False)
+            ]
         except Exception as e:
             print(f"  [Facture Cyrus] ERREUR lecture {fichier}: {e}")
             for obsolete in obsoletes:

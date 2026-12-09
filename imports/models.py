@@ -155,6 +155,8 @@ class FactureCyrusLigne(models.Model):
     cidc        = models.CharField(max_length=10, db_index=True)
     lart        = models.CharField(max_length=255, blank=True, default='')
     nart        = models.CharField(max_length=50, blank=True, default='')
+    tyfc        = models.CharField(max_length=5, blank=True, default='')
+    nent        = models.CharField(max_length=10, blank=True, default='')
     qlvu        = models.DecimalField(max_digits=15, decimal_places=3, null=True, blank=True)
     pvtc        = models.DecimalField(max_digits=15, decimal_places=3, null=True, blank=True)
     ptvc        = models.DecimalField(max_digits=15, decimal_places=3, null=True, blank=True)
