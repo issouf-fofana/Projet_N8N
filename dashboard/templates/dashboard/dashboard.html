@@ -2180,7 +2180,7 @@
                                 <td class="text-end {% if r.qt_asten == 0 and r.statut_effectif == 'integre_vide' %}text-warning fw-bold{% endif %}">
                                     {{ r.qt_asten|default:"-" }}
                                 </td>
-                                <td class="text-end"><small>{{ r.pfth|floatformat:2|default:"-" }}</small></td>
+                                <td class="text-end"><small>{{ r.pfth_cyrus|floatformat:2|default:"-" }}</small></td>
                                 <td class="text-end"><small>{{ r.valo_asten|floatformat:2|default:"-" }}</small></td>
                                 <td class="text-end">
                                     {% if r.ecart_valo and r.ecart_valo > 0 %}
