@@ -1352,12 +1352,14 @@ def dashboard(request):
         context['month_ago'] = _today_v - _td(days=29)
 
         # ── Backup (SMB) – indépendant du RPOS ───────────────────────────────
+        # Une version n'est générée qu'une fois par nuit (23h) : le filtre de
+        # période jour-par-jour de la page n'a pas de sens ici (il n'y a par
+        # exemple jamais de version du jour même tant que 23h n'est pas passé).
+        # On ignore donc le filtre de période pour ce widget et on affiche
+        # toujours les 30 derniers jours.
         try:
             from imports.services import get_versions_asten
-            if date_debut_parsed or date_fin_parsed:
-                va_data = get_versions_asten(date_debut=date_debut_parsed, date_fin=date_fin_parsed)
-            else:
-                va_data = get_versions_asten(filtre_jours=30)
+            va_data = get_versions_asten(filtre_jours=30)
             context['version_asten_data'] = va_data
             context['version_asten_widget'] = va_data['versions'][0] if va_data.get('versions') else None
             context['version_asten_disponible'] = va_data.get('disponible', False)
@@ -1836,9 +1838,15 @@ def accueil(request):
         stats_version = {
             'derniere_import': derniere_version.synced_at if derniere_version else None,
             'nom_fichier': derniere_version.nom if derniere_version else None,
+            'nb_ok': derniere_version.nb_ok if derniere_version else 0,
+            'nb_incomplet': derniere_version.nb_incomplet if derniere_version else 0,
+            'nb_absent': derniere_version.nb_absent if derniere_version else 0,
         }
     except Exception:
-        stats_version = {'derniere_import': None, 'nom_fichier': None}
+        stats_version = {
+            'derniere_import': None, 'nom_fichier': None,
+            'nb_ok': 0, 'nb_incomplet': 0, 'nb_absent': 0,
+        }
 
     # MAGASINS AYANT/N'AYANT PAS PASSÉ COMMANDE GPV SUR LA PÉRIODE
     try:

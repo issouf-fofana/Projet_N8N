@@ -530,6 +530,22 @@ body { background: #f0f2f8 !important; }
                         {{ stats_version.nom_fichier|default:"—" }}
                     </span>
                 </div>
+                <hr style="margin:14px 0;border-color:#e5e7eb;">
+                <div class="acc-stats-row">
+                    <i class="bi bi-check-circle-fill sr-icon" style="color:#16a34a;"></i>
+                    <span class="sr-label">Assortiments conformes</span>
+                    <span class="sr-val green">{{ stats_version.nb_ok|default:0 }}</span>
+                </div>
+                <div class="acc-stats-row">
+                    <i class="bi bi-exclamation-triangle-fill sr-icon" style="color:#f59e0b;"></i>
+                    <span class="sr-label">Incomplets</span>
+                    <span class="sr-val" style="color:#f59e0b;">{{ stats_version.nb_incomplet|default:0 }}</span>
+                </div>
+                <div class="acc-stats-row">
+                    <i class="bi bi-x-circle-fill sr-icon" style="color:#dc2626;"></i>
+                    <span class="sr-label">Absents</span>
+                    <span class="sr-val red">{{ stats_version.nb_absent|default:0 }}</span>
+                </div>
                 <a href="{% url 'dashboard:dashboard' %}?type_donnees=version" class="acc-card-btn">Voir les versions <i class="bi bi-arrow-right ms-1"></i></a>
             </div>
         </div>

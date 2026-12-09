@@ -985,7 +985,7 @@
     </div>
     <div>
         <div style="font-size:.95rem;font-weight:800;color:#0f172a;">Versions Asten (23h)</div>
-        <div style="font-size:.76rem;color:#64748b;">Backups quotidiens{% if filtres.date_debut or filtres.date_fin %} &mdash; {{ filtres.date_debut|default:"…" }} → {{ filtres.date_fin|default:"…" }}{% else %} &mdash; 30 derniers jours{% endif %}</div>
+        <div style="font-size:.76rem;color:#64748b;">Backups quotidiens &mdash; 30 derniers jours</div>
     </div>
     <a href="{% url 'dashboard:version_asten' %}" class="ms-auto btn btn-sm btn-outline-secondary">
         <i class="bi bi-arrow-up-right-square"></i> Vue complète
@@ -1058,11 +1058,7 @@
         <div class="va-stat-icon blue"><i class="bi bi-stack"></i></div>
         <div>
             <div class="va-stat-val">{{ vstats.total }}</div>
-            <div class="va-stat-lbl">
-                {% if filtres.date_debut and filtres.date_fin %}Versions ({{ filtres.date_debut|slice:"5:" }} → {{ filtres.date_fin|slice:"5:" }})
-                {% elif filtres.date_debut or filtres.date_fin %}Versions (filtre)
-                {% else %}Versions (30 j){% endif %}
-            </div>
+            <div class="va-stat-lbl">Versions (30 j)</div>
         </div>
     </div>
     <div class="va-stat-card">
@@ -1102,8 +1098,7 @@
 <!-- Table des versions -->
 <div class="va-table-wrap">
     <div class="va-table-title">
-        <i class="bi bi-list-ul"></i> Historique des backups
-        {% if filtres.date_debut or filtres.date_fin %}&mdash; {{ filtres.date_debut|default:"…" }} → {{ filtres.date_fin|default:"…" }}{% else %}&mdash; 30 derniers jours{% endif %}
+        <i class="bi bi-list-ul"></i> Historique des backups &mdash; 30 derniers jours
         <span class="cnt">{{ va.versions|length }}</span>
     </div>
     <div class="table-responsive">
