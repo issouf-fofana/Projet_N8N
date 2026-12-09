@@ -2163,7 +2163,7 @@
                                     </a>
                                     <br><small class="text-muted">NFAC {{ r.nfac }}</small>
                                 </td>
-                                <td><small class="text-muted">{{ r.dfac_str|default:"-" }}</small></td>
+                                <td><small class="text-muted">{{ r.dfac_date|date:"d/m/Y"|default:"-" }}</small></td>
                                 <td class="text-center">
                                     {% if r.statut_effectif == 'integre' %}
                                         <span class="badge bg-success">Intégrée ✓</span>
