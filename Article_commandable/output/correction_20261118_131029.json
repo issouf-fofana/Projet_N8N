@@ -1,0 +1,30 @@
+{
+  "mode": "DRY-RUN",
+  "date": "20261118_131029",
+  "arrete": true,
+  "total_traites": 1,
+  "total_ignores": 0,
+  "total_erreurs": 0,
+  "magasins": [
+    {
+      "magasin": "240",
+      "shop_name": "FNAC CAP SUD",
+      "traites": 1,
+      "ignores": 0,
+      "erreurs": 0,
+      "total_ko": 104
+    }
+  ],
+  "articles": [
+    {
+      "magasin": "240",
+      "reference": "100431979",
+      "libelle": "STUDIO ONGLES ART 5404 BUKI",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    }
+  ]
+}

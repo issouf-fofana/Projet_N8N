@@ -1,0 +1,1009 @@
+{
+  "mode": "DRY-RUN",
+  "date": "20261118_122855",
+  "arrete": false,
+  "total_traites": 53,
+  "total_ignores": 0,
+  "total_erreurs": 51,
+  "magasins": [
+    {
+      "magasin": "240",
+      "shop_name": "FNAC CAP SUD",
+      "traites": 53,
+      "ignores": 0,
+      "erreurs": 51,
+      "total_ko": 104
+    }
+  ],
+  "articles": [
+    {
+      "magasin": "240",
+      "reference": "100431979",
+      "libelle": "STUDIO ONGLES ART 5404 BUKI",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100447267",
+      "libelle": "PACK 2 ADAPT CPL 2GBS + P NETGEAR",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100471875",
+      "libelle": "PETIT CAMION COLOR MIX 601905 VTECH",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100514787",
+      "libelle": "ROBOT TIBO ELECT 7506 BUKI",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100534556",
+      "libelle": "TABLEAU JUNIOR MINNIE 53019 FJ",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100580496",
+      "libelle": "JEU ARBALETE BN015 BUKI",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100605750",
+      "libelle": "PACK TREPIED VLOG PP L20X20 573732",
+      "motif": "Déréférencé",
+      "action": "orderable=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100616805",
+      "libelle": "STUDIO POTERIE 5426 BUKI",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100637659",
+      "libelle": "POUPON LAURA PARLE 38CM 140489 SMOB",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100642929",
+      "libelle": "PLANETARIUM PROJ.LED 8002 BUKI",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100650379",
+      "libelle": "CASQUE S/F JBL TUNE 770NC VIOLET",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100672087",
+      "libelle": "PROF STUDIO-HAIR 5422",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100672222",
+      "libelle": "BOOGIE DANSE AVEC MOI INTERACT 6194",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100674875",
+      "libelle": "TABLEAU SPIDEY 2 EN 1 12PCS 53033 F",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100690772",
+      "libelle": "IPAD MINI 7 2024 WIFI 256GB SP GREY",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100696946",
+      "libelle": "BRACELET CNNTE FITBIT CHARGE 6 NR",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100696963",
+      "libelle": "PCK CAM SPRT GOPRO HERO13 BLK + ACC",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100705581",
+      "libelle": "STABILISATEUR DJI OSMO MOBILE 7P NR",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100705582",
+      "libelle": "STABILISATEUR DJI OSMO MOBILE 7 GR",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100713005",
+      "libelle": "TELESCOPE 70CM 40 ACTIVITES TS010",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100713309",
+      "libelle": "MACHINE A COUDRE DEBUTANT 5410 BUKI",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100714346",
+      "libelle": "IMP LSJT M111W MONO WIFI 7MD68A HP",
+      "motif": "Déréférencé",
+      "action": "orderable=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=False, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100716923",
+      "libelle": "PC ASUS CHROMBK14 15\"/I3/8/128EMMC",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100716969",
+      "libelle": "ECOUT FIL INTRA TUNE 305C NR JBL",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100722062",
+      "libelle": "MONITEUR 27\" INCURV MAG 27C6X MSI",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100725970",
+      "libelle": "BRACELET CONECT XIAOMI MIBAND 10 NR",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100731961",
+      "libelle": "APPLE WATCH S11 GPS 46MM SP SPRT BD",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100741841",
+      "libelle": "ENCEINT PARTYBOX BAT150W PBX150 MUS",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100742515",
+      "libelle": "BALADEUR MP4 8GO M800 NR DJIX",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100742825",
+      "libelle": "VIDEOPROJ PORT ELFIN FLIP+ XGIMI",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100742847",
+      "libelle": "DISQUE DUR EXT 1TO BLC THOMSON",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100742862",
+      "libelle": "CAMERA SPORT THA535 4K NR THOMSON",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100744827",
+      "libelle": "COUVERCLE CRISTAL PLAT 74MM -CTN DE",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100745375",
+      "libelle": "MONTRE CNCT IGO WATCH4 JW-600 NR FO",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100745494",
+      "libelle": "PWBK PICOGO AM41 20W 5000MAH NR BAS",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100745525",
+      "libelle": "STUDIO MODE ACC 5444 BUKI",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100745532",
+      "libelle": "CREA BRACELETS AMITIE BE402 BUKI",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100745533",
+      "libelle": "COFFRET ACTIVITES TAMPONS FK012 BUK",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100745536",
+      "libelle": "CAMESCOPE JR PV011 BUKI",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100745542",
+      "libelle": "TABLETTE JEUX VOYAGE 6208 BUKI",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100745546",
+      "libelle": "STUDIO POTERIE EXPERT 5441 BUKI",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100745547",
+      "libelle": "STUDIO BOUGIES 5445 BUKI",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100746635",
+      "libelle": "BARBIE CUTIE MOUTON ROSE JJP66 MATT",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100747714",
+      "libelle": "LUNET CNT META RAYBAN WAYFAR M2 NR",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100747718",
+      "libelle": "MONITEUR  27\"240HZ GB2771HSU-W1 IIY",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100747858",
+      "libelle": "ENCEINT BT JBL CHARGE ESSENTIAL3 NR",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100747865",
+      "libelle": "MONTR CNT GARMIN FORERUNNER 70 NR",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100750212",
+      "libelle": "LUMI CAMION CUBES SURPRISES 6777738",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100751198",
+      "libelle": "CONST DINO SPIDEY-REX VS GOB. 10463",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100751199",
+      "libelle": "CONST TRACTEUR ET MARCHE 10468 LEGO",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100751200",
+      "libelle": "CONST MOTO POLICE BLEUE 10471 LEGO",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100751202",
+      "libelle": "CONST VEHICULES CREATIFS 10474 LEGO",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100751203",
+      "libelle": "CONS VEHI CHANTI 3EN1 9326197 LEGO",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100751204",
+      "libelle": "CONST ANMX CREATIFS 3 SUR 1 10477",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100751207",
+      "libelle": "CONST SPIDEY MOTO VS RHINO 11206 LE",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100751210",
+      "libelle": "CONST FERME DE POULETS 21585 LEGO",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100751211",
+      "libelle": "CONST LE JARDIN PELE 21586 LEGO",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100751214",
+      "libelle": "CONST ANMAUX SAUVAGES FLAMANT 31170",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100751215",
+      "libelle": "CONST TORTUE FLEUR NENUPHAR 31377 L",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100751216",
+      "libelle": "CONST DINOSAURE FEROCE 31379 LEGO",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100751223",
+      "libelle": "CONST MONSTER JAM SPARKLE SM. 42220",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100751230",
+      "libelle": "CONS FOURGON PENITENTIAIR 6498 LEGO",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100751231",
+      "libelle": "CONST MANEGES CAMION POLICE 60481 L",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100751232",
+      "libelle": "CONST MANEGES VOIT GAMING 60484 LEG",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "a_corriger",
+      "detail": null,
+      "etat_avant": "orderable=True, blocked=False"
+    },
+    {
+      "magasin": "240",
+      "reference": "100755166",
+      "libelle": "PUPITRE ACTIVITES STITCH 51025 FJNI",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100755171",
+      "libelle": "TABLEAU STITCH 2 EN 1 53025 FJNINCO",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100755172",
+      "libelle": "TABLEAU PEPPA PIG 2 EN 1 53035 FJNI",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100755175",
+      "libelle": "VOIT TUBBY FANTASY SPIDER NT10058 F",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100758531",
+      "libelle": "LIV AILLEURS BY HACHETTE BALI",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100758533",
+      "libelle": "LIV AILLEURS BY HACHETTE BRESIL",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100758535",
+      "libelle": "LIV AILLEURS BY HACHETTE FRENCH",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100758537",
+      "libelle": "LIV AILLEURS BY HACHETTE VALLEE DU",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100759857",
+      "libelle": "LIV CET AUTRE EDEN",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100759858",
+      "libelle": "LIV IL NEIGE SUR LE PIANISTE",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100759859",
+      "libelle": "LIV L ILE AUX ARBRES DISPARUS",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100759860",
+      "libelle": "LIV LA DAME DE LA POSTE",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100759861",
+      "libelle": "LIV LES SIRENES DE NAPLES",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100759937",
+      "libelle": "LIV DEVANT NOUS LE VERTIGE",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100759938",
+      "libelle": "LIV EMMA LION T1",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100759940",
+      "libelle": "LIV EMMA LION T2",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100759941",
+      "libelle": "LIV EMMA LION T3",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100759942",
+      "libelle": "LIV EMMA LION T4",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100759943",
+      "libelle": "LIV L HOSPITALITE",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100759944",
+      "libelle": "LIV L �T� DE BERENICE",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100759945",
+      "libelle": "LIV L AUTRE ECUREUIL",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100759952",
+      "libelle": "LIV 2027 2032 LES RAISONS D",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100759953",
+      "libelle": "LIV BISCUITS ET CONFISERIES RECE",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100759954",
+      "libelle": "LIV FREE SPEECH DE SOCRATE",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100759956",
+      "libelle": "LIV L INTELLIGENCE NATURELLE",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100759957",
+      "libelle": "LIV LA CONQUERANTE DE LA CITY",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100759958",
+      "libelle": "LIV HUMAIN",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100759959",
+      "libelle": "LIV LES ENQUETES DE MISS MARY",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100759960",
+      "libelle": "LIV LA FAMILLE OURS 4 SAISONS",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100759961",
+      "libelle": "LIV LA LUNE COMME VOUS NE L AVEZ JA",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100759964",
+      "libelle": "LIV LA VIOLENCE EN HERITAGE",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100759966",
+      "libelle": "LIV SHIRIN LA REVOLTE D'UNE PRINC",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100759968",
+      "libelle": "LIV TENDRE HIVER PETIT MONDE COSY",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100759969",
+      "libelle": "LIV COMMENT CACHER FILS T05",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100759970",
+      "libelle": "LIV DEBUTANTES T02 DEADLY LITLE SC",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100759971",
+      "libelle": "LIV MER IMMENSE",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100759972",
+      "libelle": "LIV PREM CHANSONS DE NOEL ANGLAIS",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100759973",
+      "libelle": "LIV CINQ",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100759974",
+      "libelle": "LIV KINGS OF PHOENIX T01 SAMIA ET",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    },
+    {
+      "magasin": "240",
+      "reference": "100759975",
+      "libelle": "LIV RESTE MONDE",
+      "motif": "Non commandable Asten",
+      "action": "orderable=True, blocked=False",
+      "statut": "erreur",
+      "detail": "Introuvable sur RPOS"
+    }
+  ]
+}
