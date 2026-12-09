@@ -531,23 +531,32 @@ def dashboard(request):
         total_ecarts_resolus = EcartCommande.objects.filter(**filtres_ecarts).filter(statut='resolu').count()
         total_ecarts_ignores = EcartCommande.objects.filter(**filtres_ecarts).filter(statut='ignore').count()
         total_ecarts_quantite_0 = EcartCommande.objects.filter(**filtres_ecarts).filter(statut='quantite_0').count()
-        
+
+        # Les commandes en "Validation automatique" ne remontent jamais dans
+        # Cyrus (ce n'est pas un oubli d'intégration) : elles ne doivent donc
+        # jamais compter comme "non intégrées", exactement comme quantite_0.
+        total_ecarts_ouverts_auto = EcartCommande.objects.filter(
+            **filtres_ecarts, statut='ouvert', commande_asten__validee_par='Validation automatique'
+        ).count()
+        total_ecarts_ouverts -= total_ecarts_ouverts_auto
+
         # Logique de calcul :
         # - Les écarts "ouverts" = commandes non intégrées
         # - Les écarts "résolus" = commandes considérées comme intégrées (même si pas encore dans Cyrus)
         # - Les écarts "ignorés" = commandes considérées comme intégrées
         # - Les écarts "quantite_0" = NE COMPTENT PAS dans les statistiques (exclus du total)
-        # 
-        # Total pour les statistiques = total_asten - total_ecarts_quantite_0 (exclure les quantite_0)
-        # Commandes intégrées = total_asten - total_ecarts_ouverts - total_ecarts_quantite_0
+        # - Les commandes "Validation automatique" = NE COMPTENT PAS non plus (exclues du total)
+        #
+        # Total pour les statistiques = total_asten - total_ecarts_quantite_0 - total_ecarts_ouverts_auto
+        # Commandes intégrées = total_asten - total_ecarts_ouverts - total_ecarts_quantite_0 - total_ecarts_ouverts_auto
         # (les écarts résolus et ignorés sont déjà comptés comme intégrés dans cette formule)
-        
-        # Exclure les commandes avec écart "quantite_0" du total affiché
-        total_asten_pour_stats = total_asten - total_ecarts_quantite_0
-        
-        # Commandes intégrées = total - écarts ouverts - écarts quantite_0
+
+        # Exclure les commandes avec écart "quantite_0" ou "Validation automatique" du total affiché
+        total_asten_pour_stats = total_asten - total_ecarts_quantite_0 - total_ecarts_ouverts_auto
+
+        # Commandes intégrées = total - écarts ouverts - écarts quantite_0 - validation auto
         # (les écarts résolus et ignorés sont déjà dans le total, donc ils sont comptés comme intégrés)
-        commandes_integres = total_asten - total_ecarts_ouverts - total_ecarts_quantite_0
+        commandes_integres = total_asten - total_ecarts_ouverts - total_ecarts_quantite_0 - total_ecarts_ouverts_auto
         commandes_non_integres = total_ecarts_ouverts
         
         # Calculer les taux basés sur le total sans les quantite_0
@@ -576,6 +585,7 @@ def dashboard(request):
             .select_related('code_magasin')\
             .prefetch_related(Prefetch('ecart', queryset=EcartCommande.objects.all()))\
             .exclude(ecart__statut='quantite_0')\
+            .exclude(ecart__statut='ouvert', validee_par='Validation automatique')\
             .annotate(_prio=Case(
                 When(ecart__statut='ouvert', then=0),
                 default=1, output_field=_IntField()
@@ -1502,6 +1512,13 @@ def accueil(request):
         if _asten_acc_counts is None:
             total_asten = CommandeAsten.objects.filter(**filtres_asten).count()
             commandes_non_integres_asten = _EcartCommande.objects.filter(statut='ouvert', **filtres_ecart_asten).count()
+            # Les commandes "Validation automatique" ne remontent jamais dans
+            # Cyrus : à exclure du total et des non-intégrées (pas un oubli).
+            commandes_auto_asten = _EcartCommande.objects.filter(
+                statut='ouvert', commande_asten__validee_par='Validation automatique', **filtres_ecart_asten
+            ).count()
+            commandes_non_integres_asten -= commandes_auto_asten
+            total_asten -= commandes_auto_asten
             _asten_acc_counts = (total_asten, commandes_non_integres_asten)
             _cache.set(_ck_asten_acc, _asten_acc_counts, 60)
         total_asten, commandes_non_integres_asten = _asten_acc_counts
