@@ -51,6 +51,7 @@ ENV/
 Thumbs.db
 media/
 .cache/
+Nouveau dossier/
 
 # Rapports générés (output Article_commandable)
 Article_commandable/output/conformite_*.csv

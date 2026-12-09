@@ -1,4 +1,5 @@
 import csv
+import hashlib
 import os
 import re
 import sys
@@ -2968,13 +2969,16 @@ def importer_factures_cyrus_en_base():
 
 def importer_factures_asten_en_base():
     """
-    Lit le CSV Asten consolidé le plus récent dans media/facture_asten/ et
-    RECONSTRUIT ENTIÈREMENT FactureAstenLigne (vide puis réimporte).
+    Lit TOUS les CSV Asten présents dans media/facture_asten/ et RECONSTRUIT
+    ENTIÈREMENT FactureAstenLigne (vide puis réimporte).
 
-    Même logique que importer_factures_cyrus_en_base() : le fichier source
-    est un instantané complet déposé par le cron, pas un flux incrémental à
-    accumuler. Si plusieurs fichiers traînent dans le dossier, seul le plus
-    récent (mtime) est pris en compte ; les autres sont ignorés et supprimés.
+    Contrairement à Cyrus, Asten ne dépose pas un fichier consolidé unique
+    mais un fichier par magasin (pos1..pos18) à chaque passage, tous déposés
+    à peu près au même moment. Le lot de fichiers présents à un instant donné
+    constitue un seul "dépôt" : on les importe tous ensemble, puis on les
+    supprime tous ensemble une fois le rechargement fait (sinon les fichiers
+    pos* s'accumuleraient indéfiniment, comme ce qui causait la dérive avant
+    cette réécriture).
     """
     from django.core.cache import cache
     cache.delete('factures_verification_v1')
@@ -2984,58 +2988,60 @@ def importer_factures_asten_en_base():
     if not dossier.exists():
         return False
 
-    fichiers = sorted(dossier.glob('*.csv'), key=lambda p: p.stat().st_mtime, reverse=True)
+    fichiers = sorted(dossier.glob('*.csv'), key=lambda p: p.name)
     if not fichiers:
         return False
 
-    csv_path, *obsoletes = fichiers
-    fichier = csv_path.name
+    noms_fichiers = sorted(f.name for f in fichiers)
+    signature = hashlib.sha1('|'.join(noms_fichiers).encode('utf-8')).hexdigest()
 
-    deja_importe = FactureAstenLigne.objects.filter(fichier=fichier).exists()
+    # Déjà importé tel quel (même ensemble de fichiers) — rien de neuf à charger.
+    deja_importe = FactureAstenLigne.objects.filter(fichier=signature).exists()
 
     if not deja_importe:
         lignes = []
         try:
-            for row in _iter_csv_rows(csv_path):
-                n_bon = str(row.get('N° bon livraison', '')).strip()
-                magasin = str(row.get('Magasin', '')).strip()
-                if not n_bon:
-                    continue
-                date_str = str(row.get('Date réception', '')).strip()
+            for csv_path in fichiers:
+                for row in _iter_csv_rows(csv_path):
+                    n_bon = str(row.get('N° bon livraison', '')).strip()
+                    magasin = str(row.get('Magasin', '')).strip()
+                    if not n_bon:
+                        continue
+                    date_str = str(row.get('Date réception', '')).strip()
 
-                def _dec(val):
-                    try:
-                        v = str(val or '').strip()
-                        return float(v.replace(',', '.')) if v else None
-                    except (ValueError, TypeError):
-                        return None
+                    def _dec(val):
+                        try:
+                            v = str(val or '').strip()
+                            return float(v.replace(',', '.')) if v else None
+                        except (ValueError, TypeError):
+                            return None
 
-                lignes.append(FactureAstenLigne(
-                    n_bon_livraison=n_bon,
-                    magasin=magasin,
-                    fournisseur=str(row.get('Fournisseur', '') or '').strip(),
-                    statut_commande=str(row.get('Statut commande', '') or '').strip(),
-                    date_reception_str=date_str,
-                    date_reception_date=_parse_date_asten_facture(date_str),
-                    quantite_totale=_dec(row.get('Quantité totale')),
-                    valorisation_ht=_dec(row.get('Valorisation HT')),
-                    valorisation_ttc=_dec(row.get('Valorisation TTC')),
-                    type_reception=str(row.get('Type réception', '') or '').strip(),
-                    fichier=fichier,
-                ))
+                    lignes.append(FactureAstenLigne(
+                        n_bon_livraison=n_bon,
+                        magasin=magasin,
+                        fournisseur=str(row.get('Fournisseur', '') or '').strip(),
+                        statut_commande=str(row.get('Statut commande', '') or '').strip(),
+                        date_reception_str=date_str,
+                        date_reception_date=_parse_date_asten_facture(date_str),
+                        quantite_totale=_dec(row.get('Quantité totale')),
+                        valorisation_ht=_dec(row.get('Valorisation HT')),
+                        valorisation_ttc=_dec(row.get('Valorisation TTC')),
+                        type_reception=str(row.get('Type réception', '') or '').strip(),
+                        fichier=signature,
+                    ))
         except Exception as e:
-            print(f"  [Facture Asten] ERREUR lecture {fichier}: {e}")
-            for obsolete in obsoletes:
-                obsolete.unlink(missing_ok=True)
+            print(f"  [Facture Asten] ERREUR lecture d'un fichier du lot ({len(fichiers)} fichier(s)): {e}")
             return False
 
         FactureAstenLigne.objects.all().delete()
         if lignes:
             FactureAstenLigne.objects.bulk_create(lignes, batch_size=1000, ignore_conflicts=True)
-        print(f"  [Facture Asten] {fichier} → instantané reconstruit, {len(lignes)} ligne(s)")
+        print(f"  [Facture Asten] {len(fichiers)} fichier(s) → instantané reconstruit, {len(lignes)} ligne(s)")
 
-    for obsolete in obsoletes:
-        obsolete.unlink(missing_ok=True)
+    # Le lot est traité (importé ou déjà identique à l'état actuel) : on
+    # supprime tous les fichiers pos* pour ne pas les relire indéfiniment.
+    for f in fichiers:
+        f.unlink(missing_ok=True)
 
     return not deja_importe
 
