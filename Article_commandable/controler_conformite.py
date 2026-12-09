@@ -636,6 +636,8 @@ def _sauvegarder_en_base(magasin_code, backup_prefix, ts, total, ok, ko, taux, s
         from django.core.cache import cache as _cache
         _cache.delete("article_commandable_kpi_TOUS")
         _cache.delete(f"article_commandable_kpi_{magasin_code}")
+        _cache.delete("article_commandable_kpi_filtres_TOUS")
+        _cache.delete(f"article_commandable_kpi_filtres_{magasin_code}")
     except Exception as e:
         print(f"  ⚠️  Erreur sauvegarde base : {e}")
 

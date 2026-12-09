@@ -276,8 +276,10 @@ def _run_controle(magasin_codes):
         # invalider ici pour refléter ce nouveau contrôle immédiatement.
         from django.core.cache import cache as _cache
         _cache.delete("article_commandable_kpi_TOUS")
+        _cache.delete("article_commandable_kpi_filtres_TOUS")
         for code in codes:
             _cache.delete(f"article_commandable_kpi_{code}")
+            _cache.delete(f"article_commandable_kpi_filtres_{code}")
 
     if _auto_corriger_active():
         from .models import ControleConformite
@@ -864,25 +866,37 @@ def rapport_controle_db(request):
         from django.db.models import Q
         articles_qs = articles_qs.filter(Q(reference__icontains=q) | Q(libelle__icontains=q))
 
-    # Stats après filtres (pour les KPIs filtrés)
-    from django.db.models import Q as _Q
-    stats_filtres = articles_qs.aggregate(
-        ok_f=Count('id', filter=_Q(resultat='OK')),
-        ko_f=Count('id', filter=_Q(resultat='KO')),
-        total_f=Count('id'),
-    )
-    total_f = stats_filtres['total_f'] or 0
-    ok_f    = stats_filtres['ok_f'] or 0
-    ko_f    = stats_filtres['ko_f'] or 0
-    taux_f  = round(ok_f / total_f * 100, 1) if total_f else 0
+    # Stats après filtres (pour les KPIs filtrés) — sans aucun filtre actif (onglet
+    # "Tous" par défaut), c'est la même requête coûteuse sur l'intégralité des lignes
+    # (1.6M+ en base, tous magasins × tous articles) qui tournait à chaque chargement
+    # de page : on la cache aussi dans ce cas précis (le plus fréquent).
+    aucun_filtre = not (resultat or motif or status or code_mak or num_assort or present_assort or q)
+    _cache_key_filtres = f"article_commandable_kpi_filtres_{magasin or 'TOUS'}"
+    _cached_filtres = _cache.get(_cache_key_filtres) if aucun_filtre else None
+    if _cached_filtres is not None:
+        total_f, ok_f, ko_f, motifs_ko_filtres = _cached_filtres
+    else:
+        from django.db.models import Q as _Q
+        stats_filtres = articles_qs.aggregate(
+            ok_f=Count('id', filter=_Q(resultat='OK')),
+            ko_f=Count('id', filter=_Q(resultat='KO')),
+            total_f=Count('id'),
+        )
+        total_f = stats_filtres['total_f'] or 0
+        ok_f    = stats_filtres['ok_f'] or 0
+        ko_f    = stats_filtres['ko_f'] or 0
 
-    # Motifs filtrés
-    motifs_ko_filtres = dict(
-        articles_qs.filter(resultat='KO')
-                   .values('motif')
-                   .annotate(n=Count('id'))
-                   .values_list('motif', 'n')
-    )
+        # Motifs filtrés
+        motifs_ko_filtres = dict(
+            articles_qs.filter(resultat='KO')
+                       .values('motif')
+                       .annotate(n=Count('id'))
+                       .values_list('motif', 'n')
+        )
+        if aucun_filtre:
+            _cache.set(_cache_key_filtres, (total_f, ok_f, ko_f, motifs_ko_filtres), 900)
+
+    taux_f  = round(ok_f / total_f * 100, 1) if total_f else 0
 
     # Tri serveur
     if sort_col and sort_col in SORT_FIELDS:
