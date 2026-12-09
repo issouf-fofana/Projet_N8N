@@ -164,6 +164,7 @@ class FactureCyrusLigne(models.Model):
 
     class Meta:
         verbose_name = "Ligne facture Cyrus"
+        unique_together = ('cle_facture', 'cidc', 'dfac_str', 'lart')
         indexes = [
             models.Index(fields=['cle_facture', 'cidc']),
             models.Index(fields=['dfac_date']),
@@ -188,6 +189,7 @@ class FactureAstenLigne(models.Model):
 
     class Meta:
         verbose_name = "Ligne facture Asten"
+        unique_together = ('n_bon_livraison', 'magasin')
         indexes = [
             models.Index(fields=['n_bon_livraison', 'magasin']),
             models.Index(fields=['magasin', 'date_reception_date']),

@@ -1724,12 +1724,9 @@ def scanner_et_importer_fichiers():
     # Importer factures Cyrus et Asten en base — MV rafraîchie si import effectif
     _factures_importees = False
     try:
-        from imports.models import FactureAstenLigne as _FAL, FactureCyrusLigne as _FCL
-        avant_asten = _FAL.objects.count()
-        avant_cyrus = _FCL.objects.count()
-        importer_factures_cyrus_en_base()
-        importer_factures_asten_en_base()
-        _factures_importees = (_FAL.objects.count() > avant_asten or _FCL.objects.count() > avant_cyrus)
+        cyrus_recharge = importer_factures_cyrus_en_base()
+        asten_recharge = importer_factures_asten_en_base()
+        _factures_importees = bool(cyrus_recharge or asten_recharge)
     except Exception as e:
         print(f"Erreur import factures en base: {e}")
 
@@ -2847,29 +2844,37 @@ def _lire_cyrus_factures(dossier_path):
 
 def importer_factures_cyrus_en_base():
     """
-    Lit les CSV Cyrus dans media/facture_cyrus/, insère en base (FactureCyrusLigne),
-    supprime les fichiers après import réussi.
+    Lit le CSV Cyrus consolidé le plus récent dans media/facture_cyrus/ et
+    RECONSTRUIT ENTIÈREMENT FactureCyrusLigne (vide puis réimporte).
+
+    Le fichier déposé par le cron source est un instantané complet, pas un
+    flux incrémental : chaque dépôt remplace le précédent plutôt que de le
+    compléter. L'import doit donc, lui aussi, repartir de zéro à chaque fois
+    (sinon les lignes s'accumulent indéfiniment — c'est ce qui a fait grossir
+    la table à 29,6M lignes avant la purge du 2026-12-09). S'il y a plusieurs
+    fichiers dans le dossier (ancien comportement résiduel), seul le plus
+    récent (mtime) est pris en compte ; les autres sont ignorés et supprimés.
     """
     from django.core.cache import cache
     cache.delete('factures_verification_v1')
     cache.delete('factures_stats_sql_v1')
     from imports.models import FactureCyrusLigne
-    from archives.models import FichierPurge
     dossier = Path(settings.DOSSIER_FACTURES_CYRUS_PATH)
     if not dossier.exists():
-        return
+        return False
 
-    for csv_path in sorted(dossier.glob('*.csv')):
-        fichier = csv_path.name
-        # Déjà importé — garder le fichier comme marqueur pour éviter recopie SMB en boucle.
-        if FactureCyrusLigne.objects.filter(fichier=fichier).exists():
-            continue
-        # Fichier entièrement purgé — ne pas ré-importer (sinon la purge serait annulée).
-        if FichierPurge.objects.filter(type_fichier='facture_cyrus', nom_fichier=fichier).exists():
-            csv_path.unlink(missing_ok=True)
-            print(f"  [Facture Cyrus] {fichier} ignoré (fichier purgé)")
-            continue
-        lignes = []
+    fichiers = sorted(dossier.glob('*.csv'), key=lambda p: p.stat().st_mtime, reverse=True)
+    if not fichiers:
+        return False
+
+    csv_path, *obsoletes = fichiers
+    fichier = csv_path.name
+
+    # Déjà importé tel quel (même nom) — rien de neuf à charger.
+    deja_importe = FactureCyrusLigne.objects.filter(fichier=fichier).exists()
+
+    lignes = []
+    if not deja_importe:
         try:
             for row in _iter_csv_rows(csv_path):
                 nsee = str(row.get('NSEE', '')).strip()
@@ -2890,7 +2895,6 @@ def importer_factures_cyrus_en_base():
                 if dfac_str:
                     for fmt in ('%y%m%d', '%Y%m%d', '%d/%m/%Y', '%d/%m/%y'):
                         try:
-                            from datetime import date as date_cls
                             dfac_date = datetime.strptime(dfac_str, fmt).date()
                             break
                         except ValueError:
@@ -2911,39 +2915,54 @@ def importer_factures_cyrus_en_base():
                     pfth=_dec(row.get('PFTH')),
                     fichier=fichier,
                 ))
-            if lignes:
-                FactureCyrusLigne.objects.bulk_create(lignes, batch_size=500)
-                print(f"  [Facture Cyrus] {fichier} → {len(lignes)} lignes importées")
-            csv_path.unlink(missing_ok=True)
         except Exception as e:
-            print(f"  [Facture Cyrus] ERREUR {fichier}: {e}")
+            print(f"  [Facture Cyrus] ERREUR lecture {fichier}: {e}")
+            for obsolete in obsoletes:
+                obsolete.unlink(missing_ok=True)
+            return False
+
+        FactureCyrusLigne.objects.all().delete()
+        if lignes:
+            FactureCyrusLigne.objects.bulk_create(lignes, batch_size=1000, ignore_conflicts=True)
+        print(f"  [Facture Cyrus] {fichier} → instantané reconstruit, {len(lignes)} ligne(s)")
+
+    # Fichiers plus anciens laissés par erreur dans le dossier : plus jamais
+    # utilisés (seul le plus récent compte) — on les retire pour ne pas les
+    # relire à chaque passage.
+    for obsolete in obsoletes:
+        obsolete.unlink(missing_ok=True)
+
+    return not deja_importe
 
 
 def importer_factures_asten_en_base():
     """
-    Lit les CSV Asten dans media/facture_asten/, insère en base (FactureAstenLigne),
-    supprime les fichiers après import réussi.
+    Lit le CSV Asten consolidé le plus récent dans media/facture_asten/ et
+    RECONSTRUIT ENTIÈREMENT FactureAstenLigne (vide puis réimporte).
+
+    Même logique que importer_factures_cyrus_en_base() : le fichier source
+    est un instantané complet déposé par le cron, pas un flux incrémental à
+    accumuler. Si plusieurs fichiers traînent dans le dossier, seul le plus
+    récent (mtime) est pris en compte ; les autres sont ignorés et supprimés.
     """
     from django.core.cache import cache
     cache.delete('factures_verification_v1')
     cache.delete('factures_stats_sql_v1')
     from imports.models import FactureAstenLigne
-    from archives.models import FichierPurge
     dossier = Path(settings.DOSSIER_FACTURES_ASTEN_CSV_PATH)
     if not dossier.exists():
-        return
+        return False
 
-    for csv_path in sorted(dossier.glob('*.csv')):
-        fichier = csv_path.name
-        if FactureAstenLigne.objects.filter(fichier=fichier).exists():
-            # Déjà importé — on garde le fichier en place comme marqueur "traité"
-            # pour que run_auto.py ne le recopie pas en boucle depuis le SMB.
-            continue
-        # Fichier entièrement purgé — ne pas ré-importer (sinon la purge serait annulée).
-        if FichierPurge.objects.filter(type_fichier='facture_asten', nom_fichier=fichier).exists():
-            csv_path.unlink(missing_ok=True)
-            print(f"  [Facture Asten] {fichier} ignoré (fichier purgé)")
-            continue
+    fichiers = sorted(dossier.glob('*.csv'), key=lambda p: p.stat().st_mtime, reverse=True)
+    if not fichiers:
+        return False
+
+    csv_path, *obsoletes = fichiers
+    fichier = csv_path.name
+
+    deja_importe = FactureAstenLigne.objects.filter(fichier=fichier).exists()
+
+    if not deja_importe:
         lignes = []
         try:
             for row in _iter_csv_rows(csv_path):
@@ -2973,12 +2992,21 @@ def importer_factures_asten_en_base():
                     type_reception=str(row.get('Type réception', '') or '').strip(),
                     fichier=fichier,
                 ))
-            if lignes:
-                FactureAstenLigne.objects.bulk_create(lignes, batch_size=500)
-                print(f"  [Facture Asten] {fichier} → {len(lignes)} lignes importées")
-            csv_path.unlink(missing_ok=True)
         except Exception as e:
-            print(f"  [Facture Asten] ERREUR {fichier}: {e}")
+            print(f"  [Facture Asten] ERREUR lecture {fichier}: {e}")
+            for obsolete in obsoletes:
+                obsolete.unlink(missing_ok=True)
+            return False
+
+        FactureAstenLigne.objects.all().delete()
+        if lignes:
+            FactureAstenLigne.objects.bulk_create(lignes, batch_size=1000, ignore_conflicts=True)
+        print(f"  [Facture Asten] {fichier} → instantané reconstruit, {len(lignes)} ligne(s)")
+
+    for obsolete in obsoletes:
+        obsolete.unlink(missing_ok=True)
+
+    return not deja_importe
 
 
 def _lire_asten_factures(dossier_path):
