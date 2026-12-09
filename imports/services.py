@@ -3257,7 +3257,7 @@ def get_factures_verification():
                 factures_pfth[key] += float(obj['pfth'] or 0)
                 factures_nb[key]   += 1
             asten_index = {}
-            for obj in FactureAstenLigne.objects.all().values('n_bon_livraison', 'magasin', 'quantite_totale', 'valorisation_ttc'):
+            for obj in FactureAstenLigne.objects.all().values('n_bon_livraison', 'magasin', 'quantite_totale', 'valorisation_ht'):
                 k = (obj['n_bon_livraison'], str(obj['magasin']))
                 if k not in asten_index:
                     asten_index[k] = obj
@@ -3267,7 +3267,10 @@ def get_factures_verification():
                 qt = float(str(am.get('quantite_totale') or '0').replace(',', '.')) if am else 0.0
                 valo = None
                 if am:
-                    raw = str(am.get('valorisation_ttc') or '').strip()
+                    # HT, comme pfth_total côté Cyrus (pas TTC) — sinon
+                    # faux écart de valorisation systématique dès qu'il y a
+                    # de la TVA, cf. mv_factures_joined.
+                    raw = str(am.get('valorisation_ht') or '').strip()
                     if raw:
                         try:
                             valo = float(raw.replace(',', '.'))
