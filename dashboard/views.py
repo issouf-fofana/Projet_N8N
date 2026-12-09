@@ -1816,21 +1816,26 @@ def accueil(request):
     except Exception:
         ia_rpos = None
 
-    # FACTURES SAGE
+    # FACTURES SAGE (filtrées sur la période sélectionnée, comme les autres cartes)
     try:
         from imports.models import FactureSage
-        nb_sage = FactureSage.objects.count()
+        _qs_sage = FactureSage.objects.all()
+        if date_debut:
+            _qs_sage = _qs_sage.filter(date_depot__gte=date_debut)
+        if date_fin:
+            _qs_sage = _qs_sage.filter(date_depot__lte=date_fin)
+        nb_sage = _qs_sage.count()
         stats_facture_sage = {'total': nb_sage}
     except Exception:
         stats_facture_sage = {'total': 0}
 
     # VERSION ASTEN
     try:
-        from imports.models import ImportFichier
-        derniere_version = ImportFichier.objects.filter(type_fichier='version_asten', statut='termine').order_by('-date_import').first()
+        from imports.models import VersionAstenSnap
+        derniere_version = VersionAstenSnap.objects.order_by('-date', '-heure').first()
         stats_version = {
-            'derniere_import': derniere_version.date_import if derniere_version else None,
-            'nom_fichier': derniere_version.nom_fichier if derniere_version else None,
+            'derniere_import': derniere_version.synced_at if derniere_version else None,
+            'nom_fichier': derniere_version.nom if derniere_version else None,
         }
     except Exception:
         stats_version = {'derniere_import': None, 'nom_fichier': None}
