@@ -1488,18 +1488,9 @@ def accueil(request):
             except:
                 date_fin = None
     
-    # ── Cache global : toutes les stats accueil en une clé par période ──────
-    _ck_accueil = f'accueil_stats_{periode}_{date_debut}_{date_fin}'
-    _cached_ctx = _cache.get(_ck_accueil)
-    if _cached_ctx is not None:
-        _cached_ctx['periode'] = periode
-        _cached_ctx['date_debut'] = date_debut.strftime('%Y-%m-%d') if date_debut else ''
-        _cached_ctx['date_fin'] = date_fin.strftime('%Y-%m-%d') if date_fin else ''
-        if request.GET.get('partial') == 'top':
-            from django.template.loader import render_to_string
-            html = render_to_string('dashboard/_top_magasins.html', _cached_ctx, request=request)
-            return HttpResponse(html)
-        return render(request, 'dashboard/accueil.html', _cached_ctx)
+    # Pas de cache sur cette vue : les stats doivent toujours refléter l'état
+    # courant de la base (un cache ici peut geler une valeur calculée avant
+    # un import récent et la garder figée plus longtemps que prévu).
 
     # Calculer les statistiques pour chaque type de données
     stats_asten = {}
@@ -1939,9 +1930,6 @@ def accueil(request):
         'top_source': request.GET.get('top_source', ''),
         'top_url_base': f"?periode={request.GET.get('periode','')}&date_debut={date_debut or ''}&date_fin={date_fin or ''}&periode_cmp={request.GET.get('periode_cmp','semaine')}",
     }
-    # Mettre en cache 5 minutes (invalidé par cache.clear() après import)
-    _cache.set(_ck_accueil, context, 300)
-
     # Mode partial : retourne uniquement le bloc top magasins (AJAX)
     if request.GET.get('partial') == 'top':
         from django.template.loader import render_to_string
