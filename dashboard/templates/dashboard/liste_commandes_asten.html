@@ -169,6 +169,7 @@
                         <th class="border-0"><i class="bi bi-hash"></i> N° Commande</th>
                         <th class="border-0"><i class="bi bi-shop"></i> Magasin</th>
                         <th class="border-0"><i class="bi bi-tag"></i> Thème/Promo</th>
+                        <th class="border-0"><i class="bi bi-robot"></i> Validation auto</th>
                         <th class="border-0"><i class="bi bi-info-circle"></i> Statut</th>
                         <th class="border-0"><i class="bi bi-clock"></i> Date Import</th>
                         <th class="border-0"><i class="bi bi-gear"></i> Action</th>
@@ -199,6 +200,13 @@
                                 {% endif %}
                             </td>
                             <td>
+                                {% if commande.validee_par == 'Validation automatique' %}
+                                    <span class="badge bg-warning text-dark"><i class="bi bi-robot"></i> Oui</span>
+                                {% else %}
+                                    <span class="text-muted">Non</span>
+                                {% endif %}
+                            </td>
+                            <td>
                                 {% if commande.statut %}
                                     <span class="badge bg-info rounded-pill">{{ commande.statut }}</span>
                                 {% else %}
@@ -217,7 +225,7 @@
                         </tr>
                     {% empty %}
                         <tr>
-                            <td colspan="8" class="text-center py-5">
+                            <td colspan="9" class="text-center py-5">
                                 <i class="bi bi-inbox" style="font-size: 3rem; color: #ccc;"></i>
                                 <p class="text-muted mt-3 mb-0">Aucune commande Asten trouvée pour les filtres sélectionnés.</p>
                             </td>
