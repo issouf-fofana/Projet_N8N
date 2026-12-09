@@ -2159,8 +2159,9 @@
                                 <td><span class="badge bg-secondary">{{ r.cidc }}</span></td>
                                 <td>
                                     <a href="{% url 'dashboard:detail_facture_cyrus' %}?cle={{ r.cle_facture }}&cidc={{ r.cidc }}&dfac={{ r.dfac_str }}" class="fw-semibold text-decoration-none">
-                                        {{ r.nfac }}
+                                        {{ r.cle_facture }}
                                     </a>
+                                    <br><small class="text-muted">NFAC {{ r.nfac }}</small>
                                 </td>
                                 <td><small class="text-muted">{{ r.dfac_str|default:"-" }}</small></td>
                                 <td class="text-center">
