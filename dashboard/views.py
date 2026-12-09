@@ -992,7 +992,9 @@ def dashboard(request):
         from core.models import Magasin as _Magasin
 
         backup_error = None
-        filtre_full_asten = request.GET.get('full_asten') == '1'
+        # Par défaut, cette vue ne montre que les magasins "Full Asten"
+        # (seuls comparables de façon fiable) : désactivable via full_asten=0.
+        filtre_full_asten = request.GET.get('full_asten', '1') != '0'
         filtre_statut     = request.GET.get('statut_fv', 'non_integre')
         full_asten_codes  = list(_Magasin.objects.filter(full_asten=True).values_list('code', flat=True))
 
@@ -1314,7 +1316,7 @@ def dashboard(request):
             'type_donnees': type_donnees,
             'statut_ic': statut_ic if type_donnees == 'br' else '',
             'theme_promo': theme_promo_dash if type_donnees == 'commandes_asten' else '',
-            'full_asten': request.GET.get('full_asten') == '1' and type_donnees == 'factures_backup',
+            'full_asten': (request.GET.get('full_asten', '1') != '0') and type_donnees == 'factures_backup',
             'statut_fv': request.GET.get('statut_fv', ''),
         },
         'periode': periode,
