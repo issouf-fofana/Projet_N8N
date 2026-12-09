@@ -2871,7 +2871,19 @@ def importer_factures_cyrus_en_base():
     if not fichiers:
         return False
 
-    csv_path, *obsoletes = fichiers
+    # Un fichier vide (0 octet) est un dépôt raté côté source : il ne doit
+    # jamais être pris comme "fichier actif" (sinon il reste bloqué et se
+    # réimporte à chaque passage sans jamais être nettoyé). On l'écarte
+    # d'emblée comme un obsolète.
+    fichiers_valides = [f for f in fichiers if f.stat().st_size > 0]
+    fichiers_vides = [f for f in fichiers if f.stat().st_size == 0]
+    for f in fichiers_vides:
+        f.unlink(missing_ok=True)
+
+    if not fichiers_valides:
+        return False
+
+    csv_path, *obsoletes = fichiers_valides
     fichier = csv_path.name
 
     # Déjà importé tel quel (même nom) — rien de neuf à charger.
