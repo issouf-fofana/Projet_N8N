@@ -2266,6 +2266,10 @@ def liste_ecarts(request):
             w_asten.append("ca.theme_promo = TRUE")
         elif theme_promo_filtre == 'non':
             w_asten.append("ca.theme_promo = FALSE")
+        # Les commandes "Validation automatique" ne remontent jamais dans
+        # Cyrus : ce n'est pas un oubli d'intégration, elles ne doivent donc
+        # jamais apparaître comme écart "ouvert" à traiter.
+        w_asten.append("NOT (ea.statut = 'ouvert' AND ca.validee_par = 'Validation automatique')")
         unions.append(f"""
             SELECT ea.id, 'asten' AS type_ecart,
                    ea.statut, ea.date_creation,

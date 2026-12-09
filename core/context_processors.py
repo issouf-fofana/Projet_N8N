@@ -24,7 +24,8 @@ def ecarts_notification(request):
             from django.utils.dateparse import parse_datetime
             last_seen_dt = parse_datetime(last_seen)
             nb = (
-                EcartCommande.objects.filter(statut='ouvert', date_creation__gt=last_seen_dt).count()
+                EcartCommande.objects.filter(statut='ouvert', date_creation__gt=last_seen_dt)
+                .exclude(commande_asten__validee_par='Validation automatique').count()
                 + EcartGPV.objects.filter(statut='ouvert', date_creation__gt=last_seen_dt).count()
                 + EcartLegend.objects.filter(statut='ouvert', date_creation__gt=last_seen_dt).count()
             )
