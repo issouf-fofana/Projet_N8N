@@ -1639,6 +1639,7 @@ def accueil(request):
                     FROM mv_factures_joined m
                     LEFT JOIN core_magasin fa ON fa.code = m.cidc
                     WHERE COALESCE(fa.exclure_factures, false) = false
+                      AND COALESCE(fa.full_asten, false) = true
                 """
                 _params = []
                 if date_debut:
