@@ -56,4 +56,8 @@ media/
 Article_commandable/output/conformite_*.csv
 Article_commandable/output/conformite_*.json
 Article_commandable/output/commandable_*.csv
+Article_commandable/output/correction_*.json
 Article_commandable/output/_vg_refs_cache.txt
+
+# Fichiers binaires divers déposés à la racine par erreur
+*.pdf
