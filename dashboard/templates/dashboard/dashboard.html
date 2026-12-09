@@ -2314,6 +2314,7 @@
                         <th class="border-0"><i class="bi bi-hash"></i> {% if type_donnees == 'br' %}N° BR{% else %}N° Commande{% endif %}</th>
                         <th class="border-0"><i class="bi bi-shop"></i> Magasin</th>
                         {% if type_donnees == 'commandes_asten' or not type_donnees %}<th class="border-0"><i class="bi bi-tag"></i> Thème/Promo</th>{% endif %}
+                        {% if type_donnees == 'commandes_asten' or not type_donnees %}<th class="border-0"><i class="bi bi-robot"></i> Validation auto</th>{% endif %}
                         <th class="border-0">
                             <i class="bi bi-box-seam"></i> 
                             {% if filtres.type_donnees == 'commandes_asten' or not filtres.type_donnees %}Asten
@@ -2359,6 +2360,13 @@
                                         <span class="text-muted small">Non</span>
                                     {% else %}
                                         <span class="text-muted">—</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if item.asten.validee_par == 'Validation automatique' %}
+                                        <span class="badge bg-warning text-dark"><i class="bi bi-robot"></i> Oui</span>
+                                    {% else %}
+                                        <span class="text-muted small">Non</span>
                                     {% endif %}
                                 </td>
                                 <td>
@@ -2408,7 +2416,7 @@
                             {% endfor %}
                         {% else %}
                             <tr>
-                                <td colspan="7" class="text-center py-5">
+                                <td colspan="8" class="text-center py-5">
                                     <i class="bi bi-inbox" style="font-size: 3rem; color: #ccc;"></i>
                                     <p class="text-muted mt-3 mb-0">Aucune commande trouvée pour les filtres sélectionnés.</p>
                                 </td>
