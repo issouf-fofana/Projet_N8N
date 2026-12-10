@@ -1677,8 +1677,8 @@
                     setTimeout(() => {
                         if (typeof VoixAlertes === 'undefined') return;
                         const phrase = VoixAlertes.formatMessage({
-                            integrees: data.commandes_integrees,
-                            non_integrees: data.commandes_non_integrees,
+                            integrees: data.commandes_integrees_jour || 0,
+                            non_integrees: data.commandes_non_integrees_jour || 0,
                             jour: data.commandes_non_integrees_jour || 0
                         });
                         VoixAlertes.lire(phrase);
@@ -2185,11 +2185,9 @@ window.AlerteSons = (function() {
 /* ── Voix alertes (synthèse vocale du navigateur, Web Speech API) ── */
 window.VoixAlertes = (function() {
     const STORAGE_KEY = 'voix_alertes_config';
-    // Le modèle principal couvre toujours le récapitulatif global ; la phrase
-    // sur les commandes du jour n'est ajoutée que si {jour} > 0, via {jour_phrase}
-    // (sinon on obtiendrait "0 commandes ont été enregistrées aujourd'hui" à chaque
-    // fois qu'il ne reste que de l'arriéré, ce qui est trompeur).
-    const DEFAULT_MODELE = "Bonjour, voici le récapitulatif de la vérification des commandes. {integrees} commandes ont été intégrées avec succès dans Cyrus, tandis que {non_integrees} commandes restent actuellement en attente d'intégration.{jour_phrase} Ces commandes en attente seront automatiquement revérifiées lors de la prochaine intégration.";
+    // {integrees} et {non_integrees} portent sur AUJOURD'HUI uniquement (pas le
+    // total global depuis toujours) — c'est le récapitulatif de la journée en cours.
+    const DEFAULT_MODELE = "Bonjour, voici le récapitulatif de la vérification des commandes du jour. {integrees} commandes ont été intégrées avec succès dans Cyrus aujourd'hui, tandis que {non_integrees} commandes restent actuellement en attente d'intégration. Ces commandes en attente seront automatiquement revérifiées lors de la prochaine intégration.";
     function getConfig() {
         try { return Object.assign({ active: true, rate: 0.85, modele: DEFAULT_MODELE }, JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}); } catch(e) { return { active: true, rate: 0.85, modele: DEFAULT_MODELE }; }
     }
