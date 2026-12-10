@@ -2246,7 +2246,10 @@ window.VoixAlertes = (function() {
                 + ' intégrée' + (integreesJ > 1 ? 's' : '') + ' et ' + nonIntegreesJ
                 + ' en attente d\'intégration aujourd\'hui.';
         }
-        const sourcesPhrase = phraseSource('Asten', asten) + phraseSource('GPV', gpv) + phraseSource('Legend', legend);
+        // "Légende" au lieu de "Legend" : orthographe phonétique pour que la
+        // synthèse vocale française le prononce correctement (sinon lu à
+        // l'anglaise). N'affecte que la voix, pas le nom affiché ailleurs.
+        const sourcesPhrase = phraseSource('Asten', asten) + phraseSource('GPV', gpv) + phraseSource('Légende', legend);
 
         // Liste les magasins concernés par les non intégrées Asten du jour.
         // Au-delà de 5 magasins, on annonce le nombre total puis on ne détaille
