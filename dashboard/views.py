@@ -6197,3 +6197,211 @@ def api_voix_alerte(request):
         profile.voix_alerte_active = bool(body.get('active', True))
         profile.save(update_fields=['voix_alerte_active'])
     return JsonResponse({'active': profile.voix_alerte_active})
+
+
+def presentation_hebdo(request):
+    """Page de configuration du diaporama de présentation hebdomadaire :
+    l'utilisateur choisit une période puis lance le mode plein écran
+    (presentation_hebdo_data fournit les données en JSON pour ce mode)."""
+    from datetime import date as _date, timedelta as _td
+    today = _date.today()
+    # Défaut : semaine glissante (7 derniers jours), modifiable par l'utilisateur
+    # avant de lancer la présentation — cohérent avec _get_semaine_comparison.
+    default_debut = (today - _td(days=6)).isoformat()
+    default_fin = today.isoformat()
+    return render(request, 'dashboard/presentation_hebdo.html', {
+        'default_debut': default_debut,
+        'default_fin': default_fin,
+    })
+
+
+def presentation_hebdo_diaporama(request):
+    """Page plein écran du diaporama (hors layout standard, pas de sidebar) —
+    les données sont chargées en JS via api_presentation_hebdo_data."""
+    f_date_debut = request.GET.get('date_debut', '').strip()
+    f_date_fin = request.GET.get('date_fin', '').strip()
+    return render(request, 'dashboard/presentation_hebdo_diaporama.html', {
+        'date_debut': f_date_debut,
+        'date_fin': f_date_fin,
+    })
+
+
+def api_presentation_hebdo_data(request):
+    """Calcule les données de toutes les slides pour la période demandée
+    (date_debut/date_fin en GET). Réutilise les mêmes requêtes que les pages
+    dédiées existantes (dashboard, factures, versions, conformité) pour que
+    les chiffres de la présentation restent cohérents avec le reste de
+    l'application."""
+    from datetime import date as _date, timedelta as _td
+    from django.db import connection
+    from django.db.models import Count, Q as _Q
+
+    f_date_debut = request.GET.get('date_debut', '').strip()
+    f_date_fin = request.GET.get('date_fin', '').strip()
+    today = _date.today()
+    try:
+        d1 = parse_date(f_date_debut) if f_date_debut else (today - _td(days=6))
+        d2 = parse_date(f_date_fin) if f_date_fin else today
+    except (ValueError, TypeError):
+        d1, d2 = today - _td(days=6), today
+
+    def _top5_magasins_ouverts(ecart_qs, champ_date, champ_magasin_code, champ_magasin_nom):
+        qs = (
+            ecart_qs.filter(statut='ouvert', **{f'{champ_date}__gte': d1, f'{champ_date}__lte': d2})
+            .values(champ_magasin_code, champ_magasin_nom)
+            .annotate(nb=Count('id'))
+            .order_by('-nb')[:5]
+        )
+        return [
+            {'code': r[champ_magasin_code], 'nom': r[champ_magasin_nom] or r[champ_magasin_code], 'nb': r['nb']}
+            for r in qs
+        ]
+
+    # ── 1. Commandes Asten ──
+    try:
+        total_asten = CommandeAsten.objects.filter(date_commande__gte=d1, date_commande__lte=d2).count()
+        q0_asten = EcartCommande.objects.filter(
+            commande_asten__date_commande__gte=d1, commande_asten__date_commande__lte=d2, statut='quantite_0'
+        ).count()
+        ni_asten = EcartCommande.objects.filter(
+            commande_asten__date_commande__gte=d1, commande_asten__date_commande__lte=d2, statut='ouvert'
+        ).exclude(commande_asten__validee_par='Validation automatique').count()
+        t_asten = max(0, total_asten - q0_asten)
+        i_asten = max(0, t_asten - ni_asten)
+        top5_asten = _top5_magasins_ouverts(
+            EcartCommande.objects.exclude(commande_asten__validee_par='Validation automatique'),
+            'commande_asten__date_commande', 'commande_asten__code_magasin', 'commande_asten__code_magasin__nom'
+        )
+        asten = {'total': t_asten, 'integrees': i_asten, 'non_integrees': ni_asten, 'top5': top5_asten}
+    except Exception:
+        asten = {'total': 0, 'integrees': 0, 'non_integrees': 0, 'top5': []}
+
+    # ── 2. Commandes GPV ──
+    try:
+        total_gpv = CommandeGPV.objects.filter(
+            date_creation__date__gte=d1, date_creation__date__lte=d2, statut__iexact='Transmise'
+        ).count()
+        q0_gpv = EcartGPV.objects.filter(
+            commande_gpv__date_creation__date__gte=d1, commande_gpv__date_creation__date__lte=d2, statut='quantite_0'
+        ).count()
+        ni_gpv = EcartGPV.objects.filter(
+            commande_gpv__date_creation__date__gte=d1, commande_gpv__date_creation__date__lte=d2, statut='ouvert'
+        ).count()
+        t_gpv = max(0, total_gpv - q0_gpv)
+        i_gpv = max(0, t_gpv - ni_gpv)
+        top5_gpv = _top5_magasins_ouverts(
+            EcartGPV.objects.all(),
+            'commande_gpv__date_creation__date', 'commande_gpv__code_magasin', 'commande_gpv__code_magasin__nom'
+        )
+        gpv = {'total': t_gpv, 'integrees': i_gpv, 'non_integrees': ni_gpv, 'top5': top5_gpv}
+    except Exception:
+        gpv = {'total': 0, 'integrees': 0, 'non_integrees': 0, 'top5': []}
+
+    # ── 3. Commandes Legend (pas de FK magasin, pas de top5) ──
+    try:
+        total_legend = CommandeLegend.objects.filter(date_commande__gte=d1, date_commande__lte=d2, exportee=True).count()
+        q0_legend = EcartLegend.objects.filter(
+            commande_legend__date_commande__gte=d1, commande_legend__date_commande__lte=d2, statut='quantite_0'
+        ).count()
+        ni_legend = EcartLegend.objects.filter(
+            commande_legend__date_commande__gte=d1, commande_legend__date_commande__lte=d2, statut='ouvert'
+        ).count()
+        t_legend = max(0, total_legend - q0_legend)
+        i_legend = max(0, t_legend - ni_legend)
+        legend = {'total': t_legend, 'integrees': i_legend, 'non_integrees': ni_legend}
+    except Exception:
+        legend = {'total': 0, 'integrees': 0, 'non_integrees': 0}
+
+    # ── 4. Factures Asten (mv_factures_joined, même logique que vue_factures_backup) ──
+    try:
+        exclu_codes = list(Magasin.objects.filter(exclure_factures=True).values_list('code', flat=True))
+        where = ["statut_effectif != 'ignore'", "dfac_date >= %s", "dfac_date <= %s"]
+        params = [d1.isoformat(), d2.isoformat()]
+        if exclu_codes:
+            where.append("cidc != ALL(%s)")
+            params.append(exclu_codes)
+        where_sql = "WHERE " + " AND ".join(where)
+        with connection.cursor() as cur:
+            cur.execute(f"""
+                SELECT
+                    COUNT(*) AS total,
+                    SUM(CASE WHEN statut_effectif='integre'      THEN 1 ELSE 0 END) AS integrees,
+                    SUM(CASE WHEN statut_effectif='integre_vide' THEN 1 ELSE 0 END) AS integrees_vide,
+                    SUM(CASE WHEN statut_effectif='non_integre'  THEN 1 ELSE 0 END) AS ecarts,
+                    SUM(CASE WHEN has_ecart_valo                THEN 1 ELSE 0 END) AS ecarts_valo
+                FROM mv_factures_joined {where_sql}
+            """, params)
+            r = cur.fetchone()
+            factures_asten = {
+                'total': r[0] or 0, 'integrees': r[1] or 0, 'integrees_vide': r[2] or 0,
+                'non_integrees': r[3] or 0, 'ecarts_valo': r[4] or 0,
+            }
+    except Exception:
+        factures_asten = {'total': 0, 'integrees': 0, 'integrees_vide': 0, 'non_integrees': 0, 'ecarts_valo': 0}
+
+    # ── 5. Factures Sage : suivi de dépôt de fichiers uniquement (pas de
+    # notion intégré/non intégré, FactureSage ne stocke que des métadonnées
+    # de fichier — confirmé en lisant imports/models.py) ──
+    try:
+        nb_fichiers_sage = FactureSage.objects.filter(date_depot__gte=d1, date_depot__lte=d2).count()
+        total_lignes_sage = FactureSage.objects.filter(date_depot__gte=d1, date_depot__lte=d2).aggregate(
+            total=Sum('nombre_lignes')
+        )['total'] or 0
+        facture_sage = {'nb_fichiers': nb_fichiers_sage, 'total_lignes': total_lignes_sage}
+    except Exception:
+        facture_sage = {'nb_fichiers': 0, 'total_lignes': 0}
+
+    # ── 6. Version Asten (accepte déjà date_debut/date_fin nativement) ──
+    try:
+        from imports.services import get_versions_asten
+        data_versions = get_versions_asten(date_debut=d1, date_fin=d2)
+        stats_v = data_versions.get('stats', {}) or {}
+        version_asten_data = {
+            'total': stats_v.get('total', 0),
+            'nb_ok': stats_v.get('nb_ok', 0),
+            'nb_warning': stats_v.get('nb_warning', 0),
+            'nb_error': stats_v.get('nb_error', 0),
+            'streak': stats_v.get('streak', 0),
+            'derniere': stats_v.get('derniere').isoformat() if stats_v.get('derniere') else None,
+        }
+    except Exception:
+        version_asten_data = {'total': 0, 'nb_ok': 0, 'nb_warning': 0, 'nb_error': 0, 'streak': 0, 'derniere': None}
+
+    # ── 7. Statut Articles Asten (conformité) — dernier contrôle disponible
+    # par magasin (pas de vraie notion de période, le contrôle n'est pas
+    # quotidien ; on garde le comportement standard de la page dédiée). ──
+    try:
+        from entree_journal.models import ControleConformite, ArticleConformite
+        from django.db.models import Max as _Max
+        magasins_exclus = set(Magasin.objects.filter(controle_conformite=False).values_list('code', flat=True))
+        derniers_ids = list(
+            ControleConformite.objects
+            .exclude(magasin__in=magasins_exclus)
+            .values('magasin')
+            .annotate(last_id=_Max('id'))
+            .values_list('last_id', flat=True)
+        )
+        controles = ControleConformite.objects.filter(id__in=derniers_ids)
+        refs = (
+            ArticleConformite.objects.filter(controle__in=controles)
+            .exclude(resultat='INFO')
+            .values('reference')
+            .annotate(ko_count=Count('id', filter=_Q(resultat='KO')))
+        )
+        total_conf = len(refs)
+        ko_conf = sum(1 for r in refs if r['ko_count'] > 0)
+        ok_conf = total_conf - ko_conf
+        statut_articles = {'total': total_conf, 'ok': ok_conf, 'ko': ko_conf}
+    except Exception:
+        statut_articles = {'total': 0, 'ok': 0, 'ko': 0}
+
+    return JsonResponse({
+        'periode': {'debut': d1.isoformat(), 'fin': d2.isoformat()},
+        'asten': asten,
+        'gpv': gpv,
+        'legend': legend,
+        'factures_asten': factures_asten,
+        'facture_sage': facture_sage,
+        'version_asten': version_asten_data,
+        'statut_articles': statut_articles,
+    })
