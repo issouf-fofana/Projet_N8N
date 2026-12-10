@@ -6257,6 +6257,18 @@ def api_presentation_hebdo_data(request):
             for r in qs
         ]
 
+    def _top5_motifs_ouverts(ecart_qs, champ_date, champ_statut_cmd):
+        qs = (
+            ecart_qs.filter(statut='ouvert', **{f'{champ_date}__gte': d1, f'{champ_date}__lte': d2})
+            .values(champ_statut_cmd)
+            .annotate(nb=Count('id'))
+            .order_by('-nb')[:5]
+        )
+        return [
+            {'motif': (r[champ_statut_cmd] or 'Non précisé'), 'nb': r['nb']}
+            for r in qs
+        ]
+
     # ── 1. Commandes Asten ──
     try:
         total_asten = CommandeAsten.objects.filter(date_commande__gte=d1, date_commande__lte=d2).count()
@@ -6272,9 +6284,13 @@ def api_presentation_hebdo_data(request):
             EcartCommande.objects.exclude(commande_asten__validee_par='Validation automatique'),
             'commande_asten__date_commande', 'commande_asten__code_magasin', 'commande_asten__code_magasin__nom'
         )
-        asten = {'total': t_asten, 'integrees': i_asten, 'non_integrees': ni_asten, 'top5': top5_asten}
+        top_motifs_asten = _top5_motifs_ouverts(
+            EcartCommande.objects.exclude(commande_asten__validee_par='Validation automatique'),
+            'commande_asten__date_commande', 'commande_asten__statut'
+        )  # commande_asten.statut : statut source Asten de la commande (cause de non-intégration)
+        asten = {'total': t_asten, 'integrees': i_asten, 'non_integrees': ni_asten, 'top5': top5_asten, 'top_motifs': top_motifs_asten}
     except Exception:
-        asten = {'total': 0, 'integrees': 0, 'non_integrees': 0, 'top5': []}
+        asten = {'total': 0, 'integrees': 0, 'non_integrees': 0, 'top5': [], 'top_motifs': []}
 
     # ── 2. Commandes GPV ──
     try:
@@ -6293,9 +6309,13 @@ def api_presentation_hebdo_data(request):
             EcartGPV.objects.all(),
             'commande_gpv__date_creation__date', 'commande_gpv__code_magasin', 'commande_gpv__code_magasin__nom'
         )
-        gpv = {'total': t_gpv, 'integrees': i_gpv, 'non_integrees': ni_gpv, 'top5': top5_gpv}
+        top_motifs_gpv = _top5_motifs_ouverts(
+            EcartGPV.objects.all(),
+            'commande_gpv__date_creation__date', 'commande_gpv__statut'
+        )
+        gpv = {'total': t_gpv, 'integrees': i_gpv, 'non_integrees': ni_gpv, 'top5': top5_gpv, 'top_motifs': top_motifs_gpv}
     except Exception:
-        gpv = {'total': 0, 'integrees': 0, 'non_integrees': 0, 'top5': []}
+        gpv = {'total': 0, 'integrees': 0, 'non_integrees': 0, 'top5': [], 'top_motifs': []}
 
     # ── 3. Commandes Legend (pas de FK magasin, pas de top5) ──
     try:
