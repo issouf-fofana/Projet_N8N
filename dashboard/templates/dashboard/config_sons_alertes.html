@@ -209,7 +209,7 @@
                 </span>
             </label>
             <textarea id="voix_modele" rows="2" style="width:100%;max-width:520px;border:2px solid #e2e8f0;border-radius:8px;padding:10px 14px;font-size:.87rem;color:#334155;font-family:inherit;resize:vertical;"
-                placeholder="Vérification des commandes terminée. {integrees} commandes ont été intégrées aujourd'hui. {non_integrees} commandes restent non intégrées au total, dont {jour} aujourd'hui. Ces commandes seront revérifiées lors de la prochaine intégration."></textarea>
+                placeholder="Bonjour, {integrees} commandes ont été intégrées avec succès, tandis que {non_integrees} restent en attente d'intégration. Parmi elles, {jour} commandes ont été enregistrées aujourd'hui."></textarea>
         </div>
 
         <div style="margin-top:16px;">
@@ -409,7 +409,7 @@
                 const rate = vitesseInput ? parseFloat(vitesseInput.value) : 0.85;
                 const modeleInput = document.getElementById('voix_modele');
                 const modele = (modeleInput && modeleInput.value.trim())
-                    || "Vérification des commandes terminée. {integrees} commandes ont été intégrées aujourd'hui. {non_integrees} commandes restent non intégrées au total, dont {jour} aujourd'hui. Ces commandes seront revérifiées lors de la prochaine intégration.";
+                    || "Bonjour, {integrees} commandes ont été intégrées avec succès, tandis que {non_integrees} restent en attente d'intégration. Parmi elles, {jour} commandes ont été enregistrées aujourd'hui.";
                 const phrase = modele
                     .replace('{integrees}', '18')
                     .replace('{non_integrees}', '3')

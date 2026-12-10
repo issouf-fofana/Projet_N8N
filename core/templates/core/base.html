@@ -1677,7 +1677,7 @@
                     setTimeout(() => {
                         if (typeof VoixAlertes === 'undefined') return;
                         const phrase = VoixAlertes.formatMessage({
-                            integrees: data.commandes_integrees_jour || 0,
+                            integrees: data.commandes_integrees,
                             non_integrees: data.commandes_non_integrees,
                             jour: data.commandes_non_integrees_jour || 0
                         });
@@ -2185,7 +2185,7 @@ window.AlerteSons = (function() {
 /* ── Voix alertes (synthèse vocale du navigateur, Web Speech API) ── */
 window.VoixAlertes = (function() {
     const STORAGE_KEY = 'voix_alertes_config';
-    const DEFAULT_MODELE = "Vérification des commandes terminée. {integrees} commandes ont été intégrées aujourd'hui. {non_integrees} commandes restent non intégrées au total, dont {jour} aujourd'hui. Ces commandes seront revérifiées lors de la prochaine intégration.";
+    const DEFAULT_MODELE = "Bonjour, {integrees} commandes ont été intégrées avec succès, tandis que {non_integrees} restent en attente d'intégration. Parmi elles, {jour} commandes ont été enregistrées aujourd'hui.";
     function getConfig() {
         try { return Object.assign({ active: true, rate: 0.85, modele: DEFAULT_MODELE }, JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}); } catch(e) { return { active: true, rate: 0.85, modele: DEFAULT_MODELE }; }
     }
