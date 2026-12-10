@@ -6257,9 +6257,15 @@ def api_presentation_hebdo_data(request):
             for r in qs
         ]
 
+    # Statuts de commande qui ne sont pas de vraies causes de non-intégration
+    # (simples étapes normales du cycle de vie de la commande chez le
+    # fournisseur), à exclure de la liste des causes affichées.
+    STATUTS_NON_CAUSES = ['en attente de livraison']
+
     def _top5_motifs_ouverts(ecart_qs, champ_date, champ_statut_cmd):
         qs = (
             ecart_qs.filter(statut='ouvert', **{f'{champ_date}__gte': d1, f'{champ_date}__lte': d2})
+            .exclude(**{f'{champ_statut_cmd}__iexact': 'en attente de livraison'})
             .values(champ_statut_cmd)
             .annotate(nb=Count('id'))
             .order_by('-nb')[:5]
@@ -6267,6 +6273,7 @@ def api_presentation_hebdo_data(request):
         return [
             {'motif': (r[champ_statut_cmd] or 'Non précisé'), 'nb': r['nb']}
             for r in qs
+            if (r[champ_statut_cmd] or '').strip().lower() not in STATUTS_NON_CAUSES
         ]
 
     # ── 1. Commandes Asten ──
