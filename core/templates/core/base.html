@@ -2220,6 +2220,29 @@ window.VoixAlertes = (function() {
             u.lang = 'fr-FR';
             u.rate = cfg.rate || 0.85;
             window.speechSynthesis.cancel(); // éviter d'empiler plusieurs annonces
+
+            // Bug connu de Chrome : speechSynthesis coupe spontanément toute
+            // lecture de plus d'environ 15s (le moteur natif se met en pause et
+            // ne reprend jamais) — nos messages, avec le détail des sources et
+            // des magasins, dépassent souvent ce seuil. Contournement standard :
+            // forcer pause()/resume() toutes les 10s tant que la lecture dure,
+            // ce qui empêche Chrome de la considérer comme abandonnée.
+            let keepAliveId = null;
+            function demarrerKeepAlive() {
+                arreterKeepAlive();
+                keepAliveId = setInterval(function() {
+                    if (!window.speechSynthesis.speaking) { arreterKeepAlive(); return; }
+                    window.speechSynthesis.pause();
+                    window.speechSynthesis.resume();
+                }, 10000);
+            }
+            function arreterKeepAlive() {
+                if (keepAliveId) { clearInterval(keepAliveId); keepAliveId = null; }
+            }
+            u.onstart = demarrerKeepAlive;
+            u.onend = arreterKeepAlive;
+            u.onerror = arreterKeepAlive;
+
             window.speechSynthesis.speak(u);
         } catch(e) {}
     }
