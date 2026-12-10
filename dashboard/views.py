@@ -5323,12 +5323,32 @@ def api_last_import(request):
     total_asten_jour = CommandeAsten.objects.filter(date_commande=_tz.localdate()).count()
     integrees_jour = total_asten_jour - non_integrees_jour
 
+    # Détail par magasin des commandes du jour non intégrées, pour l'annonce
+    # vocale ("le magasin X a Y commandes non intégrées") — trié du plus
+    # concerné au moins concerné.
+    magasins_qs = (
+        ecarts_ouverts
+        .filter(commande_asten__date_commande=_tz.localdate())
+        .values('commande_asten__code_magasin', 'commande_asten__code_magasin__nom')
+        .annotate(nb=Count('id'))
+        .order_by('-nb')
+    )
+    magasins_non_integres_jour = [
+        {
+            'code': m['commande_asten__code_magasin'],
+            'nom': m['commande_asten__code_magasin__nom'] or m['commande_asten__code_magasin'],
+            'nb': m['nb'],
+        }
+        for m in magasins_qs
+    ]
+
     return JsonResponse({
         'last_import': ts,
         'commandes_integrees': integrees,
         'commandes_integrees_jour': integrees_jour,
         'commandes_non_integrees': non_integrees,
         'commandes_non_integrees_jour': non_integrees_jour,
+        'magasins_non_integres_jour': magasins_non_integres_jour,
     })
 
 

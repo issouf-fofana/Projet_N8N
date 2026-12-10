@@ -1679,7 +1679,8 @@
                         const phrase = VoixAlertes.formatMessage({
                             integrees: data.commandes_integrees_jour || 0,
                             non_integrees: data.commandes_non_integrees_jour || 0,
-                            jour: data.commandes_non_integrees_jour || 0
+                            jour: data.commandes_non_integrees_jour || 0,
+                            magasins: data.magasins_non_integres_jour || []
                         });
                         VoixAlertes.lire(phrase);
                     }, 900);
@@ -2187,7 +2188,7 @@ window.VoixAlertes = (function() {
     const STORAGE_KEY = 'voix_alertes_config';
     // {integrees} et {non_integrees} portent sur AUJOURD'HUI uniquement (pas le
     // total global depuis toujours) — c'est le récapitulatif de la journée en cours.
-    const DEFAULT_MODELE = "Bonjour, voici le récapitulatif de la vérification des commandes du jour. {integrees} commandes ont été intégrées avec succès dans Cyrus aujourd'hui, tandis que {non_integrees} commandes restent actuellement en attente d'intégration. Ces commandes en attente seront automatiquement revérifiées lors de la prochaine intégration.";
+    const DEFAULT_MODELE = "Bonjour, voici le récapitulatif de la vérification des commandes du jour. {integrees} commandes ont été intégrées avec succès dans Cyrus aujourd'hui, tandis que {non_integrees} commandes restent actuellement en attente d'intégration.{magasins_phrase} Ces commandes en attente seront automatiquement revérifiées lors de la prochaine intégration.";
     function getConfig() {
         try { return Object.assign({ active: true, rate: 0.85, modele: DEFAULT_MODELE }, JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}); } catch(e) { return { active: true, rate: 0.85, modele: DEFAULT_MODELE }; }
     }
@@ -2215,10 +2216,22 @@ window.VoixAlertes = (function() {
         const jourPhrase = jour > 0
             ? (' Parmi elles, ' + jour + (jour > 1 ? ' commandes ont' : ' commande a') + ' été enregistrée' + (jour > 1 ? 's' : '') + ' aujourd\'hui.')
             : '';
+        // Liste les magasins concernés par les non intégrées du jour, ex :
+        // " Les magasins concernés sont : Hyper Hayat avec 3 commandes non
+        // intégrées, Casino Prima avec 1 commande non intégrée."
+        const magasins = vars.magasins || [];
+        let magasinsPhrase = '';
+        if (magasins.length > 0) {
+            const details = magasins.map(function(m) {
+                return m.nom + ' avec ' + m.nb + ' commande' + (m.nb > 1 ? 's' : '') + ' non intégrée' + (m.nb > 1 ? 's' : '');
+            });
+            magasinsPhrase = ' Les magasins concernés sont : ' + details.join(', ') + '.';
+        }
         return modele
             .replace('{integrees}', vars.integrees)
             .replace('{non_integrees}', vars.non_integrees)
             .replace('{jour_phrase}', jourPhrase)
+            .replace('{magasins_phrase}', magasinsPhrase)
             .replace('{jour}', jour);
     }
     return { getConfig, saveConfig, lire, formatMessage };
