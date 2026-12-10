@@ -2156,7 +2156,14 @@ window.AlerteSons = (function() {
         if (!son) return;
         try {
             const ctx = new (window.AudioContext || window.webkitAudioContext)();
-            son.fn(ctx);
+            // Clic direct (bouton Tester) : resume() est autorisé même si le
+            // contexte démarre "suspended", sinon les oscillateurs tournent sans
+            // produire aucun son audible.
+            if (ctx.state === 'suspended') {
+                ctx.resume().then(() => son.fn(ctx));
+            } else {
+                son.fn(ctx);
+            }
         } catch(e) {}
     }
 

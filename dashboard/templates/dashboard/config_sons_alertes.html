@@ -227,11 +227,21 @@
         }
         try {
             const ctx = new (window.AudioContext || window.webkitAudioContext)();
-            if (sonId === 'bips_desc')  { bip(ctx,880,0.0,0.18,0.25); bip(ctx,660,0.22,0.18,0.25); bip(ctx,440,0.44,0.28,0.30); }
-            else if (sonId === 'bip_urgent') { bip(ctx,1200,0.0,0.08,0.35); bip(ctx,1200,0.12,0.08,0.35); bip(ctx,1200,0.24,0.08,0.35); bip(ctx,800,0.36,0.25,0.30); }
-            else if (sonId === 'bip_doux')  { bip(ctx,440,0.0,0.4,0.20); }
-            else if (sonId === 'bips_mont') { bip(ctx,440,0.0,0.18,0.25); bip(ctx,660,0.22,0.18,0.25); bip(ctx,880,0.44,0.28,0.30); }
-            // silence : rien
+            function lancer() {
+                if (sonId === 'bips_desc')  { bip(ctx,880,0.0,0.18,0.25); bip(ctx,660,0.22,0.18,0.25); bip(ctx,440,0.44,0.28,0.30); }
+                else if (sonId === 'bip_urgent') { bip(ctx,1200,0.0,0.08,0.35); bip(ctx,1200,0.12,0.08,0.35); bip(ctx,1200,0.24,0.08,0.35); bip(ctx,800,0.36,0.25,0.30); }
+                else if (sonId === 'bip_doux')  { bip(ctx,440,0.0,0.4,0.20); }
+                else if (sonId === 'bips_mont') { bip(ctx,440,0.0,0.18,0.25); bip(ctx,660,0.22,0.18,0.25); bip(ctx,880,0.44,0.28,0.30); }
+                // silence : rien
+            }
+            // Sur un clic direct (bouton Tester), ctx.resume() est autorisé même si
+            // le contexte démarre "suspended" (politique anti-autoplay des navigateurs) —
+            // sans ça, les oscillateurs démarrent mais ne produisent aucun son audible.
+            if (ctx.state === 'suspended') {
+                ctx.resume().then(lancer);
+            } else {
+                lancer();
+            }
         } catch(e) {}
     }
 
