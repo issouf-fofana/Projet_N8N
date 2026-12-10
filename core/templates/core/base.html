@@ -1669,17 +1669,21 @@
                 }
                 // Alerte sonore commandes non intégrées : seulement sur un nouveau
                 // cycle d'import détecté, et seulement s'il reste des commandes non
-                // remontées dans Cyrus — silence si tout est intégré.
-                if (nouveauCycle && data.commandes_non_integrees > 0 && typeof AlerteSons !== 'undefined') {
+                // remontées dans Cyrus, toutes sources confondues (Asten + GPV + Legend)
+                // — silence si tout est intégré.
+                const totalNonIntegreesToutesSources = (data.commandes_non_integrees || 0)
+                    + (data.gpv ? data.gpv.non_integrees : 0)
+                    + (data.legend ? data.legend.non_integrees : 0);
+                if (nouveauCycle && totalNonIntegreesToutesSources > 0 && typeof AlerteSons !== 'undefined') {
                     AlerteSons.jouer('commandes_non_integrees');
                     // La voix suit le bip de quelques centaines de ms, pour ne pas les
                     // faire se chevaucher (le bip dure ~0.7s selon le son choisi).
                     setTimeout(() => {
                         if (typeof VoixAlertes === 'undefined') return;
                         const phrase = VoixAlertes.formatMessage({
-                            integrees: data.commandes_integrees_jour || 0,
-                            non_integrees: data.commandes_non_integrees_jour || 0,
-                            jour: data.commandes_non_integrees_jour || 0,
+                            asten: data.asten || {},
+                            gpv: data.gpv || {},
+                            legend: data.legend || {},
                             magasins: data.magasins_non_integres_jour || []
                         });
                         VoixAlertes.lire(phrase);
@@ -2188,7 +2192,10 @@ window.VoixAlertes = (function() {
     const STORAGE_KEY = 'voix_alertes_config';
     // {integrees} et {non_integrees} portent sur AUJOURD'HUI uniquement (pas le
     // total global depuis toujours) — c'est le récapitulatif de la journée en cours.
-    const DEFAULT_MODELE = "Bonjour, voici le récapitulatif de la vérification des commandes du jour. {integrees} commandes ont été intégrées avec succès dans Cyrus aujourd'hui, tandis que {non_integrees} commandes restent actuellement en attente d'intégration.{magasins_phrase} Ces commandes en attente seront automatiquement revérifiées lors de la prochaine intégration.";
+    // {integrees}/{non_integrees}/{jour} restent des alias Asten (rétrocompat
+    // d'un modèle personnalisé existant). {sources_phrase} est généré et liste
+    // Asten, GPV et Legend séparément (voir formatMessage ci-dessous).
+    const DEFAULT_MODELE = "Bonjour, voici le récapitulatif de la vérification des commandes du jour.{sources_phrase}{magasins_phrase} Les commandes en attente seront automatiquement revérifiées lors de la prochaine intégration.";
     function getConfig() {
         try { return Object.assign({ active: true, rate: 0.85, modele: DEFAULT_MODELE }, JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}); } catch(e) { return { active: true, rate: 0.85, modele: DEFAULT_MODELE }; }
     }
@@ -2212,11 +2219,25 @@ window.VoixAlertes = (function() {
         const modele = (modeleOverride && modeleOverride.trim())
             || (cfg.modele && cfg.modele.trim())
             || DEFAULT_MODELE;
-        const jour = vars.jour || 0;
-        const jourPhrase = jour > 0
-            ? (' Parmi elles, ' + jour + (jour > 1 ? ' commandes ont' : ' commande a') + ' été enregistrée' + (jour > 1 ? 's' : '') + ' aujourd\'hui.')
-            : '';
-        // Liste les magasins concernés par les non intégrées du jour, ex :
+
+        const asten = vars.asten || {};
+        const gpv = vars.gpv || {};
+        const legend = vars.legend || {};
+
+        // Une phrase par source (Asten, GPV, Legend), uniquement si la source a
+        // des données aujourd'hui — ex : "Côté Asten, 18 commandes intégrées et
+        // 3 en attente d'intégration aujourd'hui."
+        function phraseSource(nomSource, s) {
+            const integreesJ = s.integrees_jour || 0;
+            const nonIntegreesJ = s.non_integrees_jour || 0;
+            if (integreesJ === 0 && nonIntegreesJ === 0) return '';
+            return ' Côté ' + nomSource + ', ' + integreesJ + ' commande' + (integreesJ > 1 ? 's' : '')
+                + ' intégrée' + (integreesJ > 1 ? 's' : '') + ' et ' + nonIntegreesJ
+                + ' en attente d\'intégration aujourd\'hui.';
+        }
+        const sourcesPhrase = phraseSource('Asten', asten) + phraseSource('GPV', gpv) + phraseSource('Legend', legend);
+
+        // Liste les magasins concernés par les non intégrées Asten du jour, ex :
         // " Les magasins concernés sont : Hyper Hayat avec 3 commandes non
         // intégrées, Casino Prima avec 1 commande non intégrée."
         const magasins = vars.magasins || [];
@@ -2227,12 +2248,15 @@ window.VoixAlertes = (function() {
             });
             magasinsPhrase = ' Les magasins concernés sont : ' + details.join(', ') + '.';
         }
+
+        // {integrees}/{non_integrees}/{jour} = alias Asten, pour un modèle
+        // personnalisé existant écrit avant l'ajout de GPV/Legend.
         return modele
-            .replace('{integrees}', vars.integrees)
-            .replace('{non_integrees}', vars.non_integrees)
-            .replace('{jour_phrase}', jourPhrase)
-            .replace('{magasins_phrase}', magasinsPhrase)
-            .replace('{jour}', jour);
+            .replace('{integrees}', asten.integrees_jour || 0)
+            .replace('{non_integrees}', asten.non_integrees_jour || 0)
+            .replace('{jour}', asten.non_integrees_jour || 0)
+            .replace('{sources_phrase}', sourcesPhrase)
+            .replace('{magasins_phrase}', magasinsPhrase);
     }
     return { getConfig, saveConfig, lire, formatMessage };
 })();

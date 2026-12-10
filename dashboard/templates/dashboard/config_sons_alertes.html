@@ -205,11 +205,11 @@
             <label for="voix_modele" style="font-size:.82rem;font-weight:600;color:#334155;display:block;margin-bottom:6px;">
                 Modèle du message
                 <span style="font-size:.72rem;color:#94a3b8;font-weight:400;">
-                    — variables (chiffres du jour) : {integrees}, {non_integrees}, {magasins_phrase} (liste les magasins concernés, générée automatiquement)
+                    — {sources_phrase} détaille Asten, GPV et Legend séparément ; {magasins_phrase} liste les magasins Asten concernés — générés automatiquement
                 </span>
             </label>
             <textarea id="voix_modele" rows="3" style="width:100%;max-width:520px;border:2px solid #e2e8f0;border-radius:8px;padding:10px 14px;font-size:.87rem;color:#334155;font-family:inherit;resize:vertical;"
-                placeholder="Bonjour, voici le récapitulatif de la vérification des commandes du jour. {integrees} commandes ont été intégrées avec succès dans Cyrus aujourd'hui, tandis que {non_integrees} commandes restent actuellement en attente d'intégration.{magasins_phrase} Ces commandes en attente seront automatiquement revérifiées lors de la prochaine intégration."></textarea>
+                placeholder="Bonjour, voici le récapitulatif de la vérification des commandes du jour.{sources_phrase}{magasins_phrase} Les commandes en attente seront automatiquement revérifiées lors de la prochaine intégration."></textarea>
         </div>
 
         <div style="margin-top:16px;">
@@ -415,15 +415,15 @@
                 // (pas encore enregistré) le temps du test.
                 const phrase = (typeof VoixAlertes !== 'undefined')
                     ? VoixAlertes.formatMessage({
-                        integrees: 18,
-                        non_integrees: 3,
-                        jour: 2,
+                        asten: { integrees_jour: 18, non_integrees_jour: 3 },
+                        gpv: { integrees_jour: 7, non_integrees_jour: 1 },
+                        legend: { integrees_jour: 5, non_integrees_jour: 0 },
                         magasins: [
                             { nom: 'Hyper Hayat', nb: 2 },
                             { nom: 'Casino Prima', nb: 1 }
                         ]
                       }, modeleSaisi)
-                    : '18 commandes ont été intégrées avec succès aujourd\'hui, 3 restent en attente d\'intégration.';
+                    : 'Côté Asten, 18 commandes intégrées et 3 en attente d\'intégration aujourd\'hui.';
 
                 setTimeout(function() {
                     try {

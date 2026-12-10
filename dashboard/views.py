@@ -5294,61 +5294,126 @@ def api_mv_refresh_status(request):
 
 def api_last_import(request):
     """Retourne le timestamp du dernier import réussi — utilisé pour le polling auto-refresh,
-    et les compteurs commandes Asten non intégrées — utilisés pour l'alerte sonore globale
+    et les compteurs de commandes non intégrées — utilisés pour l'alerte sonore globale
     (jouée depuis n'importe quelle page dès qu'un nouveau cycle d'import laisse des commandes
-    non remontées dans Cyrus)."""
+    non remontées dans Cyrus). Les trois sources (Asten, GPV, Legend) sont comptées
+    séparément, chacune avec sa propre logique métier déjà établie ailleurs
+    (dashboard(), vue_accueil()) plutôt qu'un total mélangé."""
     from imports.models import ImportFichier
     from asten.models import CommandeAsten
-    from ecarts.models import EcartCommande
+    from gpv.models import CommandeGPV
+    from legend.models import CommandeLegend
+    from ecarts.models import EcartCommande, EcartGPV, EcartLegend
     from django.utils import timezone as _tz
     last = ImportFichier.objects.filter(statut='termine').order_by('-date_import').values('date_import').first()
     ts = last['date_import'].isoformat() if last else None
+    aujourdhui = _tz.localdate()
 
+    # ── Asten ──
     # Les commandes "Validation automatique" ne remontent jamais dans Cyrus par
     # design (cf. dashboard() et liste_ecarts()) : à exclure, comme partout ailleurs.
-    ecarts_ouverts = EcartCommande.objects.filter(statut='ouvert').exclude(
+    ecarts_asten_ouverts = EcartCommande.objects.filter(statut='ouvert').exclude(
         commande_asten__validee_par='Validation automatique'
     )
-    non_integrees = ecarts_ouverts.count()
-    # Détail du jour, pour distinguer "nouveau problème aujourd'hui" d'un arriéré
-    # plus ancien déjà connu — même date_commande que les filtres période du dashboard.
-    non_integrees_jour = ecarts_ouverts.filter(
-        commande_asten__date_commande=_tz.localdate()
+    non_integrees_asten = ecarts_asten_ouverts.count()
+    non_integrees_asten_jour = ecarts_asten_ouverts.filter(
+        commande_asten__date_commande=aujourdhui
     ).count()
     total_asten = CommandeAsten.objects.count()
-    integrees = total_asten - non_integrees
+    integrees_asten = total_asten - non_integrees_asten
+    total_asten_jour = CommandeAsten.objects.filter(date_commande=aujourdhui).count()
+    integrees_asten_jour = total_asten_jour - non_integrees_asten_jour
 
-    # Intégrées du jour : commandes Asten du jour qui ne sont PAS dans les
-    # écarts ouverts non intégrés du jour — même logique jour/global que ci-dessus.
-    total_asten_jour = CommandeAsten.objects.filter(date_commande=_tz.localdate()).count()
-    integrees_jour = total_asten_jour - non_integrees_jour
-
-    # Détail par magasin des commandes du jour non intégrées, pour l'annonce
+    # Détail par magasin des commandes Asten du jour non intégrées, pour l'annonce
     # vocale ("le magasin X a Y commandes non intégrées") — trié du plus
     # concerné au moins concerné.
-    magasins_qs = (
-        ecarts_ouverts
-        .filter(commande_asten__date_commande=_tz.localdate())
+    magasins_qs_asten = (
+        ecarts_asten_ouverts
+        .filter(commande_asten__date_commande=aujourdhui)
         .values('commande_asten__code_magasin', 'commande_asten__code_magasin__nom')
         .annotate(nb=Count('id'))
         .order_by('-nb')
     )
-    magasins_non_integres_jour = [
+    magasins_asten_jour = [
         {
             'code': m['commande_asten__code_magasin'],
             'nom': m['commande_asten__code_magasin__nom'] or m['commande_asten__code_magasin'],
             'nb': m['nb'],
         }
-        for m in magasins_qs
+        for m in magasins_qs_asten
     ]
+
+    # ── GPV ──
+    ecarts_gpv_ouverts = EcartGPV.objects.filter(statut='ouvert')
+    non_integrees_gpv = ecarts_gpv_ouverts.count()
+    non_integrees_gpv_jour = ecarts_gpv_ouverts.filter(
+        commande_gpv__date_creation__date=aujourdhui
+    ).count()
+    total_gpv = CommandeGPV.objects.count()
+    integrees_gpv = total_gpv - non_integrees_gpv
+    total_gpv_jour = CommandeGPV.objects.filter(date_creation__date=aujourdhui).count()
+    integrees_gpv_jour = total_gpv_jour - non_integrees_gpv_jour
+
+    magasins_qs_gpv = (
+        ecarts_gpv_ouverts
+        .filter(commande_gpv__date_creation__date=aujourdhui)
+        .values('commande_gpv__code_magasin', 'commande_gpv__code_magasin__nom')
+        .annotate(nb=Count('id'))
+        .order_by('-nb')
+    )
+    magasins_gpv_jour = [
+        {
+            'code': m['commande_gpv__code_magasin'],
+            'nom': m['commande_gpv__code_magasin__nom'] or m['commande_gpv__code_magasin'],
+            'nb': m['nb'],
+        }
+        for m in magasins_qs_gpv
+    ]
+
+    # ── Legend ──
+    # Pas de code_magasin direct sur CommandeLegend (dépôt d'origine/destination
+    # uniquement) : pas de détail par magasin possible ici, seulement un total,
+    # cohérent avec stats_legend dans vue_accueil().
+    ecarts_legend_ouverts = EcartLegend.objects.filter(statut='ouvert')
+    non_integrees_legend = ecarts_legend_ouverts.count()
+    non_integrees_legend_jour = ecarts_legend_ouverts.filter(
+        commande_legend__date_commande=aujourdhui
+    ).count()
+    total_legend = CommandeLegend.objects.filter(exportee=True).count()
+    integrees_legend = total_legend - non_integrees_legend
+    total_legend_jour = CommandeLegend.objects.filter(exportee=True, date_commande=aujourdhui).count()
+    integrees_legend_jour = total_legend_jour - non_integrees_legend_jour
 
     return JsonResponse({
         'last_import': ts,
-        'commandes_integrees': integrees,
-        'commandes_integrees_jour': integrees_jour,
-        'commandes_non_integrees': non_integrees,
-        'commandes_non_integrees_jour': non_integrees_jour,
-        'magasins_non_integres_jour': magasins_non_integres_jour,
+
+        # Rétrocompatibilité : anciens noms = alias Asten uniquement.
+        'commandes_integrees': integrees_asten,
+        'commandes_integrees_jour': integrees_asten_jour,
+        'commandes_non_integrees': non_integrees_asten,
+        'commandes_non_integrees_jour': non_integrees_asten_jour,
+        'magasins_non_integres_jour': magasins_asten_jour,
+
+        'asten': {
+            'integrees': integrees_asten,
+            'integrees_jour': integrees_asten_jour,
+            'non_integrees': non_integrees_asten,
+            'non_integrees_jour': non_integrees_asten_jour,
+            'magasins_jour': magasins_asten_jour,
+        },
+        'gpv': {
+            'integrees': integrees_gpv,
+            'integrees_jour': integrees_gpv_jour,
+            'non_integrees': non_integrees_gpv,
+            'non_integrees_jour': non_integrees_gpv_jour,
+            'magasins_jour': magasins_gpv_jour,
+        },
+        'legend': {
+            'integrees': integrees_legend,
+            'integrees_jour': integrees_legend_jour,
+            'non_integrees': non_integrees_legend,
+            'non_integrees_jour': non_integrees_legend_jour,
+        },
     })
 
 
