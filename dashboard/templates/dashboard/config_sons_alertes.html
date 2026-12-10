@@ -363,6 +363,7 @@
 
     window.resetSons = function() {
         localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem('voix_alertes_config');
         renderAll();
         renderVoix();
     };
