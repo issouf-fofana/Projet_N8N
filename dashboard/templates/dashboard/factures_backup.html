@@ -158,19 +158,19 @@ tr.clickable-row { cursor:pointer; }
         <div class="col-6 col-lg">
             <div class="stat-card stat-ok" style="cursor:pointer" onclick="window.location='?statut=integree'">
                 <div class="stat-num" style="color:#059669" id="stat-integrees">{{ stats.integrees }}</div>
-                <div class="stat-label">Intégrées ✓</div>
+                <div class="stat-label"><i class="bi bi-check-circle"></i> Intégrées</div>
             </div>
         </div>
         <div class="col-6 col-lg">
             <div class="stat-card stat-vide" style="cursor:pointer" onclick="window.location='?statut=integree_vide'">
                 <div class="stat-num" style="color:#d97706" id="stat-integrees-vide">{{ stats.integrees_vide }}</div>
-                <div class="stat-label">À vide ⚠</div>
+                <div class="stat-label"><i class="bi bi-exclamation-triangle"></i> À vide</div>
             </div>
         </div>
         <div class="col-6 col-lg">
             <div class="stat-card stat-ecart" style="cursor:pointer" onclick="window.location='?statut=non_integree'">
                 <div class="stat-num" style="color:#dc2626" id="stat-ecarts">{{ stats.ecarts }}</div>
-                <div class="stat-label">Non intégrées ✗</div>
+                <div class="stat-label"><i class="bi bi-x-circle"></i> Non intégrées</div>
             </div>
         </div>
         <div class="col-6 col-lg">
@@ -193,10 +193,11 @@ tr.clickable-row { cursor:pointer; }
             <div class="col-auto">
                 <label class="form-label small fw-semibold mb-1">Affichage</label>
                 <select name="statut" class="form-select form-select-sm">
-                    <option value="non_integree"   {% if f_statut == 'non_integree' %}selected{% endif %}>❌ Non intégrées</option>
-                    <option value="integree_vide"  {% if f_statut == 'integree_vide' %}selected{% endif %}>⚠️ À vide</option>
-                    <option value="ecart_valo"     {% if f_statut == 'ecart_valo' %}selected{% endif %}>⚡ Écarts valo</option>
-                    <option value="integree"       {% if f_statut == 'integree' %}selected{% endif %}>✅ Intégrées</option>
+                    <option value="non_integree_et_vide" {% if f_statut == 'non_integree_et_vide' %}selected{% endif %}>Non intégrées + À vide</option>
+                    <option value="non_integree"   {% if f_statut == 'non_integree' %}selected{% endif %}>Non intégrées</option>
+                    <option value="integree_vide"  {% if f_statut == 'integree_vide' %}selected{% endif %}>À vide</option>
+                    <option value="ecart_valo"     {% if f_statut == 'ecart_valo' %}selected{% endif %}>Écarts valo</option>
+                    <option value="integree"       {% if f_statut == 'integree' %}selected{% endif %}>Intégrées</option>
                     <option value="tous"           {% if f_statut == 'tous' %}selected{% endif %}>Toutes (sauf ignorées)</option>
                     <option value="manuel_integre" {% if f_statut == 'manuel_integre' %}selected{% endif %}>Intégrées manuellement</option>
                     <option value="ecart"          {% if f_statut == 'ecart' %}selected{% endif %}>Non intégrées CSV (ancien)</option>
@@ -241,7 +242,7 @@ tr.clickable-row { cursor:pointer; }
                         {% if f_full_asten == '1' %}
                             <a href="?statut={{ f_statut }}&magasin={{ f_magasin }}&nsee={{ f_nsee }}&date_debut={{ f_date_debut }}&date_fin={{ f_date_fin }}&search={{ f_search }}&full_asten=0"
                                class="btn btn-sm btn-success">
-                                <i class="bi bi-check-circle me-1"></i>Full Asten ✓ ({{ full_asten_codes|length }})
+                                <i class="bi bi-check-circle me-1"></i>Full Asten ({{ full_asten_codes|length }})
                             </a>
                         {% else %}
                             <a href="?statut={{ f_statut }}&magasin={{ f_magasin }}&nsee={{ f_nsee }}&date_debut={{ f_date_debut }}&date_fin={{ f_date_fin }}&search={{ f_search }}&full_asten=1"

@@ -4858,7 +4858,7 @@ def vue_factures_backup(request):
     from datetime import date as _date, timedelta as _td
     PER_PAGE = 50
 
-    f_statut     = request.GET.get('statut', 'non_integree').strip()
+    f_statut     = request.GET.get('statut', 'non_integree_et_vide').strip()
     f_magasin    = request.GET.get('magasin', '').strip()
     f_nsee       = request.GET.get('nsee', '').strip()
     f_search     = request.GET.get('search', '').strip()
@@ -4900,6 +4900,8 @@ def vue_factures_backup(request):
         where.append("statut_effectif = 'integre_vide'")
     elif f_statut == 'non_integree':
         where.append("statut_effectif = 'non_integre'")
+    elif f_statut == 'non_integree_et_vide':
+        where.append("statut_effectif IN ('non_integre', 'integre_vide')")
     elif f_statut == 'ecart_valo':
         where.append("has_ecart_valo = true")
     elif f_statut == 'ecart':
