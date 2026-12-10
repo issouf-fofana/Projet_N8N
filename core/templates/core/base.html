@@ -1676,18 +1676,27 @@
                     + (data.legend ? data.legend.non_integrees : 0);
                 if (nouveauCycle && totalNonIntegreesToutesSources > 0 && typeof AlerteSons !== 'undefined') {
                     AlerteSons.jouer('commandes_non_integrees');
-                    // La voix suit le bip de quelques centaines de ms, pour ne pas les
-                    // faire se chevaucher (le bip dure ~0.7s selon le son choisi).
-                    setTimeout(() => {
-                        if (typeof VoixAlertes === 'undefined') return;
-                        const phrase = VoixAlertes.formatMessage({
-                            asten: data.asten || {},
-                            gpv: data.gpv || {},
-                            legend: data.legend || {},
-                            magasins: data.magasins_non_integres_jour || []
-                        });
-                        VoixAlertes.lire(phrase);
-                    }, 900);
+                    // Si un reload automatique est sur le point de se déclencher
+                    // (showNotifAndReload, ~1.5s plus tard), la voix serait coupée
+                    // net par le rechargement de la page. On mémorise donc la
+                    // phrase pour la relire au chargement suivant plutôt que de
+                    // tenter de la lire maintenant dans ce cas précis.
+                    const vaRecharger = shouldReload();
+                    const phrase = (typeof VoixAlertes !== 'undefined') ? VoixAlertes.formatMessage({
+                        asten: data.asten || {},
+                        gpv: data.gpv || {},
+                        legend: data.legend || {},
+                        magasins: data.magasins_non_integres_jour || []
+                    }) : '';
+                    if (vaRecharger) {
+                        if (phrase) sessionStorage.setItem('voix_alertes_pending', phrase);
+                    } else {
+                        // La voix suit le bip de quelques centaines de ms, pour ne pas les
+                        // faire se chevaucher (le bip dure ~0.7s selon le son choisi).
+                        setTimeout(() => {
+                            if (phrase && typeof VoixAlertes !== 'undefined') VoixAlertes.lire(phrase);
+                        }, 900);
+                    }
                     const el = document.createElement('div');
                     el.style.cssText = `
                         position:fixed; bottom:20px; right:20px; z-index:99999;
@@ -2284,6 +2293,19 @@ window.VoixAlertes = (function() {
             .replace('{magasins_phrase}', magasinsPhrase);
     }
     return { getConfig, saveConfig, lire, formatMessage };
+})();
+
+// Si une annonce vocale était en cours (ou sur le point de se jouer) au moment
+// d'un rechargement automatique de la page (cf. poll() plus haut), on la
+// relit ici dès que la nouvelle page est chargée — la synthèse vocale ne peut
+// pas survivre à un reload, donc on reprend "depuis le début" plutôt que de la
+// perdre silencieusement.
+(function() {
+    const phraseEnAttente = sessionStorage.getItem('voix_alertes_pending');
+    if (phraseEnAttente) {
+        sessionStorage.removeItem('voix_alertes_pending');
+        setTimeout(() => { VoixAlertes.lire(phraseEnAttente); }, 1500);
+    }
 })();
 
 (function() {
