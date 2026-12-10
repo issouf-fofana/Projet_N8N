@@ -5293,11 +5293,29 @@ def api_mv_refresh_status(request):
 
 
 def api_last_import(request):
-    """Retourne le timestamp du dernier import réussi — utilisé pour le polling auto-refresh."""
+    """Retourne le timestamp du dernier import réussi — utilisé pour le polling auto-refresh,
+    et les compteurs commandes Asten non intégrées — utilisés pour l'alerte sonore globale
+    (jouée depuis n'importe quelle page dès qu'un nouveau cycle d'import laisse des commandes
+    non remontées dans Cyrus)."""
     from imports.models import ImportFichier
+    from asten.models import CommandeAsten
+    from ecarts.models import EcartCommande
     last = ImportFichier.objects.filter(statut='termine').order_by('-date_import').values('date_import').first()
     ts = last['date_import'].isoformat() if last else None
-    return JsonResponse({'last_import': ts})
+
+    # Les commandes "Validation automatique" ne remontent jamais dans Cyrus par
+    # design (cf. dashboard() et liste_ecarts()) : à exclure, comme partout ailleurs.
+    non_integrees = EcartCommande.objects.filter(statut='ouvert').exclude(
+        commande_asten__validee_par='Validation automatique'
+    ).count()
+    total_asten = CommandeAsten.objects.count()
+    integrees = total_asten - non_integrees
+
+    return JsonResponse({
+        'last_import': ts,
+        'commandes_integrees': integrees,
+        'commandes_non_integrees': non_integrees,
+    })
 
 
 def activite_live(request):

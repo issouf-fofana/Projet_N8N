@@ -1659,12 +1659,33 @@
                     sessionStorage.setItem(SESSION_KEY, ts);
                     return;
                 }
-                if (ts !== lastKnownTs) {
+                const nouveauCycle = ts !== lastKnownTs;
+                if (nouveauCycle) {
                     lastKnownTs = ts;
                     sessionStorage.setItem(SESSION_KEY, ts);
                     if (shouldReload()) {
                         showNotifAndReload();
                     }
+                }
+                // Alerte sonore commandes non intégrées : seulement sur un nouveau
+                // cycle d'import détecté, et seulement s'il reste des commandes non
+                // remontées dans Cyrus — silence si tout est intégré.
+                if (nouveauCycle && data.commandes_non_integrees > 0 && typeof AlerteSons !== 'undefined') {
+                    AlerteSons.jouer('commandes_non_integrees');
+                    const el = document.createElement('div');
+                    el.style.cssText = `
+                        position:fixed; bottom:20px; right:20px; z-index:99999;
+                        background:#92400e; color:#fff; padding:10px 18px;
+                        border-radius:var(--r); font-size:0.85rem; font-weight:600;
+                        box-shadow:0 4px 15px rgba(0,0,0,0.25);
+                        display:flex; align-items:center; gap:10px; max-width:360px;
+                    `;
+                    el.innerHTML = '<i class="bi bi-exclamation-triangle-fill"></i>'
+                        + '<span>Vérification ' + new Date().toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'})
+                        + ' — ' + data.commandes_integrees + ' commande' + (data.commandes_integrees > 1 ? 's' : '') + ' intégrée' + (data.commandes_integrees > 1 ? 's' : '')
+                        + ', ' + data.commandes_non_integrees + ' pas encore dans Cyrus</span>';
+                    document.body.appendChild(el);
+                    setTimeout(() => el.remove(), 8000);
                 }
             } catch (e) { /* silencieux */ }
         }
@@ -2077,6 +2098,7 @@ window.AlerteSons = (function() {
         br_non_integre:  { label: 'BR non intégrée',        default: 'bips_desc' },
         cyrus_absent:    { label: 'Extraction Cyrus absente', default: 'bip_urgent' },
         br_ic_absent:    { label: 'Fichier BR IC absent',     default: 'bip_doux' },
+        commandes_non_integrees: { label: 'Commandes non intégrées (après vérification)', default: 'bip_doux' },
     };
     const SONS = {
         bips_desc:  { label: '3 bips descendants',  fn: function(ctx) { bip(ctx,880,0.0,0.18,0.25); bip(ctx,660,0.22,0.18,0.25); bip(ctx,440,0.44,0.28,0.30); } },

@@ -161,6 +161,18 @@
         <div class="son-options" id="opts_br_ic_absent"></div>
     </div>
 
+    <!-- Commandes non intégrées -->
+    <div class="son-card">
+        <div class="son-card-title">
+            <span style="width:36px;height:36px;border-radius:8px;background:#fffbeb;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <i class="bi bi-cart-x-fill" style="color:#d97706;"></i>
+            </span>
+            Commandes non intégrées (après vérification)
+            <span style="font-size:.72rem;color:#94a3b8;font-weight:400;margin-left:4px;">Après chaque cycle de vérification, s'il reste des commandes Asten pas encore remontées dans Cyrus</span>
+        </div>
+        <div class="son-options" id="opts_commandes_non_integrees"></div>
+    </div>
+
     <!-- Barre de sauvegarde sticky -->
     <div class="save-bar">
         <button onclick="resetSons()" style="border:1px solid #e2e8f0;background:#fff;border-radius:8px;padding:9px 20px;cursor:pointer;font-size:.87rem;color:#64748b;font-weight:600;">
@@ -187,6 +199,7 @@
         br_non_integre: { label: 'BR non intégrée',         default: 'bips_desc' },
         cyrus_absent:   { label: 'Extraction Cyrus absente', default: 'bip_urgent' },
         br_ic_absent:   { label: 'Fichier BR IC absent',     default: 'bip_doux' },
+        commandes_non_integrees: { label: 'Commandes non intégrées (après vérification)', default: 'bip_doux' },
     };
     const SONS = {
         bips_desc:  { label: '3 bips descendants',  icon: 'bi-soundwave' },
