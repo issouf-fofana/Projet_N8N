@@ -1680,10 +1680,13 @@
                         box-shadow:0 4px 15px rgba(0,0,0,0.25);
                         display:flex; align-items:center; gap:10px; max-width:360px;
                     `;
+                    const nbJour = data.commandes_non_integrees_jour || 0;
+                    let detailTxt = data.commandes_non_integrees + ' pas encore dans Cyrus';
+                    if (nbJour > 0) detailTxt += ' (dont ' + nbJour + ' aujourd\'hui)';
                     el.innerHTML = '<i class="bi bi-exclamation-triangle-fill"></i>'
                         + '<span>Vérification ' + new Date().toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'})
                         + ' — ' + data.commandes_integrees + ' commande' + (data.commandes_integrees > 1 ? 's' : '') + ' intégrée' + (data.commandes_integrees > 1 ? 's' : '')
-                        + ', ' + data.commandes_non_integrees + ' pas encore dans Cyrus</span>';
+                        + ', ' + detailTxt + '</span>';
                     document.body.appendChild(el);
                     setTimeout(() => el.remove(), 8000);
                 }

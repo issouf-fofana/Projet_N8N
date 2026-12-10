@@ -5300,13 +5300,20 @@ def api_last_import(request):
     from imports.models import ImportFichier
     from asten.models import CommandeAsten
     from ecarts.models import EcartCommande
+    from django.utils import timezone as _tz
     last = ImportFichier.objects.filter(statut='termine').order_by('-date_import').values('date_import').first()
     ts = last['date_import'].isoformat() if last else None
 
     # Les commandes "Validation automatique" ne remontent jamais dans Cyrus par
     # design (cf. dashboard() et liste_ecarts()) : à exclure, comme partout ailleurs.
-    non_integrees = EcartCommande.objects.filter(statut='ouvert').exclude(
+    ecarts_ouverts = EcartCommande.objects.filter(statut='ouvert').exclude(
         commande_asten__validee_par='Validation automatique'
+    )
+    non_integrees = ecarts_ouverts.count()
+    # Détail du jour, pour distinguer "nouveau problème aujourd'hui" d'un arriéré
+    # plus ancien déjà connu — même date_commande que les filtres période du dashboard.
+    non_integrees_jour = ecarts_ouverts.filter(
+        commande_asten__date_commande=_tz.localdate()
     ).count()
     total_asten = CommandeAsten.objects.count()
     integrees = total_asten - non_integrees
@@ -5315,6 +5322,7 @@ def api_last_import(request):
         'last_import': ts,
         'commandes_integrees': integrees,
         'commandes_non_integrees': non_integrees,
+        'commandes_non_integrees_jour': non_integrees_jour,
     })
 
 
