@@ -2231,6 +2231,12 @@ window.VoixAlertes = (function() {
             const integreesJ = s.integrees_jour || 0;
             const nonIntegreesJ = s.non_integrees_jour || 0;
             if (integreesJ === 0 && nonIntegreesJ === 0) return '';
+            // Si tout est intégré pour cette source, on le dit simplement plutôt
+            // que d'annoncer "0 en attente" (correct mais inutilement bavard).
+            if (nonIntegreesJ === 0) {
+                return ' Côté ' + nomSource + ', toutes les ' + integreesJ + ' commande' + (integreesJ > 1 ? 's' : '')
+                    + ' du jour ont été intégrées.';
+            }
             return ' Côté ' + nomSource + ', ' + integreesJ + ' commande' + (integreesJ > 1 ? 's' : '')
                 + ' intégrée' + (integreesJ > 1 ? 's' : '') + ' et ' + nonIntegreesJ
                 + ' en attente d\'intégration aujourd\'hui.';
