@@ -3604,6 +3604,7 @@ def gestion_magasins(request):
                 try:
                     magasin = Magasin.objects.get(code=original_code)
                     magasin.nom = nom
+                    magasin.prononciation_voix = (request.POST.get('prononciation_voix') or '').strip() or None
                     magasin.full_asten = request.POST.get('full_asten') == '1'
                     magasin.magasin_asten = request.POST.get('magasin_asten') == '1'
                     magasin.magasin_br = request.POST.get('magasin_br') == '1'
@@ -3718,7 +3719,8 @@ def gestion_magasins(request):
                     magasin_asten = request.POST.get('magasin_asten') == '1'
                     magasin_br = request.POST.get('magasin_br') == '1'
                     controle_conformite = request.POST.get('controle_conformite') == '1'
-                    Magasin.objects.create(code=code, nom=nom, full_asten=full_asten, exclure_factures=exclure_factures, magasin_asten=magasin_asten, magasin_br=magasin_br, controle_conformite=controle_conformite)
+                    prononciation_voix = (request.POST.get('prononciation_voix') or '').strip() or None
+                    Magasin.objects.create(code=code, nom=nom, prononciation_voix=prononciation_voix, full_asten=full_asten, exclure_factures=exclure_factures, magasin_asten=magasin_asten, magasin_br=magasin_br, controle_conformite=controle_conformite)
                     messages.success(request, f"Magasin {code} - {nom} ajouté avec succès.")
                     return redirect('dashboard:gestion_magasins')
                 except IntegrityError:
@@ -5330,14 +5332,22 @@ def api_last_import(request):
     magasins_qs_asten = (
         ecarts_asten_ouverts
         .filter(commande_asten__date_commande=aujourdhui)
-        .values('commande_asten__code_magasin', 'commande_asten__code_magasin__nom')
+        .values(
+            'commande_asten__code_magasin',
+            'commande_asten__code_magasin__nom',
+            'commande_asten__code_magasin__prononciation_voix',
+        )
         .annotate(nb=Count('id'))
         .order_by('-nb')
     )
     magasins_asten_jour = [
         {
             'code': m['commande_asten__code_magasin'],
-            'nom': m['commande_asten__code_magasin__nom'] or m['commande_asten__code_magasin'],
+            # La voix utilise la prononciation phonétique si renseignée sur le
+            # magasin (/parametres/magasins/), sinon le nom tel quel.
+            'nom': m['commande_asten__code_magasin__prononciation_voix']
+                or m['commande_asten__code_magasin__nom']
+                or m['commande_asten__code_magasin'],
             'nb': m['nb'],
         }
         for m in magasins_qs_asten
@@ -5357,14 +5367,20 @@ def api_last_import(request):
     magasins_qs_gpv = (
         ecarts_gpv_ouverts
         .filter(commande_gpv__date_creation__date=aujourdhui)
-        .values('commande_gpv__code_magasin', 'commande_gpv__code_magasin__nom')
+        .values(
+            'commande_gpv__code_magasin',
+            'commande_gpv__code_magasin__nom',
+            'commande_gpv__code_magasin__prononciation_voix',
+        )
         .annotate(nb=Count('id'))
         .order_by('-nb')
     )
     magasins_gpv_jour = [
         {
             'code': m['commande_gpv__code_magasin'],
-            'nom': m['commande_gpv__code_magasin__nom'] or m['commande_gpv__code_magasin'],
+            'nom': m['commande_gpv__code_magasin__prononciation_voix']
+                or m['commande_gpv__code_magasin__nom']
+                or m['commande_gpv__code_magasin'],
             'nb': m['nb'],
         }
         for m in magasins_qs_gpv

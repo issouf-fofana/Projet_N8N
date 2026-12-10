@@ -6,6 +6,11 @@ class Magasin(models.Model):
     """Modèle représentant un magasin"""
     code = models.CharField(max_length=10, unique=True, primary_key=True, verbose_name="Code magasin")
     nom = models.CharField(max_length=200, verbose_name="Nom du magasin")
+    prononciation_voix = models.CharField(
+        max_length=200, blank=True, null=True,
+        verbose_name="Prononciation (voix)",
+        help_text="Orthographe phonétique utilisée par l'annonce vocale si le nom est mal prononcé (ex: Allabra → Al Labra). Laisser vide pour utiliser le nom tel quel."
+    )
     full_asten = models.BooleanField(default=False, verbose_name="Full Asten")
     exclure_factures = models.BooleanField(default=False, verbose_name="Exclure des stats factures")
     magasin_asten = models.BooleanField(default=False, verbose_name="Magasin Asten (passe commande Asten)")
