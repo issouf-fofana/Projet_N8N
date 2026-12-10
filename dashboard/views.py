@@ -4923,7 +4923,10 @@ def vue_factures_backup(request):
 
     try:
         with connection.cursor() as cur:
-            # Stats globales (toujours sans filtre statut/search)
+            # Stats globales — suivent les filtres magasin/nsee/date/recherche
+            # affichés (pas le filtre "statut", pour garder les 5 KPI cohérents
+            # entre eux), afin de refléter la période choisie par l'utilisateur
+            # au lieu de tout l'historique.
             base_where = ["statut_effectif != 'ignore'"]
             base_params = []
             if exclu_codes:
@@ -4931,6 +4934,18 @@ def vue_factures_backup(request):
                 base_params.append(exclu_codes)
             if f_full_asten == '1' and full_asten_codes:
                 base_where.append("cidc = ANY(%s)"); base_params.append(full_asten_codes)
+            if f_magasin:
+                base_where.append("cidc = %s"); base_params.append(f_magasin)
+            if f_nsee:
+                base_where.append("nsee = %s"); base_params.append(f_nsee)
+            if f_date_debut:
+                base_where.append("dfac_date >= %s"); base_params.append(f_date_debut)
+            if f_date_fin:
+                base_where.append("dfac_date <= %s"); base_params.append(f_date_fin)
+            if f_search:
+                base_where.append("(UPPER(cle_facture) LIKE %s OR UPPER(nfac) LIKE %s)")
+                s = f_search.upper()
+                base_params += [f'%{s}%', f'%{s}%']
             base_sql = "WHERE " + " AND ".join(base_where)
 
             cur.execute(f"""
