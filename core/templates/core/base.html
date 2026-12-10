@@ -2185,7 +2185,11 @@ window.AlerteSons = (function() {
 /* ── Voix alertes (synthèse vocale du navigateur, Web Speech API) ── */
 window.VoixAlertes = (function() {
     const STORAGE_KEY = 'voix_alertes_config';
-    const DEFAULT_MODELE = "Bonjour, {integrees} commandes ont été intégrées avec succès, tandis que {non_integrees} restent en attente d'intégration. Parmi elles, {jour} commandes ont été enregistrées aujourd'hui.";
+    // Le modèle principal couvre toujours le récapitulatif global ; la phrase
+    // sur les commandes du jour n'est ajoutée que si {jour} > 0, via {jour_phrase}
+    // (sinon on obtiendrait "0 commandes ont été enregistrées aujourd'hui" à chaque
+    // fois qu'il ne reste que de l'arriéré, ce qui est trompeur).
+    const DEFAULT_MODELE = "Bonjour, voici le récapitulatif de la vérification des commandes. {integrees} commandes ont été intégrées avec succès dans Cyrus, tandis que {non_integrees} commandes restent actuellement en attente d'intégration.{jour_phrase} Ces commandes en attente seront automatiquement revérifiées lors de la prochaine intégration.";
     function getConfig() {
         try { return Object.assign({ active: true, rate: 0.85, modele: DEFAULT_MODELE }, JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}); } catch(e) { return { active: true, rate: 0.85, modele: DEFAULT_MODELE }; }
     }
@@ -2204,13 +2208,20 @@ window.VoixAlertes = (function() {
             window.speechSynthesis.speak(u);
         } catch(e) {}
     }
-    function formatMessage(vars) {
+    function formatMessage(vars, modeleOverride) {
         const cfg = getConfig();
-        const modele = cfg.modele && cfg.modele.trim() ? cfg.modele : DEFAULT_MODELE;
+        const modele = (modeleOverride && modeleOverride.trim())
+            || (cfg.modele && cfg.modele.trim())
+            || DEFAULT_MODELE;
+        const jour = vars.jour || 0;
+        const jourPhrase = jour > 0
+            ? (' Parmi elles, ' + jour + (jour > 1 ? ' commandes ont' : ' commande a') + ' été enregistrée' + (jour > 1 ? 's' : '') + ' aujourd\'hui.')
+            : '';
         return modele
             .replace('{integrees}', vars.integrees)
             .replace('{non_integrees}', vars.non_integrees)
-            .replace('{jour}', vars.jour);
+            .replace('{jour_phrase}', jourPhrase)
+            .replace('{jour}', jour);
     }
     return { getConfig, saveConfig, lire, formatMessage };
 })();
