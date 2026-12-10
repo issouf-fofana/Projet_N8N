@@ -339,6 +339,10 @@
                     <div class="kpi-box ok"><div class="kpi-val" id="sa-ok">—</div><div class="kpi-label">Conformes</div></div>
                     <div class="kpi-box ko"><div class="kpi-val" id="sa-ko">—</div><div class="kpi-label">Non conformes</div></div>
                 </div>
+                <div class="top5-wrap">
+                    <div class="top5-title">Principales causes de non-conformité</div>
+                    <div id="sa-motifs"></div>
+                </div>
             </div>
         </div>
     </div>
@@ -431,6 +435,21 @@
         }).join('');
     }
 
+    function renderMotifs(containerId, motifs) {
+        const el = document.getElementById(containerId);
+        if (!motifs || motifs.length === 0) {
+            el.innerHTML = '<div class="empty-msg">Aucune non-conformité sur cette période.</div>';
+            return;
+        }
+        const max = Math.max.apply(null, motifs.map(function(m) { return m.nb; }));
+        el.innerHTML = motifs.map(function(m) {
+            const w = max ? Math.round((m.nb / max) * 100) : 0;
+            return '<div class="top5-row"><span class="mag-nom">' + m.motif + '</span>'
+                + '<span class="mag-bar-wrap"><span class="mag-bar-fill" style="width:' + w + '%;"></span></span>'
+                + '<span class="mag-nb">' + m.nb + '</span></div>';
+        }).join('');
+    }
+
     function overviewCard(label, total, ok, ko) {
         const taux = pct(ok, total);
         const color = colorForTaux(taux);
@@ -507,6 +526,7 @@
         document.getElementById('sa-ok').textContent = data.statut_articles.ok;
         document.getElementById('sa-ko').textContent = data.statut_articles.ko;
         setDonut('sa', data.statut_articles.ok, data.statut_articles.total);
+        renderMotifs('sa-motifs', data.statut_articles.top_motifs);
 
         document.getElementById('loading').style.display = 'none';
         document.getElementById('slides-container').style.display = 'block';

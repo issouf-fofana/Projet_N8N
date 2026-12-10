@@ -6391,9 +6391,30 @@ def api_presentation_hebdo_data(request):
         total_conf = len(refs)
         ko_conf = sum(1 for r in refs if r['ko_count'] > 0)
         ok_conf = total_conf - ko_conf
-        statut_articles = {'total': total_conf, 'ok': ok_conf, 'ko': ko_conf}
+
+        # Causes des non-conformités (motif), dédupliquées par référence comme
+        # pour le KO global ci-dessus, pour éviter de compter plusieurs fois
+        # la même référence partagée entre magasins d'un même assortiment.
+        vu_refs = set()
+        motifs_counts = {}
+        for ref, mot in (
+            ArticleConformite.objects.filter(controle__in=controles, resultat='KO')
+            .order_by('reference', 'id')
+            .values_list('reference', 'motif')
+        ):
+            if ref in vu_refs:
+                continue
+            vu_refs.add(ref)
+            label = mot or 'Non précisé'
+            motifs_counts[label] = motifs_counts.get(label, 0) + 1
+        top_motifs = [
+            {'motif': m, 'nb': n}
+            for m, n in sorted(motifs_counts.items(), key=lambda x: -x[1])[:5]
+        ]
+
+        statut_articles = {'total': total_conf, 'ok': ok_conf, 'ko': ko_conf, 'top_motifs': top_motifs}
     except Exception:
-        statut_articles = {'total': 0, 'ok': 0, 'ko': 0}
+        statut_articles = {'total': 0, 'ok': 0, 'ko': 0, 'top_motifs': []}
 
     return JsonResponse({
         'periode': {'debut': d1.isoformat(), 'fin': d2.isoformat()},
