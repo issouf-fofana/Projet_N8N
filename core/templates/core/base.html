@@ -1600,7 +1600,11 @@
         const POLL_INTERVAL = 30000;
         const SESSION_KEY = 'autorefresh_last_ts';
         const RELOAD_COOLDOWN_KEY = 'autorefresh_last_reload';
-        const RELOAD_COOLDOWN_MS = 60000; // min 60s entre deux reloads
+        // Avec run_auto.py (scan SMB toutes les 5 min) et les cycles d'import
+        // commandes (~25 min), un cooldown de 60s rechargeait la page dashboard
+        // bien plus souvent que nécessaire dès qu'un import arrivait — impression
+        // de lenteur/rechargement permanent. Espacé à 10 min.
+        const RELOAD_COOLDOWN_MS = 600000; // min 10 min entre deux reloads
         const NO_RELOAD_PATHS = ['/actualiser/', '/changer-mot-de-passe/', '/tickets/'];
 
         // Récupérer le timestamp mémorisé depuis la session (persiste entre reloads)
