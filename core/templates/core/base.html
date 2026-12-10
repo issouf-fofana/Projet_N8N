@@ -1677,7 +1677,7 @@
                     setTimeout(() => {
                         if (typeof VoixAlertes === 'undefined') return;
                         const phrase = VoixAlertes.formatMessage({
-                            integrees: data.commandes_integrees,
+                            integrees: data.commandes_integrees_jour || 0,
                             non_integrees: data.commandes_non_integrees,
                             jour: data.commandes_non_integrees_jour || 0
                         });
@@ -1694,9 +1694,10 @@
                     const nbJour = data.commandes_non_integrees_jour || 0;
                     let detailTxt = data.commandes_non_integrees + ' pas encore dans Cyrus';
                     if (nbJour > 0) detailTxt += ' (dont ' + nbJour + ' aujourd\'hui)';
+                    const nbIntJour = data.commandes_integrees_jour || 0;
                     el.innerHTML = '<i class="bi bi-exclamation-triangle-fill"></i>'
                         + '<span>Vérification ' + new Date().toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'})
-                        + ' — ' + data.commandes_integrees + ' commande' + (data.commandes_integrees > 1 ? 's' : '') + ' intégrée' + (data.commandes_integrees > 1 ? 's' : '')
+                        + ' — ' + nbIntJour + ' commande' + (nbIntJour > 1 ? 's' : '') + ' intégrée' + (nbIntJour > 1 ? 's' : '') + ' aujourd\'hui'
                         + ', ' + detailTxt + '</span>';
                     document.body.appendChild(el);
                     setTimeout(() => el.remove(), 8000);
@@ -2184,7 +2185,7 @@ window.AlerteSons = (function() {
 /* ── Voix alertes (synthèse vocale du navigateur, Web Speech API) ── */
 window.VoixAlertes = (function() {
     const STORAGE_KEY = 'voix_alertes_config';
-    const DEFAULT_MODELE = "{integrees} commandes intégrées, {non_integrees} non intégrées, dont {jour} aujourd'hui";
+    const DEFAULT_MODELE = "{integrees} commandes intégrées aujourd'hui, {non_integrees} non intégrées au total, dont {jour} aujourd'hui";
     function getConfig() {
         try { return Object.assign({ active: true, rate: 0.85, modele: DEFAULT_MODELE }, JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}); } catch(e) { return { active: true, rate: 0.85, modele: DEFAULT_MODELE }; }
     }

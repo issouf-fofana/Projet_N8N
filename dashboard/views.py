@@ -5318,9 +5318,15 @@ def api_last_import(request):
     total_asten = CommandeAsten.objects.count()
     integrees = total_asten - non_integrees
 
+    # Intégrées du jour : commandes Asten du jour qui ne sont PAS dans les
+    # écarts ouverts non intégrés du jour — même logique jour/global que ci-dessus.
+    total_asten_jour = CommandeAsten.objects.filter(date_commande=_tz.localdate()).count()
+    integrees_jour = total_asten_jour - non_integrees_jour
+
     return JsonResponse({
         'last_import': ts,
         'commandes_integrees': integrees,
+        'commandes_integrees_jour': integrees_jour,
         'commandes_non_integrees': non_integrees,
         'commandes_non_integrees_jour': non_integrees_jour,
     })
