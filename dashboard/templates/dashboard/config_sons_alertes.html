@@ -192,8 +192,29 @@
                 <input type="radio" id="voix_off" name="voix_active" value="0">
                 <label for="voix_off"><i class="bi bi-volume-mute-fill"></i> Désactivée</label>
             </div>
+        </div>
+
+        <div style="margin-top:18px;">
+            <label for="voix_vitesse" style="font-size:.82rem;font-weight:600;color:#334155;display:block;margin-bottom:6px;">
+                Vitesse de lecture : <span id="voix_vitesse_val">1.0</span>x
+            </label>
+            <input type="range" id="voix_vitesse" min="0.5" max="1.5" step="0.1" value="0.85" style="width:100%;max-width:320px;">
+        </div>
+
+        <div style="margin-top:18px;">
+            <label for="voix_modele" style="font-size:.82rem;font-weight:600;color:#334155;display:block;margin-bottom:6px;">
+                Modèle du message
+                <span style="font-size:.72rem;color:#94a3b8;font-weight:400;">
+                    — variables : {integrees}, {non_integrees}, {jour}
+                </span>
+            </label>
+            <textarea id="voix_modele" rows="2" style="width:100%;max-width:520px;border:2px solid #e2e8f0;border-radius:8px;padding:10px 14px;font-size:.87rem;color:#334155;font-family:inherit;resize:vertical;"
+                placeholder="{integrees} commandes intégrées, {non_integrees} non intégrées, dont {jour} aujourd'hui"></textarea>
+        </div>
+
+        <div style="margin-top:16px;">
             <button type="button" class="btn-tester" id="btn-tester-voix">
-                <i class="bi bi-play-fill"></i> Tester la voix
+                <i class="bi bi-play-fill"></i> Tester (bip + voix)
             </button>
         </div>
     </div>
@@ -322,10 +343,16 @@
         // Sync avec AlerteSons global si disponible
         if (typeof AlerteSons !== 'undefined') AlerteSons.saveConfig(cfg);
 
-        // Annonce vocale (activée/désactivée)
+        // Annonce vocale (activée/désactivée, vitesse, modèle de message)
         const voixChecked = document.querySelector('input[name="voix_active"]:checked');
-        if (voixChecked && typeof VoixAlertes !== 'undefined') {
-            VoixAlertes.saveConfig({ active: voixChecked.value === '1' });
+        const voixVitesse = document.getElementById('voix_vitesse');
+        const voixModele = document.getElementById('voix_modele');
+        if (typeof VoixAlertes !== 'undefined') {
+            VoixAlertes.saveConfig({
+                active: voixChecked ? voixChecked.value === '1' : true,
+                rate: voixVitesse ? parseFloat(voixVitesse.value) : 0.85,
+                modele: voixModele ? voixModele.value.trim() : ''
+            });
         }
 
         // Toast
@@ -341,28 +368,62 @@
     };
 
     function renderVoix() {
-        const active = typeof VoixAlertes !== 'undefined' ? VoixAlertes.getConfig().active !== false : true;
+        const cfg = typeof VoixAlertes !== 'undefined' ? VoixAlertes.getConfig() : { active: true, rate: 0.85, modele: '' };
         const onInput = document.getElementById('voix_on');
         const offInput = document.getElementById('voix_off');
+        const active = cfg.active !== false;
         if (onInput) onInput.checked = active;
         if (offInput) offInput.checked = !active;
+
+        const vitesseInput = document.getElementById('voix_vitesse');
+        const vitesseVal = document.getElementById('voix_vitesse_val');
+        const rate = cfg.rate || 0.85;
+        if (vitesseInput) vitesseInput.value = rate;
+        if (vitesseVal) vitesseVal.textContent = rate.toFixed(1);
+
+        const modeleInput = document.getElementById('voix_modele');
+        if (modeleInput) modeleInput.value = cfg.modele || '';
     }
 
     document.addEventListener('DOMContentLoaded', function() {
         renderAll();
         renderVoix();
+
+        const vitesseInput = document.getElementById('voix_vitesse');
+        const vitesseVal = document.getElementById('voix_vitesse_val');
+        if (vitesseInput && vitesseVal) {
+            vitesseInput.addEventListener('input', function() {
+                vitesseVal.textContent = parseFloat(vitesseInput.value).toFixed(1);
+            });
+        }
+
         const btnVoix = document.getElementById('btn-tester-voix');
         if (btnVoix) {
             btnVoix.addEventListener('click', function() {
-                if (typeof VoixAlertes === 'undefined') return;
-                // Forcer la lecture même si désactivée, pour que "Tester" marche
-                // toujours indépendamment du réglage actuel (pas encore enregistré).
-                try {
-                    const u = new SpeechSynthesisUtterance('230 commandes intégrées, 3 non intégrées, dont 2 aujourd\'hui');
-                    u.lang = 'fr-FR';
-                    window.speechSynthesis.cancel();
-                    window.speechSynthesis.speak(u);
-                } catch(e) {}
+                // Teste avec les réglages actuels de l'écran (pas encore enregistrés) :
+                // on rejoue d'abord le bip "commandes non intégrées" choisi plus haut,
+                // puis la voix, pour reproduire exactement la séquence réelle.
+                const sonChecked = document.querySelector('input[name="son_commandes_non_integrees"]:checked');
+                if (sonChecked) playSound(sonChecked.value);
+
+                const rate = vitesseInput ? parseFloat(vitesseInput.value) : 0.85;
+                const modeleInput = document.getElementById('voix_modele');
+                const modele = (modeleInput && modeleInput.value.trim())
+                    || "{integrees} commandes intégrées, {non_integrees} non intégrées, dont {jour} aujourd'hui";
+                const phrase = modele
+                    .replace('{integrees}', '230')
+                    .replace('{non_integrees}', '3')
+                    .replace('{jour}', '2');
+
+                setTimeout(function() {
+                    try {
+                        const u = new SpeechSynthesisUtterance(phrase);
+                        u.lang = 'fr-FR';
+                        u.rate = rate;
+                        window.speechSynthesis.cancel();
+                        window.speechSynthesis.speak(u);
+                    } catch(e) {}
+                }, 900);
             });
         }
     });

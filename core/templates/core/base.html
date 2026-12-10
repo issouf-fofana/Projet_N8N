@@ -1672,13 +1672,17 @@
                 // remontées dans Cyrus — silence si tout est intégré.
                 if (nouveauCycle && data.commandes_non_integrees > 0 && typeof AlerteSons !== 'undefined') {
                     AlerteSons.jouer('commandes_non_integrees');
-                    const nbJourVoix = data.commandes_non_integrees_jour || 0;
-                    let phrase = data.commandes_integrees + ' commande' + (data.commandes_integrees > 1 ? 's' : '') + ' intégrée' + (data.commandes_integrees > 1 ? 's' : '')
-                        + ', ' + data.commandes_non_integrees + ' non intégrée' + (data.commandes_non_integrees > 1 ? 's' : '');
-                    if (nbJourVoix > 0) phrase += ', dont ' + nbJourVoix + ' aujourd\'hui';
                     // La voix suit le bip de quelques centaines de ms, pour ne pas les
                     // faire se chevaucher (le bip dure ~0.7s selon le son choisi).
-                    setTimeout(() => { if (typeof VoixAlertes !== 'undefined') VoixAlertes.lire(phrase); }, 900);
+                    setTimeout(() => {
+                        if (typeof VoixAlertes === 'undefined') return;
+                        const phrase = VoixAlertes.formatMessage({
+                            integrees: data.commandes_integrees,
+                            non_integrees: data.commandes_non_integrees,
+                            jour: data.commandes_non_integrees_jour || 0
+                        });
+                        VoixAlertes.lire(phrase);
+                    }, 900);
                     const el = document.createElement('div');
                     el.style.cssText = `
                         position:fixed; bottom:20px; right:20px; z-index:99999;
@@ -2180,8 +2184,9 @@ window.AlerteSons = (function() {
 /* ── Voix alertes (synthèse vocale du navigateur, Web Speech API) ── */
 window.VoixAlertes = (function() {
     const STORAGE_KEY = 'voix_alertes_config';
+    const DEFAULT_MODELE = "{integrees} commandes intégrées, {non_integrees} non intégrées, dont {jour} aujourd'hui";
     function getConfig() {
-        try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || { active: true }; } catch(e) { return { active: true }; }
+        try { return Object.assign({ active: true, rate: 0.85, modele: DEFAULT_MODELE }, JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}); } catch(e) { return { active: true, rate: 0.85, modele: DEFAULT_MODELE }; }
     }
     function saveConfig(cfg) {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
@@ -2193,12 +2198,20 @@ window.VoixAlertes = (function() {
         try {
             const u = new SpeechSynthesisUtterance(texte);
             u.lang = 'fr-FR';
-            u.rate = 1.0;
+            u.rate = cfg.rate || 0.85;
             window.speechSynthesis.cancel(); // éviter d'empiler plusieurs annonces
             window.speechSynthesis.speak(u);
         } catch(e) {}
     }
-    return { getConfig, saveConfig, lire };
+    function formatMessage(vars) {
+        const cfg = getConfig();
+        const modele = cfg.modele && cfg.modele.trim() ? cfg.modele : DEFAULT_MODELE;
+        return modele
+            .replace('{integrees}', vars.integrees)
+            .replace('{non_integrees}', vars.non_integrees)
+            .replace('{jour}', vars.jour);
+    }
+    return { getConfig, saveConfig, lire, formatMessage };
 })();
 
 (function() {
