@@ -567,11 +567,12 @@
         if (pctEl) { pctEl.textContent = taux + '%'; pctEl.style.color = color; }
     }
 
-    function renderTop5(containerId, top5) {
+    function renderTop5(containerId, top5, libelleElement) {
+        libelleElement = libelleElement || 'commande non intégrée';
         const el = document.getElementById(containerId);
         if (!el) return;
         if (!top5 || top5.length === 0) {
-            el.innerHTML = '<div class="empty-msg">Aucune commande non intégrée sur cette période.</div>';
+            el.innerHTML = '<div class="empty-msg">Aucune ' + libelleElement + ' sur cette période.</div>';
             return;
         }
         const max = Math.max.apply(null, top5.map(function(m) { return m.nb; }));
@@ -583,11 +584,12 @@
         }).join('');
     }
 
-    function renderMotifs(containerId, motifs) {
+    function renderMotifs(containerId, motifs, libelleCause) {
+        libelleCause = libelleCause || 'cause à signaler';
         const el = document.getElementById(containerId);
         if (!el) return;
         if (!motifs || motifs.length === 0) {
-            el.innerHTML = '<div class="empty-msg">Aucune cause à signaler sur cette période.</div>';
+            el.innerHTML = '<div class="empty-msg">Aucune ' + libelleCause + ' sur cette période.</div>';
             return;
         }
         const max = Math.max.apply(null, motifs.map(function(m) { return m.nb; }));
@@ -644,38 +646,38 @@
         setText('asten-integrees', data.asten.integrees);
         setText('asten-non-integrees', data.asten.non_integrees);
         setDonut('asten', data.asten.integrees, data.asten.total);
-        renderTop5('asten-top5', data.asten.top5);
-        renderMotifs('asten-motifs', data.asten.top_motifs);
+        renderTop5('asten-top5', data.asten.top5, 'commande non intégrée');
+        renderMotifs('asten-motifs', data.asten.top_motifs, 'cause à signaler');
 
         // GPV
         setText('gpv-total', data.gpv.total);
         setText('gpv-integrees', data.gpv.integrees);
         setText('gpv-non-integrees', data.gpv.non_integrees);
         setDonut('gpv', data.gpv.integrees, data.gpv.total);
-        renderTop5('gpv-top5', data.gpv.top5);
-        renderMotifs('gpv-motifs', data.gpv.top_motifs);
+        renderTop5('gpv-top5', data.gpv.top5, 'commande non intégrée');
+        renderMotifs('gpv-motifs', data.gpv.top_motifs, 'cause à signaler');
 
         // BR (bons de réception)
         setText('br-total', data.br.total);
         setText('br-integrees', data.br.integrees);
         setText('br-non-integrees', data.br.non_integrees);
         setDonut('br', data.br.integrees, data.br.total);
-        renderTop5('br-top5', data.br.top5);
-        renderMotifs('br-motifs', data.br.top_motifs);
+        renderTop5('br-top5', data.br.top5, 'bon de réception non intégré');
+        renderMotifs('br-motifs', data.br.top_motifs, 'cause à signaler');
 
         // Legend
         setText('legend-total', data.legend.total);
         setText('legend-integrees', data.legend.integrees);
         setText('legend-non-integrees', data.legend.non_integrees);
         setDonut('legend', data.legend.integrees, data.legend.total);
-        renderMotifs('legend-motifs', data.legend.top_motifs);
+        renderMotifs('legend-motifs', data.legend.top_motifs, 'cause à signaler');
 
         // Factures Asten
         setText('fa-total', data.factures_asten.total);
         setText('fa-integrees', data.factures_asten.integrees);
         setText('fa-non-integrees', data.factures_asten.non_integrees);
         setText('fa-ecarts-valo', data.factures_asten.ecarts_valo);
-        renderMotifs('fa-motifs', data.factures_asten.top_motifs);
+        renderMotifs('fa-motifs', data.factures_asten.top_motifs, 'facture non intégrée');
         setDonut('fa', data.factures_asten.integrees, data.factures_asten.total);
 
         // Factures Sage
@@ -696,7 +698,7 @@
         setText('sa-ok', data.statut_articles.ok);
         setText('sa-ko', data.statut_articles.ko);
         setDonut('sa', data.statut_articles.ok, data.statut_articles.total);
-        renderMotifs('sa-motifs', data.statut_articles.top_motifs);
+        renderMotifs('sa-motifs', data.statut_articles.top_motifs, 'cause de non-conformité à signaler');
 
         document.getElementById('loading').style.display = 'none';
         document.getElementById('slides-container').style.display = 'block';
