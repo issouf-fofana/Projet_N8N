@@ -53,6 +53,7 @@ urlpatterns = [
     path('changer-mot-de-passe/', views.changer_mot_de_passe, name='changer_mot_de_passe'),
     path('configuration/chemins/', views.configuration_chemins, name='configuration_chemins'),
     path('api/last-import/', views.api_last_import, name='api_last_import'),
+    path('api/voix-alerte/', views.api_voix_alerte, name='api_voix_alerte'),
     path('activite/', views.activite_live, name='activite_live'),
     path('api/activite/', views.api_activite, name='api_activite'),
     path('api/import-status/', views.api_import_status, name='api_import_status'),

@@ -6179,3 +6179,21 @@ def export_commandes_legend_csv(request):
 def config_sons_alertes(request):
     """Page de configuration des sons d'alerte."""
     return render(request, 'dashboard/config_sons_alertes.html')
+
+
+def api_voix_alerte(request):
+    """Lit/écrit le réglage "annonce vocale activée" lié au compte utilisateur
+    (UserProfile.voix_alerte_active), pour qu'il suive l'utilisateur sur
+    toutes ses sessions/navigateurs — contrairement aux autres réglages de
+    la voix (vitesse, modèle du message), qui restent en localStorage car ce
+    sont des préférences d'affichage locales, pas un simple on/off."""
+    profile = request.user.profile
+    if request.method == 'POST':
+        import json as _json
+        try:
+            body = _json.loads(request.body or b'{}')
+        except ValueError:
+            body = {}
+        profile.voix_alerte_active = bool(body.get('active', True))
+        profile.save(update_fields=['voix_alerte_active'])
+    return JsonResponse({'active': profile.voix_alerte_active})

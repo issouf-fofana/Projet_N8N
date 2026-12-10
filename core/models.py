@@ -63,6 +63,11 @@ class UserProfile(models.Model):
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='user')
     permissions = models.ManyToManyField(AppPermission, blank=True, related_name='profiles')
     must_change_password = models.BooleanField(default=False)
+    voix_alerte_active = models.BooleanField(
+        default=True,
+        verbose_name="Annonce vocale activée",
+        help_text="Active/désactive l'annonce vocale des commandes non intégrées pour cet utilisateur, sur toutes ses sessions."
+    )
 
     class Meta:
         verbose_name = "Profil utilisateur"

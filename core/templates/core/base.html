@@ -2210,7 +2210,39 @@ window.VoixAlertes = (function() {
     }
     function saveConfig(cfg) {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+        // L'activation/désactivation suit le compte utilisateur (toutes ses
+        // sessions/navigateurs), pas seulement ce navigateur — contrairement à
+        // la vitesse et au modèle du message, qui restent des préférences
+        // locales. On pousse donc ce seul champ au serveur en plus du cache
+        // local (le cache local permet à lire()/getConfig() de rester
+        // synchrones, sans attendre une requête réseau).
+        if (typeof cfg.active === 'boolean') {
+            fetch('/api/voix-alerte/', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+                body: JSON.stringify({ active: cfg.active })
+            }).catch(function() {});
+        }
     }
+    function getCsrfToken() {
+        const m = document.cookie.match(/csrftoken=([^;]+)/);
+        return m ? m[1] : '';
+    }
+    // Au premier chargement de session, synchronise l'état "activé/désactivé"
+    // depuis le compte utilisateur (serveur) vers le cache local — pour que
+    // le réglage choisi sur un autre navigateur/poste s'applique bien ici.
+    (function syncActiveDepuisServeur() {
+        fetch('/api/voix-alerte/', { credentials: 'same-origin' })
+            .then(function(r) { return r.ok ? r.json() : null; })
+            .then(function(data) {
+                if (!data) return;
+                const cfg = getConfig();
+                cfg.active = data.active;
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+            })
+            .catch(function() {});
+    })();
     function lire(texte) {
         const cfg = getConfig();
         if (cfg.active === false) return;
