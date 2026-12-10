@@ -6368,8 +6368,25 @@ def api_presentation_hebdo_data(request):
                 'total': r[0] or 0, 'integrees': r[1] or 0, 'integrees_vide': r[2] or 0,
                 'non_integrees': r[3] or 0, 'ecarts_valo': r[4] or 0,
             }
+
+            # Causes : magasins les plus concernés par une facture non intégrée
+            # ou un écart de valorisation sur la période (le matérialized view
+            # n'a pas de champ "motif" dédié — le magasin est l'explication la
+            # plus actionnable disponible).
+            noms_magasins = dict(Magasin.objects.values_list('code', 'nom'))
+            where_nf = where + ["statut_effectif = 'non_integre'"]
+            where_nf_sql = "WHERE " + " AND ".join(where_nf)
+            cur.execute(f"""
+                SELECT cidc, COUNT(*) AS nb FROM mv_factures_joined {where_nf_sql}
+                GROUP BY cidc ORDER BY nb DESC LIMIT 5
+            """, params)
+            top_motifs_fa = [
+                {'motif': noms_magasins.get(code, code) or 'Magasin inconnu', 'nb': nb}
+                for code, nb in cur.fetchall()
+            ]
+            factures_asten['top_motifs'] = top_motifs_fa
     except Exception:
-        factures_asten = {'total': 0, 'integrees': 0, 'integrees_vide': 0, 'non_integrees': 0, 'ecarts_valo': 0}
+        factures_asten = {'total': 0, 'integrees': 0, 'integrees_vide': 0, 'non_integrees': 0, 'ecarts_valo': 0, 'top_motifs': []}
 
     # ── 5. Factures Sage : suivi de dépôt de fichiers uniquement (pas de
     # notion intégré/non intégré, FactureSage ne stocke que des métadonnées

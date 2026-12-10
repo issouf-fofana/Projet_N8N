@@ -110,19 +110,23 @@
     #slide-garde .cover-date { font-size: .95rem; color: #94a3b8; }
 
     /* Vue d'ensemble : cartes */
-    .overview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 22px; width: 100%; max-width: 1300px; }
+    .overview-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; width: 100%; max-width: 1280px; }
     .overview-card {
         background: #fff;
-        border: 1px solid rgba(15,23,42,.08); border-radius: 18px; padding: 24px 26px;
-        box-shadow: 0 8px 24px rgba(15,23,42,.06);
+        border: 1px solid rgba(15,23,42,.08); border-radius: 20px; padding: 28px 28px 26px;
+        box-shadow: 0 10px 28px rgba(15,23,42,.07);
+        display: flex; flex-direction: column;
     }
-    .overview-card .oc-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
-    .overview-card .oc-flux { font-size: 1.05rem; font-weight: 700; color: #1e293b; }
-    .overview-card .oc-taux { font-size: 1.6rem; font-weight: 800; }
-    .overview-card .oc-bar-wrap { width: 100%; height: 10px; background: rgba(15,23,42,.07); border-radius: 6px; overflow: hidden; margin-bottom: 14px; }
-    .overview-card .oc-bar-fill { height: 100%; border-radius: 6px; background: linear-gradient(90deg, #22c55e, #16a34a); transition: width 1s cubic-bezier(.22,1,.36,1); width: 0%; }
-    .overview-card .oc-stats { display: flex; justify-content: space-between; font-size: .85rem; color: #94a3b8; }
-    .overview-card .oc-stats b { color: #1e293b; font-size: .95rem; }
+    .overview-card .oc-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px; }
+    .overview-card .oc-flux { font-size: 1.02rem; font-weight: 700; color: #1e293b; letter-spacing: -.01em; }
+    .overview-card .oc-taux-wrap { text-align: right; }
+    .overview-card .oc-taux { font-size: 2rem; font-weight: 800; line-height: 1; }
+    .overview-card .oc-taux-label { font-size: .68rem; color: #94a3b8; text-transform: uppercase; letter-spacing: .07em; font-weight: 700; margin-top: 4px; }
+    .overview-card .oc-bar-wrap { width: 100%; height: 8px; background: rgba(15,23,42,.06); border-radius: 5px; overflow: hidden; margin-bottom: 20px; }
+    .overview-card .oc-bar-fill { height: 100%; border-radius: 5px; background: linear-gradient(90deg, #22c55e, #16a34a); transition: width 1s cubic-bezier(.22,1,.36,1); width: 0%; }
+    .overview-card .oc-stats { display: flex; justify-content: space-between; font-size: .8rem; color: #94a3b8; margin-top: auto; padding-top: 14px; border-top: 1px solid rgba(15,23,42,.06); }
+    .overview-card .oc-stats span { display: flex; flex-direction: column; gap: 3px; }
+    .overview-card .oc-stats b { color: #1e293b; font-size: 1.05rem; font-weight: 700; }
 
     /* Navigation */
     #nav-controls {
@@ -300,6 +304,10 @@
                     <div class="kpi-box ko"><div class="kpi-val" id="fa-non-integrees">—</div><div class="kpi-label">Non intégrées</div></div>
                     <div class="kpi-box danger"><div class="kpi-val" id="fa-ecarts-valo">—</div><div class="kpi-label">Écarts valo</div></div>
                 </div>
+                <div class="top5-wrap">
+                    <div class="top5-title">Magasins les plus concernés (non intégrées)</div>
+                    <div id="fa-motifs"></div>
+                </div>
             </div>
         </div>
     </div>
@@ -468,11 +476,14 @@
         const color = colorForTaux(taux);
         return '<div class="overview-card">'
             + '<div class="oc-head"><span class="oc-flux">' + label + '</span>'
-            + '<span class="oc-taux" style="color:' + color + ';">' + taux + '%</span></div>'
+            + '<span class="oc-taux-wrap"><span class="oc-taux" style="color:' + color + ';">' + taux + '%</span>'
+            + '<div class="oc-taux-label">Taux</div></span></div>'
             + '<div class="oc-bar-wrap"><div class="oc-bar-fill" style="background:' + color + ';" data-w="' + taux + '"></div></div>'
-            + '<div class="oc-stats"><span>Total <b>' + total + '</b></span>'
-            + '<span>Intégrées <b style="color:#4ade80;">' + ok + '</b></span>'
-            + '<span>Non intégrées <b style="color:#fb923c;">' + ko + '</b></span></div>'
+            + '<div class="oc-stats">'
+            + '<span>Total <b>' + total + '</b></span>'
+            + '<span>Intégrées <b style="color:#16a34a;">' + ok + '</b></span>'
+            + '<span>Non intégrées <b style="color:#ea580c;">' + ko + '</b></span>'
+            + '</div>'
             + '</div>';
     }
 
@@ -522,6 +533,7 @@
         document.getElementById('fa-integrees').textContent = data.factures_asten.integrees;
         document.getElementById('fa-non-integrees').textContent = data.factures_asten.non_integrees;
         document.getElementById('fa-ecarts-valo').textContent = data.factures_asten.ecarts_valo;
+        renderMotifs('fa-motifs', data.factures_asten.top_motifs);
         setDonut('fa', data.factures_asten.integrees, data.factures_asten.total);
 
         // Factures Sage
