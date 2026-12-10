@@ -1512,6 +1512,17 @@
         <span class="app-spinner-label" id="appSpinnerLabel">Chargement…</span>
     </div>
 
+    <!-- Bandeau "Activer les sons" — les navigateurs bloquent le son des alertes
+         tant qu'aucun clic n'a eu lieu sur la page (politique anti-autoplay,
+         indépendante du HTTP/HTTPS) ; affiché seulement si l'audio est bloqué. -->
+    <div id="son-bloque-banner" style="display:none; position:fixed; bottom:20px; left:20px; z-index:99998;
+         background:#1f2937; color:#fff; padding:10px 16px; border-radius:0; font-size:0.85rem; font-weight:600;
+         box-shadow:0 4px 15px rgba(0,0,0,0.25); display:none; align-items:center; gap:10px;">
+        <i class="bi bi-volume-mute-fill"></i>
+        <span>Les sons d'alerte sont bloqués par le navigateur</span>
+        <button type="button" id="son-bloque-activer" class="btn btn-sm btn-light fw-semibold py-0 px-2">Activer</button>
+    </div>
+
     <script>
     /* ════════════════════════════════════════════
        AppModal — API globale disponible partout
@@ -2104,6 +2115,14 @@ window.AlerteSons = (function() {
         if (!son) return;
         try {
             const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            // "suspended" = le navigateur bloque l'audio tant qu'aucun clic n'a eu
+            // lieu sur la page (politique anti-autoplay) : montrer le bandeau au
+            // lieu de jouer un son silencieux sans que l'utilisateur comprenne pourquoi.
+            if (ctx.state === 'suspended') {
+                const banner = document.getElementById('son-bloque-banner');
+                if (banner) banner.style.display = 'flex';
+                return;
+            }
             son.fn(ctx);
         } catch(e) {}
     }
@@ -2117,6 +2136,19 @@ window.AlerteSons = (function() {
     }
 
     return { TYPES, SONS, getConfig, saveConfig, getSon, jouer, preview };
+})();
+
+(function() {
+    const btn = document.getElementById('son-bloque-activer');
+    const banner = document.getElementById('son-bloque-banner');
+    if (!btn || !banner) return;
+    btn.addEventListener('click', function() {
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            ctx.resume();
+        } catch(e) {}
+        banner.style.display = 'none';
+    });
 })();
 </script>
 </body>
