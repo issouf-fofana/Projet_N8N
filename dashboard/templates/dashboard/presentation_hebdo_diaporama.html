@@ -5,139 +5,156 @@
 <title>Présentation hebdomadaire</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
     * { box-sizing: border-box; }
     html, body {
         margin: 0; padding: 0; height: 100%; width: 100%;
-        background: #ffffff; color: #1a2332;
-        font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+        background: #f3f5f9; color: #1e293b;
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
         overflow: hidden;
     }
     #loading {
         position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
-        flex-direction: column; gap: 16px; z-index: 100; background: #fff;
+        flex-direction: column; gap: 16px; z-index: 100; background: #f3f5f9;
     }
     .spinner {
-        width: 40px; height: 40px; border: 3px solid #e4e7ec;
-        border-top-color: #1a2850; border-radius: 50%; animation: spin 0.8s linear infinite;
+        width: 48px; height: 48px; border: 4px solid rgba(99,102,241,.15);
+        border-top-color: #6366f1; border-radius: 50%; animation: spin 0.8s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
     .slide {
         position: fixed; inset: 0; display: none; flex-direction: column;
-        padding: 64px 90px 50px; background: #fff;
+        align-items: center; justify-content: center; padding: 50px 6vw;
+        animation: fadein .4s ease;
+        background: radial-gradient(circle at 15% 10%, rgba(99,102,241,.07), transparent 55%),
+                    radial-gradient(circle at 85% 90%, rgba(34,211,238,.06), transparent 55%),
+                    #f3f5f9;
     }
     .slide.active { display: flex; }
-    .slide-body { flex: 1; display: flex; flex-direction: column; justify-content: center; max-width: 1360px; margin: 0 auto; width: 100%; }
+    @keyframes fadein { from { opacity: 0; transform: translateY(14px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
-    /* En-tête sobre : filet + repère + titre aligné à gauche */
-    .slide-head { border-bottom: 2px solid #1a2850; padding-bottom: 22px; margin-bottom: 46px; }
     .slide-eyebrow {
-        font-size: .78rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
-        color: #7c8698; margin-bottom: 10px;
+        font-size: 1.05rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase;
+        color: #6366f1; margin-bottom: 10px; display: flex; align-items: center; gap: 10px;
     }
+    .slide-eyebrow i { font-size: 1.1rem; }
     .slide-title {
-        font-family: 'Source Serif 4', Georgia, serif;
-        font-size: clamp(2rem, 3.4vw, 3rem); font-weight: 700; color: #11182a; line-height: 1.1;
+        font-size: clamp(2.6rem, 5vw, 4.2rem); font-weight: 800; margin-bottom: 10px; text-align: center;
+        color: #0f172a;
     }
-    .slide-subtitle { font-size: 1rem; color: #68728a; margin-top: 10px; max-width: 760px; }
+    .slide-subtitle { font-size: clamp(1rem, 1.6vw, 1.25rem); color: #64748b; margin-bottom: 44px; text-align: center; max-width: 900px; }
 
-    .content-row { display: flex; align-items: flex-start; justify-content: flex-start; gap: 80px; width: 100%; flex-wrap: wrap; }
+    .content-row { display: flex; align-items: center; justify-content: center; gap: 70px; width: 100%; max-width: 1400px; flex-wrap: wrap; }
 
-    /* Indicateur de taux : grand chiffre + barre linéaire fine (pas de donut) */
-    .rate-block { min-width: 260px; flex-shrink: 0; }
-    .rate-figure { font-family: 'Source Serif 4', Georgia, serif; font-size: 5rem; font-weight: 700; line-height: 1; color: #11182a; }
-    .rate-figure sup { font-size: 2.2rem; font-weight: 600; margin-left: 2px; }
-    .rate-caption { font-size: .82rem; color: #7c8698; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; margin-top: 8px; }
-    .rate-bar-wrap { width: 100%; max-width: 260px; height: 6px; background: #eceef2; border-radius: 3px; overflow: hidden; margin-top: 22px; }
-    .rate-bar-fill { height: 100%; border-radius: 3px; transition: width 1s cubic-bezier(.22,1,.36,1); width: 0%; }
+    /* Donut chart */
+    .donut-wrap { position: relative; width: 300px; height: 300px; flex-shrink: 0; }
+    .donut-wrap svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .donut-track { fill: none; stroke: rgba(15,23,42,.07); stroke-width: 22; }
+    .donut-fill { fill: none; stroke-width: 22; stroke-linecap: round; transition: stroke-dashoffset 1.1s cubic-bezier(.22,1,.36,1); }
+    .donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .donut-center .donut-pct { font-size: 2.7rem; font-weight: 800; }
+    .donut-center .donut-pct-label { font-size: .78rem; color: #64748b; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; margin-top: 2px; }
 
-    /* Table de chiffres clés : lignes, pas de cartes */
-    .stat-table { min-width: 300px; }
-    .stat-row {
-        display: flex; align-items: baseline; justify-content: space-between;
-        padding: 14px 0; border-bottom: 1px solid #e4e7ec;
+    .kpi-col { display: flex; flex-direction: column; gap: 16px; min-width: 300px; }
+    .kpi-row { display: flex; gap: 22px; flex-wrap: wrap; justify-content: center; }
+    .kpi-box {
+        background: #fff;
+        border: 1px solid rgba(15,23,42,.08);
+        border-radius: 18px; padding: 24px 32px; min-width: 170px; text-align: left;
+        box-shadow: 0 8px 24px rgba(15,23,42,.06);
     }
-    .stat-row:first-child { border-top: 1px solid #e4e7ec; }
-    .stat-row .stat-label { font-size: .92rem; color: #4a5268; font-weight: 500; }
-    .stat-row .stat-val { font-size: 1.5rem; font-weight: 700; color: #11182a; font-variant-numeric: tabular-nums; }
-    .stat-row .stat-val.c-ok { color: #1a6b3c; }
-    .stat-row .stat-val.c-ko { color: #a4440c; }
-    .stat-row .stat-val.c-danger { color: #9f1d1d; }
+    .kpi-box .kpi-val { font-size: 2.5rem; font-weight: 800; line-height: 1; }
+    .kpi-box .kpi-label { font-size: .82rem; color: #64748b; margin-top: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+    .kpi-box.ok { border-color: rgba(22,163,74,.2); }
+    .kpi-box.ok .kpi-val { color: #16a34a; }
+    .kpi-box.ko { border-color: rgba(234,88,12,.2); }
+    .kpi-box.ko .kpi-val { color: #ea580c; }
+    .kpi-box.neutral { border-color: rgba(79,70,229,.2); }
+    .kpi-box.neutral .kpi-val { color: #4f46e5; }
+    .kpi-box.danger { border-color: rgba(220,38,38,.2); }
+    .kpi-box.danger .kpi-val { color: #dc2626; }
 
-    /* Listes de détail (magasins / causes) : lignes sobres avec barre fine */
-    .detail-col { min-width: 340px; flex: 1; max-width: 480px; }
-    .detail-title { font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: #7c8698; margin-bottom: 16px; }
-    .detail-col + .detail-col { margin-top: 36px; }
-    .detail-row {
+    .taux-bar-wrap {
+        width: 100%; max-width: 640px; height: 16px; background: rgba(15,23,42,.07);
+        border-radius: 10px; overflow: hidden; margin-bottom: 10px; margin-top: 8px;
+    }
+    .taux-bar-fill { height: 100%; border-radius: 10px; background: linear-gradient(90deg, #22c55e, #16a34a); transition: width 1s cubic-bezier(.22,1,.36,1); width: 0%; }
+    .taux-label { font-size: 1rem; color: #475569; margin-bottom: 30px; font-weight: 600; }
+
+    .top5-wrap { width: 100%; max-width: 560px; }
+    .top5-title { font-size: .85rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #64748b; margin-bottom: 14px; }
+    .top5-row {
         display: flex; justify-content: space-between; align-items: center;
-        padding: 11px 0; border-bottom: 1px solid #eceef2; font-size: .94rem; gap: 14px;
+        padding: 12px 18px; background: #fff; border: 1px solid rgba(15,23,42,.07);
+        border-radius: 10px; margin-bottom: 9px; font-size: 1rem;
+        box-shadow: 0 2px 8px rgba(15,23,42,.04);
     }
-    .detail-row .d-bar-wrap { flex: 1; height: 4px; background: #eceef2; border-radius: 2px; overflow: hidden; }
-    .detail-row .d-bar-fill { height: 100%; background: #1a2850; border-radius: 2px; }
-    .detail-row .d-nom { font-weight: 500; white-space: nowrap; color: #2a3348; min-width: 150px; }
-    .detail-row .d-nb { font-weight: 700; white-space: nowrap; color: #11182a; font-variant-numeric: tabular-nums; min-width: 24px; text-align: right; }
+    .top5-row .mag-bar-wrap { flex: 1; margin: 0 16px; height: 6px; background: rgba(15,23,42,.07); border-radius: 4px; overflow: hidden; }
+    .top5-row .mag-bar-fill { height: 100%; background: linear-gradient(90deg, #fb923c, #ea580c); border-radius: 4px; }
+    .top5-row .mag-nom { font-weight: 600; white-space: nowrap; color: #1e293b; }
+    .top5-row .mag-nb { color: #ea580c; font-weight: 700; white-space: nowrap; }
 
-    .empty-msg { color: #9aa3b5; font-size: .92rem; font-style: italic; }
+    .empty-msg { color: #94a3b8; font-size: 1rem; font-style: italic; margin-top: 10px; }
 
-    /* Slide de garde : sobre, plein centre, filet d'accent */
-    #slide-garde { justify-content: center; align-items: flex-start; padding-left: 110px; }
-    #slide-garde .cover-kicker {
-        font-size: .82rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase;
-        color: #7c8698; margin-bottom: 20px;
+    /* Slide de garde */
+    #slide-garde .cover-icon-wrap {
+        width: 110px; height: 110px; border-radius: 28px; display: flex; align-items: center; justify-content: center;
+        background: linear-gradient(145deg, rgba(99,102,241,.14), rgba(34,211,238,.08));
+        border: 1px solid rgba(99,102,241,.25); margin-bottom: 32px;
+        box-shadow: 0 10px 32px rgba(99,102,241,.14);
     }
-    #slide-garde .cover-rule { width: 64px; height: 3px; background: #1a2850; margin-bottom: 28px; }
-    #slide-garde .cover-title {
-        font-family: 'Source Serif 4', Georgia, serif;
-        font-size: clamp(2.4rem, 4.4vw, 3.6rem); font-weight: 700; margin-bottom: 26px; color: #11182a;
-        max-width: 760px; line-height: 1.15;
-    }
-    #slide-garde .cover-periode { font-size: 1.15rem; color: #2a3348; margin-bottom: 8px; font-weight: 600; }
-    #slide-garde .cover-date { font-size: .9rem; color: #9aa3b5; }
+    #slide-garde i.bi-easel2-fill { font-size: 3.2rem; color: #4f46e5; }
+    #slide-garde .cover-title { font-size: clamp(2.6rem, 5vw, 4rem); font-weight: 800; margin-bottom: 20px; text-align: center; max-width: 1100px; color: #0f172a; }
+    #slide-garde .cover-periode { font-size: 1.4rem; color: #4f46e5; margin-bottom: 10px; font-weight: 600; }
+    #slide-garde .cover-date { font-size: .95rem; color: #94a3b8; }
 
-    /* Vue d'ensemble : table unique, pas de cartes */
-    .overview-table { width: 100%; max-width: 1100px; border-collapse: collapse; }
-    .overview-table thead th {
-        text-align: left; font-size: .76rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em;
-        color: #7c8698; padding: 0 0 12px; border-bottom: 2px solid #1a2850;
+    /* Vue d'ensemble : cartes */
+    .overview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 22px; width: 100%; max-width: 1300px; }
+    .overview-card {
+        background: #fff;
+        border: 1px solid rgba(15,23,42,.08); border-radius: 18px; padding: 24px 26px;
+        box-shadow: 0 8px 24px rgba(15,23,42,.06);
     }
-    .overview-table thead th.num { text-align: right; }
-    .overview-table tbody td { padding: 16px 0; border-bottom: 1px solid #e4e7ec; font-size: 1rem; }
-    .overview-table tbody td.num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
-    .overview-table tbody td.flux { font-weight: 600; color: #11182a; }
-    .overview-table tbody .ov-bar-wrap { width: 120px; height: 6px; background: #eceef2; border-radius: 3px; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 10px; }
-    .overview-table tbody .ov-bar-fill { height: 100%; border-radius: 3px; transition: width 1s cubic-bezier(.22,1,.36,1); width: 0%; }
-    .overview-table tbody .ov-taux-cell { display: flex; align-items: center; justify-content: flex-end; }
+    .overview-card .oc-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+    .overview-card .oc-flux { font-size: 1.05rem; font-weight: 700; color: #1e293b; }
+    .overview-card .oc-taux { font-size: 1.6rem; font-weight: 800; }
+    .overview-card .oc-bar-wrap { width: 100%; height: 10px; background: rgba(15,23,42,.07); border-radius: 6px; overflow: hidden; margin-bottom: 14px; }
+    .overview-card .oc-bar-fill { height: 100%; border-radius: 6px; background: linear-gradient(90deg, #22c55e, #16a34a); transition: width 1s cubic-bezier(.22,1,.36,1); width: 0%; }
+    .overview-card .oc-stats { display: flex; justify-content: space-between; font-size: .85rem; color: #94a3b8; }
+    .overview-card .oc-stats b { color: #1e293b; font-size: .95rem; }
 
-    /* Navigation : discrète, filaire */
+    /* Navigation */
     #nav-controls {
-        position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
-        display: flex; align-items: center; gap: 14px; z-index: 50;
+        position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+        display: flex; align-items: center; gap: 16px; z-index: 50;
+        background: #fff; backdrop-filter: blur(10px);
+        padding: 10px 20px; border-radius: 30px; border: 1px solid rgba(15,23,42,.08);
+        box-shadow: 0 8px 24px rgba(15,23,42,.08);
     }
     #nav-controls button {
-        background: none; border: 1px solid #d8dce4; color: #4a5268; font-size: 1.05rem; cursor: pointer;
-        width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-        transition: all .15s;
+        background: none; border: none; color: #334155; font-size: 1.3rem; cursor: pointer;
+        width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+        transition: background .15s;
     }
-    #nav-controls button:hover { border-color: #1a2850; color: #1a2850; }
+    #nav-controls button:hover { background: rgba(99,102,241,.1); }
     #nav-controls button:disabled { opacity: .3; cursor: default; }
     #nav-dots { display: flex; gap: 6px; }
-    #nav-dots .dot { width: 6px; height: 6px; border-radius: 50%; background: #d8dce4; cursor: pointer; transition: all .15s; }
-    #nav-dots .dot.active { background: #1a2850; width: 18px; border-radius: 3px; }
+    #nav-dots .dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(15,23,42,.15); cursor: pointer; transition: all .15s; }
+    #nav-dots .dot.active { background: #6366f1; width: 22px; border-radius: 4px; }
 
     #btn-quit {
-        position: fixed; top: 28px; right: 34px; z-index: 50;
-        background: none; border: 1px solid #d8dce4; color: #4a5268;
-        border-radius: 20px; padding: 7px 16px; font-size: .82rem; cursor: pointer;
-        display: flex; align-items: center; gap: 6px; transition: all .15s;
+        position: fixed; top: 20px; right: 24px; z-index: 50;
+        background: #fff; border: 1px solid rgba(15,23,42,.08); color: #334155;
+        border-radius: 20px; padding: 8px 18px; font-size: .85rem; cursor: pointer;
+        display: flex; align-items: center; gap: 6px;
+        box-shadow: 0 4px 14px rgba(15,23,42,.06);
     }
-    #btn-quit:hover { border-color: #1a2850; color: #1a2850; }
+    #btn-quit:hover { background: #f8fafc; }
 
     #slide-counter {
-        position: fixed; top: 32px; left: 34px; font-size: .78rem; color: #9aa3b5; z-index: 50;
-        font-weight: 600; letter-spacing: .04em; font-variant-numeric: tabular-nums;
+        position: fixed; top: 24px; left: 24px; font-size: .82rem; color: #94a3b8; z-index: 50;
+        font-weight: 600; letter-spacing: .03em;
     }
 </style>
 </head>
@@ -145,15 +162,14 @@
 
 <div id="loading">
     <div class="spinner"></div>
-    <div style="color:#7c8698;font-size:.9rem;">Chargement des données…</div>
+    <div style="color:#94a3b8;">Chargement des données…</div>
 </div>
 
 <div id="slides-container" style="display:none;">
 
     <!-- Slide 0 : garde -->
     <div class="slide active" id="slide-garde">
-        <div class="cover-kicker">Prosuma — Vérification des commandes</div>
-        <div class="cover-rule"></div>
+        <div class="cover-icon-wrap"><i class="bi bi-easel2-fill"></i></div>
         <div class="cover-title">Rapport de vérification des commandes</div>
         <div class="cover-periode" id="cover-periode-txt"></div>
         <div class="cover-date" id="cover-date-txt"></div>
@@ -161,210 +177,204 @@
 
     <!-- Slide : Asten -->
     <div class="slide" id="slide-asten">
-        <div class="slide-body">
-        <div class="slide-head">
-            <div class="slide-eyebrow">Commandes — 01</div>
-            <div class="slide-title">Asten</div>
-            <div class="slide-subtitle">Intégration des commandes sur la période sélectionnée</div>
-        </div>
+        <div class="slide-eyebrow"><i class="bi bi-boxes"></i> Commandes</div>
+        <div class="slide-title">Asten</div>
+        <div class="slide-subtitle">Intégration des commandes sur la période sélectionnée</div>
         <div class="content-row">
-            <div class="rate-block">
-                <div class="rate-figure" id="asten-rate-figure">—</div>
-                <div class="rate-caption">Taux d'intégration</div>
-                <div class="rate-bar-wrap"><div class="rate-bar-fill" id="asten-rate-bar"></div></div>
+            <div class="donut-wrap">
+                <svg viewBox="0 0 120 120">
+                    <circle class="donut-track" cx="60" cy="60" r="48"></circle>
+                    <circle class="donut-fill" id="asten-donut" cx="60" cy="60" r="48" stroke="#4ade80"
+                        stroke-dasharray="301.6" stroke-dashoffset="301.6"></circle>
+                </svg>
+                <div class="donut-center">
+                    <div class="donut-pct" id="asten-donut-pct">—</div>
+                    <div class="donut-pct-label">Intégrées</div>
+                </div>
             </div>
-            <div class="stat-table">
-                <div class="stat-row"><span class="stat-label">Total commandes</span><span class="stat-val" id="asten-total">—</span></div>
-                <div class="stat-row"><span class="stat-label">Intégrées</span><span class="stat-val c-ok" id="asten-integrees">—</span></div>
-                <div class="stat-row"><span class="stat-label">Non intégrées</span><span class="stat-val c-ko" id="asten-non-integrees">—</span></div>
-            </div>
-            <div style="display:flex;gap:80px;flex-wrap:wrap;">
-                <div class="detail-col">
-                    <div class="detail-title">Magasins les plus concernés</div>
+            <div class="kpi-col">
+                <div class="kpi-row">
+                    <div class="kpi-box neutral"><div class="kpi-val" id="asten-total">—</div><div class="kpi-label">Total</div></div>
+                    <div class="kpi-box ok"><div class="kpi-val" id="asten-integrees">—</div><div class="kpi-label">Intégrées</div></div>
+                    <div class="kpi-box ko"><div class="kpi-val" id="asten-non-integrees">—</div><div class="kpi-label">Non intégrées</div></div>
+                </div>
+                <div class="top5-wrap">
+                    <div class="top5-title">Magasins les plus concernés</div>
                     <div id="asten-top5"></div>
                 </div>
-                <div class="detail-col">
-                    <div class="detail-title">Principales causes de non-intégration</div>
+                <div class="top5-wrap">
+                    <div class="top5-title">Principales causes de non-intégration</div>
                     <div id="asten-motifs"></div>
                 </div>
             </div>
-        </div>
         </div>
     </div>
 
     <!-- Slide : GPV -->
     <div class="slide" id="slide-gpv">
-        <div class="slide-body">
-        <div class="slide-head">
-            <div class="slide-eyebrow">Commandes — 02</div>
-            <div class="slide-title">GPV</div>
-            <div class="slide-subtitle">Intégration des commandes sur la période sélectionnée</div>
-        </div>
+        <div class="slide-eyebrow"><i class="bi bi-truck"></i> Commandes</div>
+        <div class="slide-title">GPV</div>
+        <div class="slide-subtitle">Intégration des commandes sur la période sélectionnée</div>
         <div class="content-row">
-            <div class="rate-block">
-                <div class="rate-figure" id="gpv-rate-figure">—</div>
-                <div class="rate-caption">Taux d'intégration</div>
-                <div class="rate-bar-wrap"><div class="rate-bar-fill" id="gpv-rate-bar"></div></div>
+            <div class="donut-wrap">
+                <svg viewBox="0 0 120 120">
+                    <circle class="donut-track" cx="60" cy="60" r="48"></circle>
+                    <circle class="donut-fill" id="gpv-donut" cx="60" cy="60" r="48" stroke="#4ade80"
+                        stroke-dasharray="301.6" stroke-dashoffset="301.6"></circle>
+                </svg>
+                <div class="donut-center">
+                    <div class="donut-pct" id="gpv-donut-pct">—</div>
+                    <div class="donut-pct-label">Intégrées</div>
+                </div>
             </div>
-            <div class="stat-table">
-                <div class="stat-row"><span class="stat-label">Total commandes</span><span class="stat-val" id="gpv-total">—</span></div>
-                <div class="stat-row"><span class="stat-label">Intégrées</span><span class="stat-val c-ok" id="gpv-integrees">—</span></div>
-                <div class="stat-row"><span class="stat-label">Non intégrées</span><span class="stat-val c-ko" id="gpv-non-integrees">—</span></div>
-            </div>
-            <div style="display:flex;gap:80px;flex-wrap:wrap;">
-                <div class="detail-col">
-                    <div class="detail-title">Magasins les plus concernés</div>
+            <div class="kpi-col">
+                <div class="kpi-row">
+                    <div class="kpi-box neutral"><div class="kpi-val" id="gpv-total">—</div><div class="kpi-label">Total</div></div>
+                    <div class="kpi-box ok"><div class="kpi-val" id="gpv-integrees">—</div><div class="kpi-label">Intégrées</div></div>
+                    <div class="kpi-box ko"><div class="kpi-val" id="gpv-non-integrees">—</div><div class="kpi-label">Non intégrées</div></div>
+                </div>
+                <div class="top5-wrap">
+                    <div class="top5-title">Magasins les plus concernés</div>
                     <div id="gpv-top5"></div>
                 </div>
-                <div class="detail-col">
-                    <div class="detail-title">Principales causes de non-intégration</div>
+                <div class="top5-wrap">
+                    <div class="top5-title">Principales causes de non-intégration</div>
                     <div id="gpv-motifs"></div>
                 </div>
             </div>
-        </div>
         </div>
     </div>
 
     <!-- Slide : Legend -->
     <div class="slide" id="slide-legend">
-        <div class="slide-body">
-        <div class="slide-head">
-            <div class="slide-eyebrow">Commandes — 03</div>
-            <div class="slide-title">Légende</div>
-            <div class="slide-subtitle">Intégration des commandes sur la période sélectionnée</div>
-        </div>
+        <div class="slide-eyebrow"><i class="bi bi-diagram-3"></i> Commandes</div>
+        <div class="slide-title">Légende</div>
+        <div class="slide-subtitle">Intégration des commandes sur la période sélectionnée</div>
         <div class="content-row">
-            <div class="rate-block">
-                <div class="rate-figure" id="legend-rate-figure">—</div>
-                <div class="rate-caption">Taux d'intégration</div>
-                <div class="rate-bar-wrap"><div class="rate-bar-fill" id="legend-rate-bar"></div></div>
+            <div class="donut-wrap">
+                <svg viewBox="0 0 120 120">
+                    <circle class="donut-track" cx="60" cy="60" r="48"></circle>
+                    <circle class="donut-fill" id="legend-donut" cx="60" cy="60" r="48" stroke="#4ade80"
+                        stroke-dasharray="301.6" stroke-dashoffset="301.6"></circle>
+                </svg>
+                <div class="donut-center">
+                    <div class="donut-pct" id="legend-donut-pct">—</div>
+                    <div class="donut-pct-label">Intégrées</div>
+                </div>
             </div>
-            <div class="stat-table">
-                <div class="stat-row"><span class="stat-label">Total commandes</span><span class="stat-val" id="legend-total">—</span></div>
-                <div class="stat-row"><span class="stat-label">Intégrées</span><span class="stat-val c-ok" id="legend-integrees">—</span></div>
-                <div class="stat-row"><span class="stat-label">Non intégrées</span><span class="stat-val c-ko" id="legend-non-integrees">—</span></div>
+            <div class="kpi-col">
+                <div class="kpi-row">
+                    <div class="kpi-box neutral"><div class="kpi-val" id="legend-total">—</div><div class="kpi-label">Total</div></div>
+                    <div class="kpi-box ok"><div class="kpi-val" id="legend-integrees">—</div><div class="kpi-label">Intégrées</div></div>
+                    <div class="kpi-box ko"><div class="kpi-val" id="legend-non-integrees">—</div><div class="kpi-label">Non intégrées</div></div>
+                </div>
+                <div class="top5-wrap">
+                    <div class="top5-title">Principales causes de non-intégration</div>
+                    <div id="legend-motifs"></div>
+                </div>
             </div>
-            <div class="detail-col">
-                <div class="detail-title">Principales causes de non-intégration</div>
-                <div id="legend-motifs"></div>
-            </div>
-        </div>
         </div>
     </div>
 
     <!-- Slide : Factures Asten -->
     <div class="slide" id="slide-factures-asten">
-        <div class="slide-body">
-        <div class="slide-head">
-            <div class="slide-eyebrow">Factures — 01</div>
-            <div class="slide-title">Factures Asten</div>
-            <div class="slide-subtitle">Rapprochement Cyrus / Asten sur la période sélectionnée</div>
-        </div>
+        <div class="slide-eyebrow"><i class="bi bi-receipt"></i> Factures</div>
+        <div class="slide-title">Factures Asten</div>
+        <div class="slide-subtitle">Rapprochement Cyrus / Asten sur la période sélectionnée</div>
         <div class="content-row">
-            <div class="rate-block">
-                <div class="rate-figure" id="fa-rate-figure">—</div>
-                <div class="rate-caption">Taux d'intégration</div>
-                <div class="rate-bar-wrap"><div class="rate-bar-fill" id="fa-rate-bar"></div></div>
+            <div class="donut-wrap">
+                <svg viewBox="0 0 120 120">
+                    <circle class="donut-track" cx="60" cy="60" r="48"></circle>
+                    <circle class="donut-fill" id="fa-donut" cx="60" cy="60" r="48" stroke="#4ade80"
+                        stroke-dasharray="301.6" stroke-dashoffset="301.6"></circle>
+                </svg>
+                <div class="donut-center">
+                    <div class="donut-pct" id="fa-donut-pct">—</div>
+                    <div class="donut-pct-label">Intégrées</div>
+                </div>
             </div>
-            <div class="stat-table">
-                <div class="stat-row"><span class="stat-label">Total factures</span><span class="stat-val" id="fa-total">—</span></div>
-                <div class="stat-row"><span class="stat-label">Intégrées</span><span class="stat-val c-ok" id="fa-integrees">—</span></div>
-                <div class="stat-row"><span class="stat-label">Non intégrées</span><span class="stat-val c-ko" id="fa-non-integrees">—</span></div>
-                <div class="stat-row"><span class="stat-label">Écarts de valorisation</span><span class="stat-val c-danger" id="fa-ecarts-valo">—</span></div>
+            <div class="kpi-col">
+                <div class="kpi-row">
+                    <div class="kpi-box neutral"><div class="kpi-val" id="fa-total">—</div><div class="kpi-label">Total</div></div>
+                    <div class="kpi-box ok"><div class="kpi-val" id="fa-integrees">—</div><div class="kpi-label">Intégrées</div></div>
+                    <div class="kpi-box ko"><div class="kpi-val" id="fa-non-integrees">—</div><div class="kpi-label">Non intégrées</div></div>
+                    <div class="kpi-box danger"><div class="kpi-val" id="fa-ecarts-valo">—</div><div class="kpi-label">Écarts valo</div></div>
+                </div>
             </div>
-        </div>
         </div>
     </div>
 
     <!-- Slide : Factures Sage -->
     <div class="slide" id="slide-factures-sage">
-        <div class="slide-body">
-        <div class="slide-head">
-            <div class="slide-eyebrow">Factures — 02</div>
-            <div class="slide-title">Factures Sage</div>
-            <div class="slide-subtitle">Suivi des dépôts de fichiers — pas de notion intégré / non intégré</div>
-        </div>
-        <div class="stat-table" style="max-width:420px;">
-            <div class="stat-row"><span class="stat-label">Fichiers déposés</span><span class="stat-val" id="sage-nb-fichiers">—</span></div>
-            <div class="stat-row"><span class="stat-label">Lignes au total</span><span class="stat-val" id="sage-total-lignes">—</span></div>
-        </div>
+        <div class="slide-eyebrow"><i class="bi bi-file-earmark-spreadsheet"></i> Factures</div>
+        <div class="slide-title">Factures Sage</div>
+        <div class="slide-subtitle">Suivi des dépôts de fichiers — pas de notion intégré / non intégré</div>
+        <div class="kpi-row">
+            <div class="kpi-box neutral"><div class="kpi-val" id="sage-nb-fichiers">—</div><div class="kpi-label">Fichiers déposés</div></div>
+            <div class="kpi-box neutral"><div class="kpi-val" id="sage-total-lignes">—</div><div class="kpi-label">Lignes au total</div></div>
         </div>
     </div>
 
     <!-- Slide : Version Asten -->
     <div class="slide" id="slide-version-asten">
-        <div class="slide-body">
-        <div class="slide-head">
-            <div class="slide-eyebrow">Référentiel — 01</div>
-            <div class="slide-title">Version Asten</div>
-            <div class="slide-subtitle">Suivi quotidien de la mise à jour du référentiel</div>
+        <div class="slide-eyebrow"><i class="bi bi-clock-history"></i> Référentiel</div>
+        <div class="slide-title">Version Asten</div>
+        <div class="slide-subtitle">Suivi quotidien de la mise à jour du référentiel</div>
+        <div class="kpi-row">
+            <div class="kpi-box neutral"><div class="kpi-val" id="va-total">—</div><div class="kpi-label">Versions</div></div>
+            <div class="kpi-box ok"><div class="kpi-val" id="va-ok">—</div><div class="kpi-label">OK</div></div>
+            <div class="kpi-box ko"><div class="kpi-val" id="va-warning">—</div><div class="kpi-label">Avertissement</div></div>
+            <div class="kpi-box danger"><div class="kpi-val" id="va-error">—</div><div class="kpi-label">Erreur</div></div>
         </div>
-        <div class="stat-table" style="max-width:480px;">
-            <div class="stat-row"><span class="stat-label">Versions sur la période</span><span class="stat-val" id="va-total">—</span></div>
-            <div class="stat-row"><span class="stat-label">OK</span><span class="stat-val c-ok" id="va-ok">—</span></div>
-            <div class="stat-row"><span class="stat-label">Avertissement</span><span class="stat-val c-ko" id="va-warning">—</span></div>
-            <div class="stat-row"><span class="stat-label">Erreur</span><span class="stat-val c-danger" id="va-error">—</span></div>
-        </div>
-        <div style="font-size:.92rem;color:#68728a;margin-top:24px;" id="va-detail"></div>
-        </div>
+        <div class="taux-label" id="va-detail" style="margin-top:20px;"></div>
     </div>
 
     <!-- Slide : Statut Articles Asten -->
     <div class="slide" id="slide-statut-articles">
-        <div class="slide-body">
-        <div class="slide-head">
-            <div class="slide-eyebrow">Référentiel — 02</div>
-            <div class="slide-title">Statut Articles Asten</div>
-            <div class="slide-subtitle">Conformité du catalogue — dernier contrôle disponible par magasin</div>
-        </div>
+        <div class="slide-eyebrow"><i class="bi bi-tags"></i> Référentiel</div>
+        <div class="slide-title">Statut Articles Asten</div>
+        <div class="slide-subtitle">Conformité du catalogue — dernier contrôle disponible par magasin</div>
         <div class="content-row">
-            <div class="rate-block">
-                <div class="rate-figure" id="sa-rate-figure">—</div>
-                <div class="rate-caption">Taux de conformité</div>
-                <div class="rate-bar-wrap"><div class="rate-bar-fill" id="sa-rate-bar"></div></div>
+            <div class="donut-wrap">
+                <svg viewBox="0 0 120 120">
+                    <circle class="donut-track" cx="60" cy="60" r="48"></circle>
+                    <circle class="donut-fill" id="sa-donut" cx="60" cy="60" r="48" stroke="#4ade80"
+                        stroke-dasharray="301.6" stroke-dashoffset="301.6"></circle>
+                </svg>
+                <div class="donut-center">
+                    <div class="donut-pct" id="sa-donut-pct">—</div>
+                    <div class="donut-pct-label">Conformes</div>
+                </div>
             </div>
-            <div class="stat-table">
-                <div class="stat-row"><span class="stat-label">Références</span><span class="stat-val" id="sa-total">—</span></div>
-                <div class="stat-row"><span class="stat-label">Conformes</span><span class="stat-val c-ok" id="sa-ok">—</span></div>
-                <div class="stat-row"><span class="stat-label">Non conformes</span><span class="stat-val c-ko" id="sa-ko">—</span></div>
+            <div class="kpi-col">
+                <div class="kpi-row">
+                    <div class="kpi-box neutral"><div class="kpi-val" id="sa-total">—</div><div class="kpi-label">Références</div></div>
+                    <div class="kpi-box ok"><div class="kpi-val" id="sa-ok">—</div><div class="kpi-label">Conformes</div></div>
+                    <div class="kpi-box ko"><div class="kpi-val" id="sa-ko">—</div><div class="kpi-label">Non conformes</div></div>
+                </div>
+                <div class="top5-wrap">
+                    <div class="top5-title">Principales causes de non-conformité</div>
+                    <div id="sa-motifs"></div>
+                </div>
             </div>
-            <div class="detail-col">
-                <div class="detail-title">Principales causes de non-conformité</div>
-                <div id="sa-motifs"></div>
-            </div>
-        </div>
         </div>
     </div>
 
     <!-- Slide : vue d'ensemble (avant-dernière) -->
     <div class="slide" id="slide-overview">
-        <div class="slide-body">
-        <div class="slide-head">
-            <div class="slide-eyebrow">Vue d'ensemble</div>
-            <div class="slide-title">Synthèse globale</div>
-            <div class="slide-subtitle">Tous les flux, sur la période sélectionnée</div>
-        </div>
-        <table class="overview-table">
-            <thead>
-                <tr>
-                    <th>Flux</th>
-                    <th class="num">Total</th>
-                    <th class="num">Intégrées</th>
-                    <th class="num">Non intégrées</th>
-                    <th class="num">Taux</th>
-                </tr>
-            </thead>
-            <tbody id="overview-tbody"></tbody>
-        </table>
-        </div>
+        <div class="slide-eyebrow"><i class="bi bi-grid-1x2"></i> Vue d'ensemble</div>
+        <div class="slide-title">Synthèse globale</div>
+        <div class="slide-subtitle">Tous les flux, sur la période sélectionnée</div>
+        <div class="overview-grid" id="overview-grid"></div>
     </div>
 
     <!-- Slide : clôture -->
-    <div class="slide" id="slide-cloture" style="justify-content:center;align-items:flex-start;padding-left:110px;">
-        <div class="cover-kicker">Prosuma — Vérification des commandes</div>
-        <div class="cover-rule"></div>
-        <div class="cover-title">Merci</div>
-        <div class="cover-periode" style="font-weight:500;">Rapport généré automatiquement</div>
+    <div class="slide" id="slide-cloture">
+        <div class="cover-icon-wrap" style="background:linear-gradient(145deg, rgba(74,222,128,.22), rgba(34,211,238,.08)); border-color:rgba(74,222,128,.3);">
+            <i class="bi bi-check2-circle" style="font-size:3.2rem;color:#4ade80;"></i>
+        </div>
+        <div class="slide-title">Merci</div>
+        <div class="slide-subtitle">Rapport généré automatiquement — Vérification des commandes</div>
     </div>
 
 </div>
@@ -389,6 +399,7 @@
         'slide-statut-articles', 'slide-overview', 'slide-cloture'
     ];
     let current = 0;
+    const DONUT_CIRC = 301.6; // 2 * PI * 48
 
     function fmtDateFr(iso) {
         if (!iso) return '';
@@ -402,54 +413,67 @@
     }
 
     function colorForTaux(taux) {
-        if (taux >= 95) return '#1a6b3c';
-        if (taux >= 80) return '#9a7b1f';
-        return '#9f1d1d';
+        if (taux >= 95) return '#4ade80';
+        if (taux >= 80) return '#fbbf24';
+        return '#f87171';
     }
 
-    function setRate(prefix, ok, total) {
+    function setDonut(prefix, ok, total) {
         const taux = pct(ok, total);
-        const figure = document.getElementById(prefix + '-rate-figure');
-        const bar = document.getElementById(prefix + '-rate-bar');
+        const circle = document.getElementById(prefix + '-donut');
+        const pctEl = document.getElementById(prefix + '-donut-pct');
+        if (!circle) return;
+        const offset = DONUT_CIRC - (DONUT_CIRC * taux / 100);
         const color = colorForTaux(taux);
-        if (figure) {
-            figure.innerHTML = taux + '<sup>%</sup>';
-            figure.style.color = color;
-        }
-        if (bar) {
-            bar.style.background = color;
-            requestAnimationFrame(function() { bar.style.width = taux + '%'; });
-        }
+        circle.style.stroke = color;
+        // force reflow for transition
+        requestAnimationFrame(function() {
+            circle.setAttribute('stroke-dashoffset', offset);
+        });
+        if (pctEl) { pctEl.textContent = taux + '%'; pctEl.style.color = color; }
     }
 
-    function renderDetailList(containerId, items, labelKey) {
+    function renderTop5(containerId, top5) {
         const el = document.getElementById(containerId);
-        if (!items || items.length === 0) {
-            el.innerHTML = '<div class="empty-msg">Aucune donnée à signaler sur cette période.</div>';
+        if (!top5 || top5.length === 0) {
+            el.innerHTML = '<div class="empty-msg">Aucune commande non intégrée sur cette période.</div>';
             return;
         }
-        const max = Math.max.apply(null, items.map(function(m) { return m.nb; }));
-        el.innerHTML = items.map(function(m) {
+        const max = Math.max.apply(null, top5.map(function(m) { return m.nb; }));
+        el.innerHTML = top5.map(function(m) {
             const w = max ? Math.round((m.nb / max) * 100) : 0;
-            return '<div class="detail-row"><span class="d-nom">' + m[labelKey] + '</span>'
-                + '<span class="d-bar-wrap"><span class="d-bar-fill" style="width:' + w + '%;"></span></span>'
-                + '<span class="d-nb">' + m.nb + '</span></div>';
+            return '<div class="top5-row"><span class="mag-nom">' + m.nom + '</span>'
+                + '<span class="mag-bar-wrap"><span class="mag-bar-fill" style="width:' + w + '%;"></span></span>'
+                + '<span class="mag-nb">' + m.nb + '</span></div>';
         }).join('');
     }
 
-    function overviewRow(label, total, ok, ko) {
+    function renderMotifs(containerId, motifs) {
+        const el = document.getElementById(containerId);
+        if (!motifs || motifs.length === 0) {
+            el.innerHTML = '<div class="empty-msg">Aucune cause à signaler sur cette période.</div>';
+            return;
+        }
+        const max = Math.max.apply(null, motifs.map(function(m) { return m.nb; }));
+        el.innerHTML = motifs.map(function(m) {
+            const w = max ? Math.round((m.nb / max) * 100) : 0;
+            return '<div class="top5-row"><span class="mag-nom">' + m.motif + '</span>'
+                + '<span class="mag-bar-wrap"><span class="mag-bar-fill" style="width:' + w + '%;"></span></span>'
+                + '<span class="mag-nb">' + m.nb + '</span></div>';
+        }).join('');
+    }
+
+    function overviewCard(label, total, ok, ko) {
         const taux = pct(ok, total);
         const color = colorForTaux(taux);
-        return '<tr>'
-            + '<td class="flux">' + label + '</td>'
-            + '<td class="num">' + total + '</td>'
-            + '<td class="num" style="color:#1a6b3c;">' + ok + '</td>'
-            + '<td class="num" style="color:#a4440c;">' + ko + '</td>'
-            + '<td class="num"><span class="ov-taux-cell">'
-                + '<span class="ov-bar-wrap"><span class="ov-bar-fill" style="background:' + color + ';" data-w="' + taux + '"></span></span>'
-                + '<span style="color:' + color + ';">' + taux + '%</span>'
-            + '</span></td>'
-            + '</tr>';
+        return '<div class="overview-card">'
+            + '<div class="oc-head"><span class="oc-flux">' + label + '</span>'
+            + '<span class="oc-taux" style="color:' + color + ';">' + taux + '%</span></div>'
+            + '<div class="oc-bar-wrap"><div class="oc-bar-fill" style="background:' + color + ';" data-w="' + taux + '"></div></div>'
+            + '<div class="oc-stats"><span>Total <b>' + total + '</b></span>'
+            + '<span>Intégrées <b style="color:#4ade80;">' + ok + '</b></span>'
+            + '<span>Non intégrées <b style="color:#fb923c;">' + ko + '</b></span></div>'
+            + '</div>';
     }
 
     async function chargerDonnees() {
@@ -463,42 +487,42 @@
             'Généré le ' + new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
         // Vue d'ensemble
-        document.getElementById('overview-tbody').innerHTML =
-            overviewRow('Commandes Asten', data.asten.total, data.asten.integrees, data.asten.non_integrees) +
-            overviewRow('Commandes GPV', data.gpv.total, data.gpv.integrees, data.gpv.non_integrees) +
-            overviewRow('Commandes Légende', data.legend.total, data.legend.integrees, data.legend.non_integrees) +
-            overviewRow('Factures Asten', data.factures_asten.total, data.factures_asten.integrees, data.factures_asten.non_integrees) +
-            overviewRow('Statut Articles', data.statut_articles.total, data.statut_articles.ok, data.statut_articles.ko);
+        document.getElementById('overview-grid').innerHTML =
+            overviewCard('Commandes Asten', data.asten.total, data.asten.integrees, data.asten.non_integrees) +
+            overviewCard('Commandes GPV', data.gpv.total, data.gpv.integrees, data.gpv.non_integrees) +
+            overviewCard('Commandes Légende', data.legend.total, data.legend.integrees, data.legend.non_integrees) +
+            overviewCard('Factures Asten', data.factures_asten.total, data.factures_asten.integrees, data.factures_asten.non_integrees) +
+            overviewCard('Statut Articles', data.statut_articles.total, data.statut_articles.ok, data.statut_articles.ko);
 
         // Asten
         document.getElementById('asten-total').textContent = data.asten.total;
         document.getElementById('asten-integrees').textContent = data.asten.integrees;
         document.getElementById('asten-non-integrees').textContent = data.asten.non_integrees;
-        setRate('asten', data.asten.integrees, data.asten.total);
-        renderDetailList('asten-top5', data.asten.top5, 'nom');
-        renderDetailList('asten-motifs', data.asten.top_motifs, 'motif');
+        setDonut('asten', data.asten.integrees, data.asten.total);
+        renderTop5('asten-top5', data.asten.top5);
+        renderMotifs('asten-motifs', data.asten.top_motifs);
 
         // GPV
         document.getElementById('gpv-total').textContent = data.gpv.total;
         document.getElementById('gpv-integrees').textContent = data.gpv.integrees;
         document.getElementById('gpv-non-integrees').textContent = data.gpv.non_integrees;
-        setRate('gpv', data.gpv.integrees, data.gpv.total);
-        renderDetailList('gpv-top5', data.gpv.top5, 'nom');
-        renderDetailList('gpv-motifs', data.gpv.top_motifs, 'motif');
+        setDonut('gpv', data.gpv.integrees, data.gpv.total);
+        renderTop5('gpv-top5', data.gpv.top5);
+        renderMotifs('gpv-motifs', data.gpv.top_motifs);
 
         // Legend
         document.getElementById('legend-total').textContent = data.legend.total;
         document.getElementById('legend-integrees').textContent = data.legend.integrees;
         document.getElementById('legend-non-integrees').textContent = data.legend.non_integrees;
-        setRate('legend', data.legend.integrees, data.legend.total);
-        renderDetailList('legend-motifs', data.legend.top_motifs, 'motif');
+        setDonut('legend', data.legend.integrees, data.legend.total);
+        renderMotifs('legend-motifs', data.legend.top_motifs);
 
         // Factures Asten
         document.getElementById('fa-total').textContent = data.factures_asten.total;
         document.getElementById('fa-integrees').textContent = data.factures_asten.integrees;
         document.getElementById('fa-non-integrees').textContent = data.factures_asten.non_integrees;
         document.getElementById('fa-ecarts-valo').textContent = data.factures_asten.ecarts_valo;
-        setRate('fa', data.factures_asten.integrees, data.factures_asten.total);
+        setDonut('fa', data.factures_asten.integrees, data.factures_asten.total);
 
         // Factures Sage
         document.getElementById('sage-nb-fichiers').textContent = data.facture_sage.nb_fichiers;
@@ -517,8 +541,8 @@
         document.getElementById('sa-total').textContent = data.statut_articles.total;
         document.getElementById('sa-ok').textContent = data.statut_articles.ok;
         document.getElementById('sa-ko').textContent = data.statut_articles.ko;
-        setRate('sa', data.statut_articles.ok, data.statut_articles.total);
-        renderDetailList('sa-motifs', data.statut_articles.top_motifs, 'motif');
+        setDonut('sa', data.statut_articles.ok, data.statut_articles.total);
+        renderMotifs('sa-motifs', data.statut_articles.top_motifs);
 
         document.getElementById('loading').style.display = 'none';
         document.getElementById('slides-container').style.display = 'block';
@@ -527,7 +551,7 @@
     }
 
     function animateBarsIn() {
-        document.querySelectorAll('.ov-bar-fill').forEach(function(el) {
+        document.querySelectorAll('.oc-bar-fill').forEach(function(el) {
             const w = el.getAttribute('data-w');
             requestAnimationFrame(function() { el.style.width = w + '%'; });
         });
