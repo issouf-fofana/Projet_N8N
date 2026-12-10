@@ -6328,9 +6328,21 @@ def api_presentation_hebdo_data(request):
         ).count()
         t_legend = max(0, total_legend - q0_legend)
         i_legend = max(0, t_legend - ni_legend)
-        legend = {'total': t_legend, 'integrees': i_legend, 'non_integrees': ni_legend}
+
+        type_ecart_labels = dict(EcartLegend.TYPE_CHOICES)
+        motifs_legend_counts = dict(
+            EcartLegend.objects.filter(
+                commande_legend__date_commande__gte=d1, commande_legend__date_commande__lte=d2, statut='ouvert'
+            ).values('type_ecart').annotate(n=Count('id')).values_list('type_ecart', 'n')
+        )
+        top_motifs_legend = [
+            {'motif': type_ecart_labels.get(t, t or 'Non précisé'), 'nb': n}
+            for t, n in sorted(motifs_legend_counts.items(), key=lambda x: -x[1])[:5]
+        ]
+
+        legend = {'total': t_legend, 'integrees': i_legend, 'non_integrees': ni_legend, 'top_motifs': top_motifs_legend}
     except Exception:
-        legend = {'total': 0, 'integrees': 0, 'non_integrees': 0}
+        legend = {'total': 0, 'integrees': 0, 'non_integrees': 0, 'top_motifs': []}
 
     # ── 4. Factures Asten (mv_factures_joined, même logique que vue_factures_backup) ──
     try:
