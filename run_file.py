@@ -1,6 +1,7 @@
 import os
 import shutil
 import re
+import sys
 from datetime import datetime
 from collections import defaultdict
 from decouple import Config, RepositoryEnv
@@ -186,9 +187,32 @@ def ask_date(label, required=True):
             print(f"  {e}")
 
 
+# Groupes de dossiers sélectionnables via --only (ex: --only factures)
+GROUPES = {
+    "factures": {"facture_asten", "facture_cyrus"},
+    "commandes": {"commande_asten", "commande_cyrus", "commande_gpv", "commande_legend"},
+    "br": {"br_ic", "br_asten", "anomalie_br"},
+}
+
+
 def main():
+    # --only <groupe> : ne copie que les dossiers de ce groupe (ex: --only factures)
+    only_group = None
+    if "--only" in sys.argv:
+        idx = sys.argv.index("--only")
+        if idx + 1 < len(sys.argv):
+            only_group = sys.argv[idx + 1]
+            if only_group not in GROUPES:
+                print(f"Groupe inconnu : '{only_group}'. Groupes disponibles : {', '.join(GROUPES)}")
+                return
+        else:
+            print("Usage : --only <groupe> (groupes disponibles : " + ', '.join(GROUPES) + ")")
+            return
+
     print("=" * 50)
     print("   Copie des fichiers CSV — Filtre par date")
+    if only_group:
+        print(f"   (uniquement : {only_group})")
     print("=" * 50)
     print()
 
@@ -203,7 +227,11 @@ def main():
     print(f"  Destination: {DEST_BASE}")
     print()
 
+    dossiers_cibles = GROUPES[only_group] if only_group else None
+
     for source_path, dest_folder in SOURCES.items():
+        if dossiers_cibles is not None and dest_folder not in dossiers_cibles:
+            continue
         dest_path = os.path.join(DEST_BASE, dest_folder)
         os.makedirs(dest_path, exist_ok=True)
         print(f"=== {dest_folder} ===")
