@@ -599,7 +599,9 @@
         }).join('');
     }
 
-    function overviewCard(label, total, ok, ko) {
+    function overviewCard(label, total, ok, ko, labelOk, labelKo) {
+        labelOk = labelOk || 'Intégrées';
+        labelKo = labelKo || 'Non intégrées';
         const taux = pct(ok, total);
         const color = colorForTaux(taux);
         return '<div class="overview-card">'
@@ -609,8 +611,8 @@
             + '<div class="oc-bar-wrap"><div class="oc-bar-fill" style="background:' + color + ';" data-w="' + taux + '"></div></div>'
             + '<div class="oc-stats">'
             + '<span>Total <b>' + total + '</b></span>'
-            + '<span>Intégrées <b style="color:#10b981;">' + ok + '</b></span>'
-            + '<span>Non intégrées <b style="color:#f59e0b;">' + ko + '</b></span>'
+            + '<span>' + labelOk + ' <b style="color:#10b981;">' + ok + '</b></span>'
+            + '<span>' + labelKo + ' <b style="color:#f59e0b;">' + ko + '</b></span>'
             + '</div>'
             + '</div>';
     }
@@ -634,7 +636,7 @@
                 overviewCard('BR Asten', data.br.total, data.br.integrees, data.br.non_integrees) +
                 overviewCard('Commandes Légende', data.legend.total, data.legend.integrees, data.legend.non_integrees) +
                 overviewCard('Factures Asten', data.factures_asten.total, data.factures_asten.integrees, data.factures_asten.non_integrees) +
-                overviewCard('Statut Articles', data.statut_articles.total, data.statut_articles.ok, data.statut_articles.ko);
+                overviewCard('Statut Articles', data.statut_articles.total, data.statut_articles.ok, data.statut_articles.ko, 'Conformes', 'Non conformes');
         }
 
         // Asten
