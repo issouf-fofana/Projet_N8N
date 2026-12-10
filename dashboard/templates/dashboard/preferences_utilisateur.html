@@ -226,6 +226,25 @@
                     <i class="bi bi-save2"></i> Enregistrer le mot de passe
                 </button>
             </form>
+
+            <div class="pref-section-title" style="margin-top:28px;">
+                <i class="bi bi-mic"></i> Annonce vocale
+            </div>
+            <p style="font-size:.82rem;color:#64748b;margin-bottom:14px;">
+                Lit à voix haute le résumé des commandes non intégrées après chaque vérification.
+                Ce réglage suit votre compte, quel que soit le poste ou le navigateur utilisé.
+            </p>
+            <div class="d-flex align-items-center justify-content-between" style="padding:14px 16px;background:#f8fafc;border:1.5px solid #e2e8f0;">
+                <span style="font-size:.88rem;font-weight:600;color:#334155;">
+                    <i class="bi bi-volume-up-fill" style="color:#6366f1;"></i> Annonce vocale activée
+                </span>
+                <div class="form-check form-switch" style="margin:0;">
+                    <input class="form-check-input" type="checkbox" role="switch" id="voix_active_switch" style="width:2.6em;height:1.4em;cursor:pointer;">
+                </div>
+            </div>
+            <div id="voix-toast" style="display:none;font-size:.78rem;color:#16a34a;margin-top:8px;">
+                <i class="bi bi-check-circle-fill"></i> Préférence enregistrée
+            </div>
         </div>
     </div>
 </div>
@@ -281,5 +300,21 @@ function checkMatch() {
         msg.style.color = '#ef4444';
     }
 }
+
+document.addEventListener('DOMContentLoaded', function() {
+    const sw = document.getElementById('voix_active_switch');
+    if (!sw || typeof VoixAlertes === 'undefined') return;
+    // getConfig() lit le cache local, déjà synchronisé depuis le compte
+    // utilisateur au chargement de base.html (cf. syncActiveDepuisServeur).
+    sw.checked = VoixAlertes.getConfig().active !== false;
+    sw.addEventListener('change', function() {
+        const cfg = VoixAlertes.getConfig();
+        cfg.active = sw.checked;
+        VoixAlertes.saveConfig(cfg); // pousse aussi au serveur, lié au compte
+        const toast = document.getElementById('voix-toast');
+        toast.style.display = 'block';
+        setTimeout(function() { toast.style.display = 'none'; }, 2000);
+    });
+});
 </script>
 {% endblock %}
