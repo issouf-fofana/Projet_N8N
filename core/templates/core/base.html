@@ -2230,7 +2230,12 @@ window.VoixAlertes = (function() {
         function phraseSource(nomSource, s) {
             const integreesJ = s.integrees_jour || 0;
             const nonIntegreesJ = s.non_integrees_jour || 0;
-            if (integreesJ === 0 && nonIntegreesJ === 0) return '';
+            // Aucune commande du jour pour cette source : le dire explicitement
+            // (pas d'extraction disponible) plutôt que de rester silencieux, ce
+            // qui pouvait laisser croire que la source était ignorée.
+            if (integreesJ === 0 && nonIntegreesJ === 0) {
+                return ' Côté ' + nomSource + ', il n\'y a pas encore d\'extraction disponible aujourd\'hui.';
+            }
             // Si tout est intégré pour cette source, on le dit simplement plutôt
             // que d'annoncer "0 en attente" (correct mais inutilement bavard).
             if (nonIntegreesJ === 0) {
