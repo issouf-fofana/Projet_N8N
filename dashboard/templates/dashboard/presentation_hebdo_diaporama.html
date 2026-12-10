@@ -47,6 +47,12 @@
 
     .content-row { display: flex; align-items: center; justify-content: center; gap: 70px; width: 100%; max-width: 1400px; flex-wrap: wrap; }
 
+    /* Nouvelle disposition : donut + KPI centrés en haut, puis deux colonnes
+       symétriques (magasins | causes) en dessous sur toute la largeur. */
+    .top-row { display: flex; align-items: center; justify-content: center; gap: 56px; width: 100%; max-width: 1400px; flex-wrap: wrap; margin-bottom: 40px; }
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; width: 100%; max-width: 1400px; }
+    .detail-grid.single { grid-template-columns: 1fr; max-width: 760px; }
+
     /* Donut chart */
     .donut-wrap { position: relative; width: 300px; height: 300px; flex-shrink: 0; }
     .donut-wrap svg { width: 100%; height: 100%; transform: rotate(-90deg); }
@@ -82,7 +88,7 @@
     .taux-bar-fill { height: 100%; border-radius: 10px; background: linear-gradient(90deg, #22c55e, #16a34a); transition: width 1s cubic-bezier(.22,1,.36,1); width: 0%; }
     .taux-label { font-size: 1rem; color: #475569; margin-bottom: 30px; font-weight: 600; }
 
-    .top5-wrap { width: 100%; max-width: 560px; }
+    .top5-wrap { width: 100%; }
     .top5-title { font-size: .85rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #64748b; margin-bottom: 14px; }
     .top5-row {
         display: flex; justify-content: space-between; align-items: center;
@@ -184,7 +190,7 @@
         <div class="slide-eyebrow"><i class="bi bi-boxes"></i> Commandes</div>
         <div class="slide-title">Asten</div>
         <div class="slide-subtitle">Intégration des commandes sur la période sélectionnée</div>
-        <div class="content-row">
+        <div class="top-row">
             <div class="donut-wrap">
                 <svg viewBox="0 0 120 120">
                     <circle class="donut-track" cx="60" cy="60" r="48"></circle>
@@ -196,20 +202,20 @@
                     <div class="donut-pct-label">Intégrées</div>
                 </div>
             </div>
-            <div class="kpi-col">
-                <div class="kpi-row">
-                    <div class="kpi-box neutral"><div class="kpi-val" id="asten-total">—</div><div class="kpi-label">Total</div></div>
-                    <div class="kpi-box ok"><div class="kpi-val" id="asten-integrees">—</div><div class="kpi-label">Intégrées</div></div>
-                    <div class="kpi-box ko"><div class="kpi-val" id="asten-non-integrees">—</div><div class="kpi-label">Non intégrées</div></div>
-                </div>
-                <div class="top5-wrap">
-                    <div class="top5-title">Magasins les plus concernés</div>
-                    <div id="asten-top5"></div>
-                </div>
-                <div class="top5-wrap">
-                    <div class="top5-title">Principales causes de non-intégration</div>
-                    <div id="asten-motifs"></div>
-                </div>
+            <div class="kpi-row">
+                <div class="kpi-box neutral"><div class="kpi-val" id="asten-total">—</div><div class="kpi-label">Total</div></div>
+                <div class="kpi-box ok"><div class="kpi-val" id="asten-integrees">—</div><div class="kpi-label">Intégrées</div></div>
+                <div class="kpi-box ko"><div class="kpi-val" id="asten-non-integrees">—</div><div class="kpi-label">Non intégrées</div></div>
+            </div>
+        </div>
+        <div class="detail-grid">
+            <div class="top5-wrap">
+                <div class="top5-title">Magasins les plus concernés</div>
+                <div id="asten-top5"></div>
+            </div>
+            <div class="top5-wrap">
+                <div class="top5-title">Principales causes de non-intégration</div>
+                <div id="asten-motifs"></div>
             </div>
         </div>
     </div>
@@ -219,7 +225,7 @@
         <div class="slide-eyebrow"><i class="bi bi-truck"></i> Commandes</div>
         <div class="slide-title">GPV</div>
         <div class="slide-subtitle">Intégration des commandes sur la période sélectionnée</div>
-        <div class="content-row">
+        <div class="top-row">
             <div class="donut-wrap">
                 <svg viewBox="0 0 120 120">
                     <circle class="donut-track" cx="60" cy="60" r="48"></circle>
@@ -231,20 +237,20 @@
                     <div class="donut-pct-label">Intégrées</div>
                 </div>
             </div>
-            <div class="kpi-col">
-                <div class="kpi-row">
-                    <div class="kpi-box neutral"><div class="kpi-val" id="gpv-total">—</div><div class="kpi-label">Total</div></div>
-                    <div class="kpi-box ok"><div class="kpi-val" id="gpv-integrees">—</div><div class="kpi-label">Intégrées</div></div>
-                    <div class="kpi-box ko"><div class="kpi-val" id="gpv-non-integrees">—</div><div class="kpi-label">Non intégrées</div></div>
-                </div>
-                <div class="top5-wrap">
-                    <div class="top5-title">Magasins les plus concernés</div>
-                    <div id="gpv-top5"></div>
-                </div>
-                <div class="top5-wrap">
-                    <div class="top5-title">Principales causes de non-intégration</div>
-                    <div id="gpv-motifs"></div>
-                </div>
+            <div class="kpi-row">
+                <div class="kpi-box neutral"><div class="kpi-val" id="gpv-total">—</div><div class="kpi-label">Total</div></div>
+                <div class="kpi-box ok"><div class="kpi-val" id="gpv-integrees">—</div><div class="kpi-label">Intégrées</div></div>
+                <div class="kpi-box ko"><div class="kpi-val" id="gpv-non-integrees">—</div><div class="kpi-label">Non intégrées</div></div>
+            </div>
+        </div>
+        <div class="detail-grid">
+            <div class="top5-wrap">
+                <div class="top5-title">Magasins les plus concernés</div>
+                <div id="gpv-top5"></div>
+            </div>
+            <div class="top5-wrap">
+                <div class="top5-title">Principales causes de non-intégration</div>
+                <div id="gpv-motifs"></div>
             </div>
         </div>
     </div>
@@ -254,7 +260,7 @@
         <div class="slide-eyebrow"><i class="bi bi-diagram-3"></i> Commandes</div>
         <div class="slide-title">Légende</div>
         <div class="slide-subtitle">Intégration des commandes sur la période sélectionnée</div>
-        <div class="content-row">
+        <div class="top-row">
             <div class="donut-wrap">
                 <svg viewBox="0 0 120 120">
                     <circle class="donut-track" cx="60" cy="60" r="48"></circle>
@@ -266,16 +272,16 @@
                     <div class="donut-pct-label">Intégrées</div>
                 </div>
             </div>
-            <div class="kpi-col">
-                <div class="kpi-row">
-                    <div class="kpi-box neutral"><div class="kpi-val" id="legend-total">—</div><div class="kpi-label">Total</div></div>
-                    <div class="kpi-box ok"><div class="kpi-val" id="legend-integrees">—</div><div class="kpi-label">Intégrées</div></div>
-                    <div class="kpi-box ko"><div class="kpi-val" id="legend-non-integrees">—</div><div class="kpi-label">Non intégrées</div></div>
-                </div>
-                <div class="top5-wrap">
-                    <div class="top5-title">Principales causes de non-intégration</div>
-                    <div id="legend-motifs"></div>
-                </div>
+            <div class="kpi-row">
+                <div class="kpi-box neutral"><div class="kpi-val" id="legend-total">—</div><div class="kpi-label">Total</div></div>
+                <div class="kpi-box ok"><div class="kpi-val" id="legend-integrees">—</div><div class="kpi-label">Intégrées</div></div>
+                <div class="kpi-box ko"><div class="kpi-val" id="legend-non-integrees">—</div><div class="kpi-label">Non intégrées</div></div>
+            </div>
+        </div>
+        <div class="detail-grid single">
+            <div class="top5-wrap">
+                <div class="top5-title">Principales causes de non-intégration</div>
+                <div id="legend-motifs"></div>
             </div>
         </div>
     </div>
@@ -285,7 +291,7 @@
         <div class="slide-eyebrow"><i class="bi bi-receipt"></i> Factures</div>
         <div class="slide-title">Factures Asten</div>
         <div class="slide-subtitle">Rapprochement Cyrus / Asten sur la période sélectionnée</div>
-        <div class="content-row">
+        <div class="top-row">
             <div class="donut-wrap">
                 <svg viewBox="0 0 120 120">
                     <circle class="donut-track" cx="60" cy="60" r="48"></circle>
@@ -297,17 +303,17 @@
                     <div class="donut-pct-label">Intégrées</div>
                 </div>
             </div>
-            <div class="kpi-col">
-                <div class="kpi-row">
-                    <div class="kpi-box neutral"><div class="kpi-val" id="fa-total">—</div><div class="kpi-label">Total</div></div>
-                    <div class="kpi-box ok"><div class="kpi-val" id="fa-integrees">—</div><div class="kpi-label">Intégrées</div></div>
-                    <div class="kpi-box ko"><div class="kpi-val" id="fa-non-integrees">—</div><div class="kpi-label">Non intégrées</div></div>
-                    <div class="kpi-box danger"><div class="kpi-val" id="fa-ecarts-valo">—</div><div class="kpi-label">Écarts valo</div></div>
-                </div>
-                <div class="top5-wrap">
-                    <div class="top5-title">Magasins les plus concernés (non intégrées)</div>
-                    <div id="fa-motifs"></div>
-                </div>
+            <div class="kpi-row">
+                <div class="kpi-box neutral"><div class="kpi-val" id="fa-total">—</div><div class="kpi-label">Total</div></div>
+                <div class="kpi-box ok"><div class="kpi-val" id="fa-integrees">—</div><div class="kpi-label">Intégrées</div></div>
+                <div class="kpi-box ko"><div class="kpi-val" id="fa-non-integrees">—</div><div class="kpi-label">Non intégrées</div></div>
+                <div class="kpi-box danger"><div class="kpi-val" id="fa-ecarts-valo">—</div><div class="kpi-label">Écarts valo</div></div>
+            </div>
+        </div>
+        <div class="detail-grid single">
+            <div class="top5-wrap">
+                <div class="top5-title">Magasins les plus concernés (non intégrées)</div>
+                <div id="fa-motifs"></div>
             </div>
         </div>
     </div>
@@ -342,7 +348,7 @@
         <div class="slide-eyebrow"><i class="bi bi-tags"></i> Référentiel</div>
         <div class="slide-title">Statut Articles Asten</div>
         <div class="slide-subtitle">Conformité du catalogue — dernier contrôle disponible par magasin</div>
-        <div class="content-row">
+        <div class="top-row">
             <div class="donut-wrap">
                 <svg viewBox="0 0 120 120">
                     <circle class="donut-track" cx="60" cy="60" r="48"></circle>
@@ -354,16 +360,16 @@
                     <div class="donut-pct-label">Conformes</div>
                 </div>
             </div>
-            <div class="kpi-col">
-                <div class="kpi-row">
-                    <div class="kpi-box neutral"><div class="kpi-val" id="sa-total">—</div><div class="kpi-label">Références</div></div>
-                    <div class="kpi-box ok"><div class="kpi-val" id="sa-ok">—</div><div class="kpi-label">Conformes</div></div>
-                    <div class="kpi-box ko"><div class="kpi-val" id="sa-ko">—</div><div class="kpi-label">Non conformes</div></div>
-                </div>
-                <div class="top5-wrap">
-                    <div class="top5-title">Principales causes de non-conformité</div>
-                    <div id="sa-motifs"></div>
-                </div>
+            <div class="kpi-row">
+                <div class="kpi-box neutral"><div class="kpi-val" id="sa-total">—</div><div class="kpi-label">Références</div></div>
+                <div class="kpi-box ok"><div class="kpi-val" id="sa-ok">—</div><div class="kpi-label">Conformes</div></div>
+                <div class="kpi-box ko"><div class="kpi-val" id="sa-ko">—</div><div class="kpi-label">Non conformes</div></div>
+            </div>
+        </div>
+        <div class="detail-grid single">
+            <div class="top5-wrap">
+                <div class="top5-title">Principales causes de non-conformité</div>
+                <div id="sa-motifs"></div>
             </div>
         </div>
     </div>
