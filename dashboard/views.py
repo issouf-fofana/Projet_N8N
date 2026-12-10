@@ -6317,6 +6317,41 @@ def api_presentation_hebdo_data(request):
     except Exception:
         gpv = {'total': 0, 'integrees': 0, 'non_integrees': 0, 'top5': [], 'top_motifs': []}
 
+    # ── 2bis. BR (bons de réception) Asten ──
+    try:
+        q0_br = _Q(statut_ic__icontains='Quantité 0') | _Q(statut_ic__icontains='quantite_0') | _Q(statut_ic__icontains='Quantite 0')
+        total_br = BRAsten.objects.filter(date_br__gte=d1, date_br__lte=d2).count()
+        q0_count_br = BRAsten.objects.filter(date_br__gte=d1, date_br__lte=d2).filter(q0_br).count()
+        t_br = max(0, total_br - q0_count_br)
+        i_br = BRAsten.objects.filter(date_br__gte=d1, date_br__lte=d2, ic_integre=True).exclude(q0_br).count()
+        ni_br = BRAsten.objects.filter(date_br__gte=d1, date_br__lte=d2, ic_integre=False).exclude(q0_br).count()
+
+        top5_br_qs = (
+            BRAsten.objects.filter(date_br__gte=d1, date_br__lte=d2, ic_integre=False)
+            .exclude(q0_br)
+            .values('code_magasin', 'code_magasin__nom')
+            .annotate(nb=Count('id'))
+            .order_by('-nb')[:5]
+        )
+        top5_br = [
+            {'code': r['code_magasin'], 'nom': r['code_magasin__nom'] or r['code_magasin'], 'nb': r['nb']}
+            for r in top5_br_qs
+        ]
+
+        motifs_br_counts = dict(
+            BRAsten.objects.filter(date_br__gte=d1, date_br__lte=d2, ic_integre=False)
+            .exclude(q0_br)
+            .values('statut_ic').annotate(n=Count('id')).values_list('statut_ic', 'n')
+        )
+        top_motifs_br = [
+            {'motif': m or 'Non précisé', 'nb': n}
+            for m, n in sorted(motifs_br_counts.items(), key=lambda x: -x[1])[:5]
+        ]
+
+        br_data = {'total': t_br, 'integrees': i_br, 'non_integrees': ni_br, 'top5': top5_br, 'top_motifs': top_motifs_br}
+    except Exception:
+        br_data = {'total': 0, 'integrees': 0, 'non_integrees': 0, 'top5': [], 'top_motifs': []}
+
     # ── 3. Commandes Legend (pas de FK magasin, pas de top5) ──
     try:
         total_legend = CommandeLegend.objects.filter(date_commande__gte=d1, date_commande__lte=d2, exportee=True).count()
@@ -6469,6 +6504,7 @@ def api_presentation_hebdo_data(request):
         'periode': {'debut': d1.isoformat(), 'fin': d2.isoformat()},
         'asten': asten,
         'gpv': gpv,
+        'br': br_data,
         'legend': legend,
         'factures_asten': factures_asten,
         'facture_sage': facture_sage,
