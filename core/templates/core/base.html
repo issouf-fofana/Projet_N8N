@@ -2237,16 +2237,27 @@ window.VoixAlertes = (function() {
         }
         const sourcesPhrase = phraseSource('Asten', asten) + phraseSource('GPV', gpv) + phraseSource('Legend', legend);
 
-        // Liste les magasins concernés par les non intégrées Asten du jour, ex :
-        // " Les magasins concernés sont : Hyper Hayat avec 3 commandes non
-        // intégrées, Casino Prima avec 1 commande non intégrée."
+        // Liste les magasins concernés par les non intégrées Asten du jour.
+        // Au-delà de 5 magasins, on annonce le nombre total puis on ne détaille
+        // que les 5 plus impactés (déjà triés décroissant par l'API), le reste
+        // étant résumé globalement — pour ne pas lire une liste interminable.
+        const MAX_MAGASINS_DETAIL = 5;
         const magasins = vars.magasins || [];
         let magasinsPhrase = '';
         if (magasins.length > 0) {
-            const details = magasins.map(function(m) {
+            const aDetailer = magasins.slice(0, MAX_MAGASINS_DETAIL);
+            const details = aDetailer.map(function(m) {
                 return m.nom + ' avec ' + m.nb + ' commande' + (m.nb > 1 ? 's' : '') + ' non intégrée' + (m.nb > 1 ? 's' : '');
             });
-            magasinsPhrase = ' Les magasins concernés sont : ' + details.join(', ') + '.';
+            if (magasins.length > MAX_MAGASINS_DETAIL) {
+                const reste = magasins.length - MAX_MAGASINS_DETAIL;
+                const nbResteCommandes = magasins.slice(MAX_MAGASINS_DETAIL).reduce(function(acc, m) { return acc + m.nb; }, 0);
+                magasinsPhrase = ' ' + magasins.length + ' magasins sont concernés. Les plus impactés sont : '
+                    + details.join(', ') + '. Les ' + reste + ' autres magasins totalisent '
+                    + nbResteCommandes + ' commande' + (nbResteCommandes > 1 ? 's' : '') + ' non intégrée' + (nbResteCommandes > 1 ? 's' : '') + '.';
+            } else {
+                magasinsPhrase = ' Les magasins concernés sont : ' + details.join(', ') + '.';
+            }
         }
 
         // {integrees}/{non_integrees}/{jour} = alias Asten, pour un modèle

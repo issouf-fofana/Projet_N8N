@@ -418,9 +418,16 @@
                         asten: { integrees_jour: 18, non_integrees_jour: 3 },
                         gpv: { integrees_jour: 7, non_integrees_jour: 1 },
                         legend: { integrees_jour: 5, non_integrees_jour: 0 },
+                        // 7 magasins pour démontrer le résumé "> 5 magasins"
+                        // (les 5 premiers détaillés, les 2 restants résumés).
                         magasins: [
-                            { nom: 'Hyper Hayat', nb: 2 },
-                            { nom: 'Casino Prima', nb: 1 }
+                            { nom: 'Hyper Hayat', nb: 5 },
+                            { nom: 'Casino Prima', nb: 3 },
+                            { nom: 'Super U Riviera', nb: 2 },
+                            { nom: 'Casino Cocody', nb: 2 },
+                            { nom: 'Hyper Marcory', nb: 1 },
+                            { nom: 'Casino Yopougon', nb: 1 },
+                            { nom: 'Super U Abobo', nb: 1 }
                         ]
                       }, modeleSaisi)
                     : 'Côté Asten, 18 commandes intégrées et 3 en attente d\'intégration aujourd\'hui.';
