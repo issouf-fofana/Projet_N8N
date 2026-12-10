@@ -506,11 +506,29 @@
     const dateDebut = params.get('date_debut') || '';
     const dateFin = params.get('date_fin') || '';
 
-    const slideIds = [
+    // Slides optionnelles choisies sur la page de lancement (?slides=asten,gpv,...).
+    // Sans ce paramètre (lien direct), toutes les slides s'affichent.
+    const slidesParam = params.get('slides');
+    const slidesChoisies = slidesParam ? slidesParam.split(',').map(function(s) { return s.trim(); }) : null;
+    const ALL_SLIDES = [
         'slide-garde', 'slide-asten', 'slide-gpv', 'slide-br', 'slide-legend',
         'slide-factures-asten', 'slide-factures-sage', 'slide-version-asten',
         'slide-statut-articles', 'slide-overview', 'slide-cloture'
     ];
+    // La slide de garde et la slide de clôture restent toujours affichées.
+    const slideIds = slidesChoisies
+        ? ALL_SLIDES.filter(function(id) {
+            if (id === 'slide-garde' || id === 'slide-cloture') return true;
+            return slidesChoisies.indexOf(id.replace('slide-', '')) !== -1;
+        })
+        : ALL_SLIDES;
+    // Retire du DOM les slides non choisies pour qu'elles ne s'affichent jamais.
+    ALL_SLIDES.forEach(function(id) {
+        if (slideIds.indexOf(id) === -1) {
+            const el = document.getElementById(id);
+            if (el) el.remove();
+        }
+    });
     let current = 0;
     const DONUT_CIRC = 301.6; // 2 * PI * 48
 
@@ -531,6 +549,11 @@
         return '#f0616d';
     }
 
+    function setText(id, value) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = value;
+    }
+
     function setDonut(prefix, ok, total) {
         const taux = pct(ok, total);
         const circle = document.getElementById(prefix + '-donut');
@@ -548,6 +571,7 @@
 
     function renderTop5(containerId, top5) {
         const el = document.getElementById(containerId);
+        if (!el) return;
         if (!top5 || top5.length === 0) {
             el.innerHTML = '<div class="empty-msg">Aucune commande non intégrée sur cette période.</div>';
             return;
@@ -563,6 +587,7 @@
 
     function renderMotifs(containerId, motifs) {
         const el = document.getElementById(containerId);
+        if (!el) return;
         if (!motifs || motifs.length === 0) {
             el.innerHTML = '<div class="empty-msg">Aucune cause à signaler sur cette période.</div>';
             return;
@@ -603,70 +628,73 @@
             'Généré le ' + new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
         // Vue d'ensemble
-        document.getElementById('overview-grid').innerHTML =
-            overviewCard('Commandes Asten', data.asten.total, data.asten.integrees, data.asten.non_integrees) +
-            overviewCard('Commandes GPV', data.gpv.total, data.gpv.integrees, data.gpv.non_integrees) +
-            overviewCard('BR Asten', data.br.total, data.br.integrees, data.br.non_integrees) +
-            overviewCard('Commandes Légende', data.legend.total, data.legend.integrees, data.legend.non_integrees) +
-            overviewCard('Factures Asten', data.factures_asten.total, data.factures_asten.integrees, data.factures_asten.non_integrees) +
-            overviewCard('Statut Articles', data.statut_articles.total, data.statut_articles.ok, data.statut_articles.ko);
+        const overviewGridEl = document.getElementById('overview-grid');
+        if (overviewGridEl) {
+            overviewGridEl.innerHTML =
+                overviewCard('Commandes Asten', data.asten.total, data.asten.integrees, data.asten.non_integrees) +
+                overviewCard('Commandes GPV', data.gpv.total, data.gpv.integrees, data.gpv.non_integrees) +
+                overviewCard('BR Asten', data.br.total, data.br.integrees, data.br.non_integrees) +
+                overviewCard('Commandes Légende', data.legend.total, data.legend.integrees, data.legend.non_integrees) +
+                overviewCard('Factures Asten', data.factures_asten.total, data.factures_asten.integrees, data.factures_asten.non_integrees) +
+                overviewCard('Statut Articles', data.statut_articles.total, data.statut_articles.ok, data.statut_articles.ko);
+        }
 
         // Asten
-        document.getElementById('asten-total').textContent = data.asten.total;
-        document.getElementById('asten-integrees').textContent = data.asten.integrees;
-        document.getElementById('asten-non-integrees').textContent = data.asten.non_integrees;
+        setText('asten-total', data.asten.total);
+        setText('asten-integrees', data.asten.integrees);
+        setText('asten-non-integrees', data.asten.non_integrees);
         setDonut('asten', data.asten.integrees, data.asten.total);
         renderTop5('asten-top5', data.asten.top5);
         renderMotifs('asten-motifs', data.asten.top_motifs);
 
         // GPV
-        document.getElementById('gpv-total').textContent = data.gpv.total;
-        document.getElementById('gpv-integrees').textContent = data.gpv.integrees;
-        document.getElementById('gpv-non-integrees').textContent = data.gpv.non_integrees;
+        setText('gpv-total', data.gpv.total);
+        setText('gpv-integrees', data.gpv.integrees);
+        setText('gpv-non-integrees', data.gpv.non_integrees);
         setDonut('gpv', data.gpv.integrees, data.gpv.total);
         renderTop5('gpv-top5', data.gpv.top5);
         renderMotifs('gpv-motifs', data.gpv.top_motifs);
 
         // BR (bons de réception)
-        document.getElementById('br-total').textContent = data.br.total;
-        document.getElementById('br-integrees').textContent = data.br.integrees;
-        document.getElementById('br-non-integrees').textContent = data.br.non_integrees;
+        setText('br-total', data.br.total);
+        setText('br-integrees', data.br.integrees);
+        setText('br-non-integrees', data.br.non_integrees);
         setDonut('br', data.br.integrees, data.br.total);
         renderTop5('br-top5', data.br.top5);
         renderMotifs('br-motifs', data.br.top_motifs);
 
         // Legend
-        document.getElementById('legend-total').textContent = data.legend.total;
-        document.getElementById('legend-integrees').textContent = data.legend.integrees;
-        document.getElementById('legend-non-integrees').textContent = data.legend.non_integrees;
+        setText('legend-total', data.legend.total);
+        setText('legend-integrees', data.legend.integrees);
+        setText('legend-non-integrees', data.legend.non_integrees);
         setDonut('legend', data.legend.integrees, data.legend.total);
         renderMotifs('legend-motifs', data.legend.top_motifs);
 
         // Factures Asten
-        document.getElementById('fa-total').textContent = data.factures_asten.total;
-        document.getElementById('fa-integrees').textContent = data.factures_asten.integrees;
-        document.getElementById('fa-non-integrees').textContent = data.factures_asten.non_integrees;
-        document.getElementById('fa-ecarts-valo').textContent = data.factures_asten.ecarts_valo;
+        setText('fa-total', data.factures_asten.total);
+        setText('fa-integrees', data.factures_asten.integrees);
+        setText('fa-non-integrees', data.factures_asten.non_integrees);
+        setText('fa-ecarts-valo', data.factures_asten.ecarts_valo);
         renderMotifs('fa-motifs', data.factures_asten.top_motifs);
         setDonut('fa', data.factures_asten.integrees, data.factures_asten.total);
 
         // Factures Sage
-        document.getElementById('sage-nb-fichiers').textContent = data.facture_sage.nb_fichiers;
-        document.getElementById('sage-total-lignes').textContent = data.facture_sage.total_lignes;
+        setText('sage-nb-fichiers', data.facture_sage.nb_fichiers);
+        setText('sage-total-lignes', data.facture_sage.total_lignes);
 
         // Version Asten
-        document.getElementById('va-total').textContent = data.version_asten.total;
-        document.getElementById('va-ok').textContent = data.version_asten.nb_ok;
-        document.getElementById('va-warning').textContent = data.version_asten.nb_warning;
-        document.getElementById('va-error').textContent = data.version_asten.nb_error;
-        document.getElementById('va-detail').textContent = data.version_asten.derniere
+        setText('va-total', data.version_asten.total);
+        setText('va-ok', data.version_asten.nb_ok);
+        setText('va-warning', data.version_asten.nb_warning);
+        setText('va-error', data.version_asten.nb_error);
+        setText('va-detail', data.version_asten.derniere
             ? ('Dernière version : ' + fmtDateFr(data.version_asten.derniere) + ' — série actuelle : ' + data.version_asten.streak + ' jour(s)')
-            : 'Aucune version disponible sur cette période';
+            : 'Aucune version disponible sur cette période');
 
         // Statut Articles
-        document.getElementById('sa-total').textContent = data.statut_articles.total;
-        document.getElementById('sa-ok').textContent = data.statut_articles.ok;
-        document.getElementById('sa-ko').textContent = data.statut_articles.ko;
+        setText('sa-total', data.statut_articles.total);
+        setText('sa-ok', data.statut_articles.ok);
+        setText('sa-ko', data.statut_articles.ko);
         setDonut('sa', data.statut_articles.ok, data.statut_articles.total);
         renderMotifs('sa-motifs', data.statut_articles.top_motifs);
 
