@@ -81,6 +81,7 @@
     .top-row { display: flex; align-items: center; justify-content: center; gap: 56px; width: 100%; max-width: 1400px; flex-wrap: wrap; margin-bottom: 40px; }
     .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; width: 100%; max-width: 1400px; }
     .detail-grid.single { grid-template-columns: 1fr; max-width: 760px; }
+    .detail-grid.three { grid-template-columns: 1fr 1fr 1fr; gap: 40px; max-width: 1480px; }
 
     /* Donut chart */
     .donut-wrap { position: relative; width: 280px; height: 280px; flex-shrink: 0; }
@@ -265,7 +266,7 @@
                 <div class="kpi-box ko"><div class="kpi-val" id="asten-non-integrees">—</div><div class="kpi-label">Non intégrées</div></div>
             </div>
         </div>
-        <div class="detail-grid">
+        <div class="detail-grid three">
             <div class="top5-wrap">
                 <div class="top5-title">Magasins les plus concernés</div>
                 <div id="asten-top5"></div>
@@ -273,6 +274,10 @@
             <div class="top5-wrap">
                 <div class="top5-title">Principales causes de non-intégration</div>
                 <div id="asten-motifs"></div>
+            </div>
+            <div class="top5-wrap">
+                <div class="top5-title">Par date de validation</div>
+                <div id="asten-dates-validation"></div>
             </div>
         </div>
     </div>
@@ -300,7 +305,7 @@
                 <div class="kpi-box ko"><div class="kpi-val" id="gpv-non-integrees">—</div><div class="kpi-label">Non intégrées</div></div>
             </div>
         </div>
-        <div class="detail-grid">
+        <div class="detail-grid three">
             <div class="top5-wrap">
                 <div class="top5-title">Magasins les plus concernés</div>
                 <div id="gpv-top5"></div>
@@ -308,6 +313,10 @@
             <div class="top5-wrap">
                 <div class="top5-title">Principales causes de non-intégration</div>
                 <div id="gpv-motifs"></div>
+            </div>
+            <div class="top5-wrap">
+                <div class="top5-title">Par date de validation</div>
+                <div id="gpv-dates-validation"></div>
             </div>
         </div>
     </div>
@@ -333,6 +342,7 @@
                 <div class="kpi-box neutral"><div class="kpi-val" id="br-total">—</div><div class="kpi-label">Total</div></div>
                 <div class="kpi-box ok"><div class="kpi-val" id="br-integrees">—</div><div class="kpi-label">Intégrés</div></div>
                 <div class="kpi-box ko"><div class="kpi-val" id="br-non-integrees">—</div><div class="kpi-label">Non intégrés</div></div>
+                <div class="kpi-box danger"><div class="kpi-val" id="br-non-integrees-anomalie">—</div><div class="kpi-label">Non intégrés avec anomalie</div></div>
             </div>
         </div>
         <div class="detail-grid">
@@ -597,6 +607,22 @@
         }).join('');
     }
 
+    function renderDatesValidation(containerId, dates) {
+        const el = document.getElementById(containerId);
+        if (!el) return;
+        if (!dates || dates.length === 0) {
+            el.innerHTML = '<div class="empty-msg">Aucune date de validation disponible sur cette période.</div>';
+            return;
+        }
+        const max = Math.max.apply(null, dates.map(function(d) { return d.nb; }));
+        el.innerHTML = dates.map(function(d) {
+            const w = max ? Math.round((d.nb / max) * 100) : 0;
+            return '<div class="top5-row"><span class="mag-nom">' + fmtDateFr(d.date) + '</span>'
+                + '<span class="mag-bar-wrap"><span class="mag-bar-fill" style="width:' + w + '%;"></span></span>'
+                + '<span class="mag-nb">' + d.nb + '</span></div>';
+        }).join('');
+    }
+
     function overviewCard(label, total, ok, ko, labelOk, labelKo) {
         labelOk = labelOk || 'Intégrées';
         labelKo = labelKo || 'Non intégrées';
@@ -644,6 +670,7 @@
         setDonut('asten', data.asten.integrees, data.asten.total);
         renderTop5('asten-top5', data.asten.top5, 'commande non intégrée');
         renderMotifs('asten-motifs', data.asten.top_motifs, 'cause à signaler');
+        renderDatesValidation('asten-dates-validation', data.asten.dates_validation);
 
         // GPV
         setText('gpv-total', data.gpv.total);
@@ -652,11 +679,13 @@
         setDonut('gpv', data.gpv.integrees, data.gpv.total);
         renderTop5('gpv-top5', data.gpv.top5, 'commande non intégrée');
         renderMotifs('gpv-motifs', data.gpv.top_motifs, 'cause à signaler');
+        renderDatesValidation('gpv-dates-validation', data.gpv.dates_validation);
 
         // BR (bons de réception)
         setText('br-total', data.br.total);
         setText('br-integrees', data.br.integrees);
         setText('br-non-integrees', data.br.non_integrees);
+        setText('br-non-integrees-anomalie', data.br.non_integrees_avec_anomalie);
         setDonut('br', data.br.integrees, data.br.total);
         renderTop5('br-top5', data.br.top5, 'bon de réception non intégré');
         renderMotifs('br-motifs', data.br.top_motifs, 'cause à signaler');

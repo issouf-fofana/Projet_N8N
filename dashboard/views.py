@@ -6262,6 +6262,22 @@ def api_presentation_hebdo_data(request):
     # fournisseur), à exclure de la liste des causes affichées.
     STATUTS_NON_CAUSES = ['en attente de livraison']
 
+    def _repartition_dates_validation_ouverts(ecart_qs, champ_date, champ_date_validation):
+        """Regroupe les commandes non intégrées (ouvertes) par date de
+        validation, du type « 5 le 11/12/2026 », trié du plus récent au
+        plus ancien, limité aux 5 dates les plus représentées."""
+        qs = (
+            ecart_qs.filter(statut='ouvert', **{f'{champ_date}__gte': d1, f'{champ_date}__lte': d2})
+            .exclude(**{f'{champ_date_validation}__isnull': True})
+            .values(champ_date_validation)
+            .annotate(nb=Count('id'))
+            .order_by('-' + champ_date_validation)[:5]
+        )
+        return [
+            {'date': r[champ_date_validation].isoformat(), 'nb': r['nb']}
+            for r in qs
+        ]
+
     def _top5_motifs_ouverts(ecart_qs, champ_date, champ_statut_cmd):
         qs = (
             ecart_qs.filter(statut='ouvert', **{f'{champ_date}__gte': d1, f'{champ_date}__lte': d2})
@@ -6295,7 +6311,15 @@ def api_presentation_hebdo_data(request):
             EcartCommande.objects.exclude(commande_asten__validee_par='Validation automatique'),
             'commande_asten__date_commande', 'commande_asten__statut'
         )  # commande_asten.statut : statut source Asten de la commande (cause de non-intégration)
-        asten = {'total': t_asten, 'integrees': i_asten, 'non_integrees': ni_asten, 'top5': top5_asten, 'top_motifs': top_motifs_asten}
+        dates_validation_asten = _repartition_dates_validation_ouverts(
+            EcartCommande.objects.exclude(commande_asten__validee_par='Validation automatique'),
+            'commande_asten__date_commande', 'commande_asten__date_validation'
+        )
+        asten = {
+            'total': t_asten, 'integrees': i_asten, 'non_integrees': ni_asten,
+            'top5': top5_asten, 'top_motifs': top_motifs_asten,
+            'dates_validation': dates_validation_asten,
+        }
     except Exception:
         asten = {'total': 0, 'integrees': 0, 'non_integrees': 0, 'top5': [], 'top_motifs': []}
 
@@ -6320,7 +6344,15 @@ def api_presentation_hebdo_data(request):
             EcartGPV.objects.all(),
             'commande_gpv__date_creation__date', 'commande_gpv__statut'
         )
-        gpv = {'total': t_gpv, 'integrees': i_gpv, 'non_integrees': ni_gpv, 'top5': top5_gpv, 'top_motifs': top_motifs_gpv}
+        dates_validation_gpv = _repartition_dates_validation_ouverts(
+            EcartGPV.objects.all(),
+            'commande_gpv__date_creation__date', 'commande_gpv__date_validation__date'
+        )
+        gpv = {
+            'total': t_gpv, 'integrees': i_gpv, 'non_integrees': ni_gpv,
+            'top5': top5_gpv, 'top_motifs': top_motifs_gpv,
+            'dates_validation': dates_validation_gpv,
+        }
     except Exception:
         gpv = {'total': 0, 'integrees': 0, 'non_integrees': 0, 'top5': [], 'top_motifs': []}
 
@@ -6355,7 +6387,20 @@ def api_presentation_hebdo_data(request):
             for m, n in sorted(motifs_br_counts.items(), key=lambda x: -x[1])[:5]
         ]
 
-        br_data = {'total': t_br, 'integrees': i_br, 'non_integrees': ni_br, 'top5': top5_br, 'top_motifs': top_motifs_br}
+        # Nombre de BR non intégrés qui portent en plus une anomalie connue
+        # (fichier Anomalies_BR_ASTEN_IC), pour signaler les cas les plus
+        # problématiques parmi les non-intégrés.
+        ni_br_avec_anomalie = (
+            BRAsten.objects.filter(date_br__gte=d1, date_br__lte=d2, ic_integre=False, en_anomalie=True)
+            .exclude(q0_br)
+            .count()
+        )
+
+        br_data = {
+            'total': t_br, 'integrees': i_br, 'non_integrees': ni_br,
+            'top5': top5_br, 'top_motifs': top_motifs_br,
+            'non_integrees_avec_anomalie': ni_br_avec_anomalie,
+        }
     except Exception:
         br_data = {'total': 0, 'integrees': 0, 'non_integrees': 0, 'top5': [], 'top_motifs': []}
 
