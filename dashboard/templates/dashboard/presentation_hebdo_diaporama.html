@@ -408,7 +408,7 @@
     <!-- Slide : Legend -->
     <div class="slide" id="slide-legend">
         <div class="slide-eyebrow"><i class="bi bi-diagram-3"></i> Commandes</div>
-        <div class="slide-title">Légende</div>
+        <div class="slide-title">Legend</div>
         <div class="slide-subtitle">Intégration des commandes sur la période sélectionnée</div>
         <div class="top-row">
             <div class="donut-wrap">
@@ -829,7 +829,7 @@
                 overviewCard('Commandes Asten', data.asten.total, data.asten.integrees, data.asten.non_integrees) +
                 overviewCard('Commandes GPV', data.gpv.total, data.gpv.integrees, data.gpv.non_integrees) +
                 overviewCard('BR Asten', data.br.total, data.br.integrees, data.br.non_integrees) +
-                overviewCard('Commandes Légende', data.legend.total, data.legend.integrees, data.legend.non_integrees) +
+                overviewCard('Commandes Legend', data.legend.total, data.legend.integrees, data.legend.non_integrees) +
                 overviewCard('Factures Asten', data.factures_asten.total, data.factures_asten.integrees, data.factures_asten.non_integrees) +
                 overviewCard('Statut Articles', data.statut_articles.total, data.statut_articles.ok, data.statut_articles.ko, 'Conformes', 'Non conformes');
         }
@@ -841,7 +841,7 @@
                 { label: 'Commandes Asten', taux: pct(data.asten.integrees, data.asten.total) },
                 { label: 'Commandes GPV', taux: pct(data.gpv.integrees, data.gpv.total) },
                 { label: 'BR Asten', taux: pct(data.br.integrees, data.br.total) },
-                { label: 'Commandes Légende', taux: pct(data.legend.integrees, data.legend.total) },
+                { label: 'Commandes Legend', taux: pct(data.legend.integrees, data.legend.total) },
                 { label: 'Factures Asten', taux: pct(data.factures_asten.integrees, data.factures_asten.total) },
                 { label: 'Statut Articles', taux: pct(data.statut_articles.ok, data.statut_articles.total) },
             ].sort(function(a, b) { return b.taux - a.taux; });
