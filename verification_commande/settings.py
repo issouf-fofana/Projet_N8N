@@ -188,9 +188,14 @@ DOSSIER_FACTURE_BACKUP = config('DOSSIER_FACTURE_BACKUP', default='facture_backu
 # Factures Sage (fichiers CSV)
 DOSSIER_FACTURES_SAGE = config('DOSSIER_FACTURES_SAGE', default='smb://10.0.70.150/automate-ic/ARCHIVES')
 # Supervision des imports réussis (fichiers numériques .AV, FGPV Legend, etc.)
+# Chemin local du point de montage CIFS (voir start_smb_and_server.sh,
+# MOUNT_IMPORT) : un chemin smb:// converti en UNC "//host/share" par
+# get_dossier_path() n'est pas reconnu par Path.exists() sous Linux, même
+# si le partage est bien monté par ailleurs — contrairement à un vrai
+# point de montage local.
 DOSSIER_IMPORTS_REUSSIS = config(
     'DOSSIER_IMPORTS_REUSSIS',
-    default='smb://10.0.70.145/import/Sauvegardes des imports réussis'
+    default='/mnt/import/Sauvegardes des imports réussis'
 )
 
 # Intervalle (minutes) de run_auto.py — utilisé pour afficher le compteur "Prochain import" dans l'UI
