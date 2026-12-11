@@ -465,6 +465,7 @@
                 <div class="kpi-box neutral"><div class="kpi-val" id="fa-total">—</div><div class="kpi-label">Total</div></div>
                 <div class="kpi-box ok"><div class="kpi-val" id="fa-integrees">—</div><div class="kpi-label">Intégrées</div></div>
                 <div class="kpi-box ko"><div class="kpi-val" id="fa-non-integrees">—</div><div class="kpi-label">Non intégrées</div></div>
+                <div class="kpi-box ko"><div class="kpi-val" id="fa-integrees-vide">—</div><div class="kpi-label">Intégrées à vide</div></div>
                 <div class="kpi-box danger"><div class="kpi-val" id="fa-ecarts-valo">—</div><div class="kpi-label">Écarts valo</div></div>
             </div>
         </div>
@@ -898,6 +899,7 @@
         setText('fa-total', data.factures_asten.total);
         setText('fa-integrees', data.factures_asten.integrees);
         setText('fa-non-integrees', data.factures_asten.non_integrees);
+        setText('fa-integrees-vide', data.factures_asten.integrees_vide);
         setText('fa-ecarts-valo', data.factures_asten.ecarts_valo);
         renderMotifs('fa-motifs', data.factures_asten.top_motifs, 'facture non intégrée');
         renderSparkline('fa-spark', data.factures_asten.evolution);
