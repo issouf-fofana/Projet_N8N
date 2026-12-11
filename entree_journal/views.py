@@ -1299,13 +1299,25 @@ def supervision_imports(request):
     except Exception:
         dossier_surveille = ""
 
+    # Pagination du tableau détaillé uniquement (le calendrier, lui, a
+    # besoin de tous les fichiers de la période pour ses comptages par jour).
+    from django.core.paginator import Paginator
+    page_size = 50
+    paginator = Paginator(fichiers_periode, page_size)
+    page_num = request.GET.get('page', '1')
+    try:
+        page_obj = paginator.page(page_num)
+    except Exception:
+        page_obj = paginator.page(1)
+
     context = {
         'date_debut': d1.isoformat(),
         'date_fin': d2.isoformat(),
         'calendrier': calendrier,
         'statut_jour': statut_jour,
         'statut_veille': statut_veille,
-        'fichiers_periode': fichiers_periode,
+        'fichiers_periode': page_obj,
+        'nb_fichiers_total': len(fichiers_periode),
         'dossier_surveille': dossier_surveille,
     }
     return render(request, "entree_journal/supervision_imports.html", context)

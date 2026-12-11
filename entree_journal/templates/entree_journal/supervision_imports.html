@@ -129,7 +129,10 @@
 </div>
 
 <!-- Détail des fichiers -->
-<h5 style="font-size:.95rem;font-weight:700;color:#1f2937;margin-bottom:12px;">Fichiers détaillés sur la période</h5>
+<h5 style="font-size:.95rem;font-weight:700;color:#1f2937;margin-bottom:12px;">
+  Fichiers détaillés sur la période
+  <span style="font-size:.78rem;font-weight:400;color:#9ca3af;">({{ nb_fichiers_total }} au total)</span>
+</h5>
 <div class="sup-table-wrap table-responsive">
   <table class="table table-hover table-sm sup-table mb-0">
     <thead>
@@ -160,6 +163,30 @@
     </tbody>
   </table>
 </div>
+
+{% if fichiers_periode.paginator.num_pages > 1 %}
+<nav style="margin-top:16px;">
+  <ul class="pagination pagination-sm justify-content-center" style="margin-bottom:0;">
+    {% if fichiers_periode.has_previous %}
+    <li class="page-item"><a class="page-link" style="border-radius:0;" href="?date_debut={{ date_debut }}&date_fin={{ date_fin }}&page={{ fichiers_periode.previous_page_number }}">Précédent</a></li>
+    {% else %}
+    <li class="page-item disabled"><span class="page-link" style="border-radius:0;">Précédent</span></li>
+    {% endif %}
+
+    <li class="page-item disabled">
+      <span class="page-link" style="border-radius:0;">
+        Page {{ fichiers_periode.number }} / {{ fichiers_periode.paginator.num_pages }}
+      </span>
+    </li>
+
+    {% if fichiers_periode.has_next %}
+    <li class="page-item"><a class="page-link" style="border-radius:0;" href="?date_debut={{ date_debut }}&date_fin={{ date_fin }}&page={{ fichiers_periode.next_page_number }}">Suivant</a></li>
+    {% else %}
+    <li class="page-item disabled"><span class="page-link" style="border-radius:0;">Suivant</span></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
 
 <script>
 document.getElementById('btnScanner').addEventListener('click', function() {
