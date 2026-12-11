@@ -161,22 +161,35 @@ def lire_products(backup_prefix, backup_dir):
 
 def lire_products_fusionne(backup_prefix):
     """
-    Fusionne les deux sources CEGID pour ce backup_prefix :
+    Fusionne les sources CEGID pour ce backup_prefix :
       - VG_VERIF_* : référentiel GLOBAL (tous les articles de l'assortiment,
         généré manuellement, pas toujours présent)
-      - prdP2A_*   : export PARTIEL quotidien automatique (seulement les
-        articles modifiés/à jour du jour)
+      - prdP2A_*   : export PARTIEL quotidien automatique — chaque dossier
+        prdP2A_AAAA-MM-JJ ne contient QUE les articles dont le statut a
+        changé la VEILLE de cette date, pas un snapshot complet. Un article
+        peut donc ne réapparaître dans aucun prdP2A après son dernier
+        changement : prendre seulement le prdP2A le plus récent perdait ces
+        changements dès qu'un jour plus récent ne contenait pas cet article
+        (statut qui restait alors figé sur sa valeur VG_VERIF d'origine,
+        même des jours après sa vraie mise à jour).
 
-    VG_ sert de base complète ; prdP2A_ vient ensuite écraser/compléter par
-    référence les articles qu'il contient (données plus fraîches pour ceux-là).
-    Si un seul des deux existe, on retourne simplement celui-là.
+    VG_ sert de base complète ; TOUS les prdP2A disponibles sont ensuite
+    appliqués par-dessus, du plus ancien au plus récent, chacun écrasant par
+    référence les précédents — pour que le statut retenu soit bien le plus
+    récent connu pour cette référence, peu importe dans quel jour il a été
+    vu pour la dernière fois.
     """
     vg_dirs = sorted(SMB_BACKUP.glob("VG_VERIF_PPROMO*"),
                      key=lambda p: p.stat().st_mtime, reverse=True)
     vg_dir = next((d for d in vg_dirs if list(d.glob(f"{backup_prefix}_products_*.csv"))), None)
 
-    prd_dirs = sorted(SMB_BACKUP.glob("prdP2A_*"), reverse=True)
-    prd_dir = next((d for d in prd_dirs if list(d.glob(f"{backup_prefix}_products_*.csv"))), None)
+    # Tous les dossiers prdP2A_* contenant ce préfixe, du plus ancien au plus
+    # récent (le nom AAAA-MM-JJ_HHhMMmSSs trie déjà chronologiquement).
+    prd_dirs_tous = sorted(
+        (d for d in SMB_BACKUP.glob("prdP2A_*") if list(d.glob(f"{backup_prefix}_products_*.csv"))),
+        key=lambda p: p.name,
+    )
+    prd_dir_plus_recent = prd_dirs_tous[-1] if prd_dirs_tous else None
 
     def _signature_fichier(dossier):
         """Nom+mtime de TOUS les fichiers CSV réellement lus dans ce dossier (il peut
@@ -187,19 +200,24 @@ def lire_products_fusionne(backup_prefix):
         parts = [f"{dossier.name}/{f.name}@{int(f.stat().st_mtime)}" for f in fichiers]
         return "|".join(parts)
 
-    if vg_dir and prd_dir:
-        base = lire_products(backup_prefix, vg_dir)
-        maj = lire_products(backup_prefix, prd_dir)
-        base.update(maj)  # prdP2A écrase les refs communes (donnée plus fraîche)
-        print(f"  Fusion   : VG={vg_dir.name} ({len(base)-len(maj)+len(set(base)&set(maj))} base) "
-              f"+ prdP2A={prd_dir.name} ({len(maj)} maj) → {len(base)} articles au total")
-        signature = _signature_fichier(vg_dir) + "|" + _signature_fichier(prd_dir)
-        return base, (prd_dir or vg_dir), signature
-
-    if prd_dir:
-        return lire_products(backup_prefix, prd_dir), prd_dir, _signature_fichier(prd_dir)
-    if vg_dir:
-        return lire_products(backup_prefix, vg_dir), vg_dir, _signature_fichier(vg_dir)
+    if vg_dir or prd_dirs_tous:
+        base = lire_products(backup_prefix, vg_dir) if vg_dir else {}
+        nb_base_avant = len(base)
+        nb_maj_cumulees = 0
+        for prd_dir in prd_dirs_tous:  # du plus ancien au plus récent : le plus récent gagne
+            maj = lire_products(backup_prefix, prd_dir)
+            base.update(maj)
+            nb_maj_cumulees += len(maj)
+        if vg_dir and prd_dirs_tous:
+            print(f"  Fusion   : VG={vg_dir.name} ({nb_base_avant} base) "
+                  f"+ {len(prd_dirs_tous)} prdP2A cumulé(s) (dernier={prd_dir_plus_recent.name}, "
+                  f"{nb_maj_cumulees} maj au total) → {len(base)} articles au total")
+        signature_parts = []
+        if vg_dir:
+            signature_parts.append(_signature_fichier(vg_dir))
+        signature_parts.extend(_signature_fichier(d) for d in prd_dirs_tous)
+        signature = "|".join(p for p in signature_parts if p)
+        return base, (prd_dir_plus_recent or vg_dir), signature
 
     raise FileNotFoundError(
         f"Fichier {backup_prefix}_products_*.csv introuvable dans prdP2A_* ni VG_VERIF_PPROMO*"
