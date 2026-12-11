@@ -18,6 +18,15 @@ from datetime import datetime
 from pathlib import Path
 from dotenv import load_dotenv
 
+# Certains exports CEGID contiennent une donnée corrompue (champ anormalement
+# long, retour chariot manquant fusionnant plusieurs lignes) qui dépasse la
+# limite par défaut du module csv (131072 octets) et fait échouer tout
+# l'import du fichier avec "field larger than field limit". Observé en
+# production avec le cumul de tous les dossiers prdP2A (lire_products_fusionne) :
+# plus de fichiers lus en parallèle augmente la probabilité d'en croiser un.
+# On relève la limite au maximum supporté plutôt que de bloquer le contrôle.
+csv.field_size_limit(min(sys.maxsize, 2**31 - 1))
+
 load_dotenv(Path(__file__).parent / ".env")
 
 # ─── Chemins ────────────────────────────────────────────────────────────────
