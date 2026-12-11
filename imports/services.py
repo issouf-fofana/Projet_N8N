@@ -13,7 +13,7 @@ import pandas as pd
 # "field larger than field limit". On relève la limite au maximum supporté
 # par la plateforme pour ne plus bloquer sur ce cas.
 csv.field_size_limit(min(sys.maxsize, 2**31 - 1))
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from django.conf import settings
 from django.db import transaction
@@ -1848,7 +1848,21 @@ def classer_fichier_import_reussi(nom_fichier):
     return 'autre'
 
 
-def scanner_imports_reussis():
+def extraire_date_nom_import_reussi(nom_fichier):
+    """Extrait la date (AAAA-MM-JJ) inscrite dans le nom du fichier, ex:
+    "00018720 2022-09-02 23h07.AV" → date(2022, 9, 2). Retourne None si le
+    nom ne contient pas ce motif (fichier qui ne suit pas la convention
+    habituelle, classé "autre" et quand même scanné par précaution)."""
+    m = re.search(r'(\d{4}-\d{2}-\d{2})', nom_fichier)
+    if not m:
+        return None
+    try:
+        return datetime.strptime(m.group(1), '%Y-%m-%d').date()
+    except ValueError:
+        return None
+
+
+def scanner_imports_reussis(jours_historique=90):
     """
     Scanne le dossier "Sauvegardes des imports réussis" (partage SMB
     \\\\10.0.70.145\\import) et stocke uniquement les métadonnées en base
@@ -1856,20 +1870,34 @@ def scanner_imports_reussis():
     ouvert, déplacé ni supprimé — seul son nom et ses métadonnées (stat())
     sont lus, pour ne jamais risquer d'altérer un dépôt de tâche planifiée
     tierce dont ce module ne fait que surveiller la présence.
+
+    Ce dossier accumule des fichiers depuis 2022 sans jamais être purgé
+    (plus de 80 000 fichiers constatés) : scanner tout l'historique à
+    chaque cycle serait aussi inutile que coûteux pour un module de
+    supervision qui ne regarde que l'activité récente (aujourd'hui, hier,
+    quelques semaines). jours_historique (90 par défaut) limite le scan
+    aux fichiers dont la date — extraite de leur nom, sans même les
+    `stat()` — est assez récente ; les plus anciens sont ignorés sans
+    jamais être lus plus en détail.
     """
     from imports.models import FichierImportReussi
 
     dossier = Path(settings.DOSSIER_IMPORTS_REUSSIS_PATH)
-    resultats = {'created': 0, 'updated': 0, 'error': None}
+    resultats = {'created': 0, 'updated': 0, 'ignores_anciens': 0, 'error': None}
 
     if not dossier.exists():
         resultats['error'] = f"Dossier imports réussis introuvable: {dossier}"
         return resultats
 
+    seuil = (datetime.now() - timedelta(days=jours_historique)).date()
     fichiers = [f for f in dossier.iterdir() if f.is_file()]
 
     for fichier in fichiers:
         nom_fichier = fichier.name
+        date_nom = extraire_date_nom_import_reussi(nom_fichier)
+        if date_nom is not None and date_nom < seuil:
+            resultats['ignores_anciens'] += 1
+            continue
         try:
             stat = fichier.stat()
             if settings.USE_TZ:
@@ -1877,7 +1905,11 @@ def scanner_imports_reussis():
             else:
                 date_modif = datetime.fromtimestamp(stat.st_mtime)
 
-            date_depot = date_modif.date()
+            # La date inscrite dans le nom (quand présente) est la date
+            # réelle du dépôt attendu par la tâche planifiée — plus fiable
+            # que le mtime, qui peut dériver lors d'une resynchronisation
+            # SMB (comme déjà observé sur les dossiers CEGID).
+            date_depot = date_nom if date_nom is not None else date_modif.date()
             chemin_fichier = str(fichier)
             extension = fichier.suffix.lstrip('.').upper()
             type_fichier = classer_fichier_import_reussi(nom_fichier)
