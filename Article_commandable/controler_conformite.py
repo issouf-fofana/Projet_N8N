@@ -10,6 +10,7 @@ Résultat : conformite_035_<timestamp>.csv + .json
 """
 
 import csv
+import hashlib
 import json
 import os
 import sys
@@ -216,7 +217,14 @@ def lire_products_fusionne(backup_prefix):
         if vg_dir:
             signature_parts.append(_signature_fichier(vg_dir))
         signature_parts.extend(_signature_fichier(d) for d in prd_dirs_tous)
-        signature = "|".join(p for p in signature_parts if p)
+        signature_complete = "|".join(p for p in signature_parts if p)
+        # Hachée plutôt que gardée en clair : désormais potentiellement des
+        # centaines de dossiers prdP2A cumulés (voir ci-dessus), le texte
+        # complet dépasse largement signature_source (varchar 500) et faisait
+        # échouer la sauvegarde en base. Le hash conserve le même rôle
+        # (détecter si quelque chose a changé depuis le dernier contrôle)
+        # sur une longueur fixe courte.
+        signature = hashlib.sha256(signature_complete.encode('utf-8')).hexdigest()
         return base, (prd_dir_plus_recent or vg_dir), signature
 
     raise FileNotFoundError(
