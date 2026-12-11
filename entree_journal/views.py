@@ -293,38 +293,42 @@ def _run_controle(magasin_codes):
 
 
 def _list_controle_rapports():
-    if not CONTROLE_DIR.exists():
-        return []
-    # Trié par date de modification réelle (pas par nom de fichier : un tri
-    # alphabétique sur "conformite_{magasin}_{ts}.json" mettait en tête tous
-    # les contrôles du magasin dont le code est le plus grand numériquement,
-    # ex. 417 avant 100 ou 080, noyant les autres magasins hors des 20 gardés).
-    # On ne garde qu'un seul rapport par magasin (le plus récent) pour que le
-    # menu liste bien tous les magasins au lieu de répéter le même plusieurs fois.
-    rapports = sorted(CONTROLE_DIR.glob("conformite_*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
+    """Liste un rapport (le plus récent) par magasin, depuis la base
+    ControleConformite plutôt qu'en scannant le dossier de sortie sur disque.
+
+    Le dossier CONTROLE_DIR accumule un fichier .json par contrôle depuis des
+    mois sans jamais être purgé (potentiellement des dizaines de milliers de
+    fichiers en production) : lister ce dossier avec un stat()/open() par
+    fichier pouvait faire tourner un worker Gunicorn à 90%+ CPU pendant
+    plusieurs minutes à chaque chargement de /article-commandable/, bloquant
+    la page indéfiniment. La base a exactement les mêmes champs utiles
+    (magasin, date, total/ok/ko, taux) avec un index (magasin, -date_controle),
+    donc une requête SQL remplace ce scan disque.
+    """
+    from .models import ControleConformite
+    from django.db.models import Max
+
+    derniers_ids = list(
+        ControleConformite.objects.values('magasin')
+            .annotate(last_id=Max('id')).values_list('last_id', flat=True)
+    )
+    controles = ControleConformite.objects.filter(id__in=derniers_ids).order_by('-date_controle')[:40]
+
     result = []
-    vus = set()
-    for p in rapports:
-        if len(vus) >= 40:  # assez large pour tous les magasins suivis (~30)
-            break
-        try:
-            with open(p, encoding="utf-8") as f:
-                data = json.load(f)
-            mag = data.get("magasin", "")
-            if mag in vus:
-                continue
-            vus.add(mag)
-            result.append({
-                "filename":        p.name,
-                "magasin":         mag,
-                "date":            data.get("date", ""),
-                "total":           data.get("total", 0),
-                "ok":              data.get("ok", 0),
-                "ko":              data.get("ko", 0),
-                "taux_conformite": data.get("taux_conformite", 0),
-            })
-        except Exception:
-            result.append({"filename": p.name, "error": True})
+    for c in controles:
+        # "filename" synthétique au même format que l'ancien fichier
+        # (conformite_{magasin}_{AAAAMMJJ_HHMMSS}) : le JS n'en extrait que
+        # le code magasin (cf. chargerRapport()), donc ce format suffit.
+        filename = f"conformite_{c.magasin}_{c.date_controle.strftime('%Y%m%d_%H%M%S')}.json"
+        result.append({
+            "filename":        filename,
+            "magasin":         c.magasin,
+            "date":            c.date_controle.strftime('%Y-%m-%d %H:%M:%S'),
+            "total":           c.total,
+            "ok":              c.ok,
+            "ko":              c.ko,
+            "taux_conformite": c.taux_conformite,
+        })
     return result
 
 
