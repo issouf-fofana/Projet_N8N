@@ -841,19 +841,47 @@ def rapport_controle_db(request):
             # compteurs par motif (onglets) ne correspondent plus au total KO affiché.
             # Une référence peut avoir le même motif dans plusieurs magasins partageant
             # l'assortiment : on ne la compte qu'une fois, avec le premier motif rencontré.
-            vu = set()
+            # Fait en SQL (DISTINCT ON) plutôt qu'en itérant toutes les lignes KO en
+            # Python : sur ~200k+ articles cette boucle pouvait dépasser le timeout
+            # du worker applicatif et laisser la page chargée indéfiniment côté client.
+            from django.db import connection as _connection
+            controle_ids = list(controles.values_list('id', flat=True))
             motifs_counts = {}
-            for ref, mot in (
-                _articles_kpi_qs.filter(resultat='KO')
-                           .order_by('reference', 'id')
-                           .values_list('reference', 'motif')
-            ):
-                if ref in vu:
-                    continue
-                vu.add(ref)
-                motifs_counts[mot] = motifs_counts.get(mot, 0) + 1
-            info_refs = set(_articles_kpi_qs.filter(resultat='INFO').values_list('reference', flat=True))
-            info_count = len(info_refs - vu)
+            if controle_ids:
+                with _connection.cursor() as _cur:
+                    _cur.execute(
+                        """
+                        SELECT motif, COUNT(*) FROM (
+                            SELECT DISTINCT ON (reference) reference, motif
+                            FROM entree_journal_articleconformite
+                            WHERE controle_id = ANY(%s) AND resultat = 'KO'
+                            ORDER BY reference, id
+                        ) sub
+                        GROUP BY motif
+                        """,
+                        [controle_ids],
+                    )
+                    motifs_counts = dict(_cur.fetchall())
+
+            info_count = 0
+            if controle_ids:
+                with _connection.cursor() as _cur:
+                    _cur.execute(
+                        """
+                        SELECT COUNT(*) FROM (
+                            SELECT DISTINCT reference
+                            FROM entree_journal_articleconformite
+                            WHERE controle_id = ANY(%s) AND resultat = 'INFO'
+                        ) info
+                        WHERE info.reference NOT IN (
+                            SELECT DISTINCT reference
+                            FROM entree_journal_articleconformite
+                            WHERE controle_id = ANY(%s) AND resultat = 'KO'
+                        )
+                        """,
+                        [controle_ids, controle_ids],
+                    )
+                    info_count = _cur.fetchone()[0]
 
         _cache.set(_cache_key, (total_global, ok_global, ko_global, motifs_counts, info_count), 900)
 
