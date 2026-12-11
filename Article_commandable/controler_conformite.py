@@ -389,6 +389,14 @@ def _signature_asten(magasin_code):
 
 
 def controler_magasin(magasin_code, mode_merge=None, force=False):
+    # Résolu dès l'entrée (et plus seulement dans _sauvegarder_en_base) :
+    # le check de skip "fichier déjà traité" ci-dessous doit lui aussi tenir
+    # compte de --merge passé en CLI (_MODE_MERGE), sinon il resynchronisait
+    # systématiquement le contrôle "déjà traité" et ignorait le retraitement
+    # même en mode merge, laissant les champs ajoutés depuis (ex: date_statut)
+    # jamais mis à jour en base pour les magasins non modifiés depuis.
+    mode_merge = _MODE_MERGE if mode_merge is None else mode_merge
+
     backup_prefix = MAGASIN_TO_BACKUP.get(magasin_code)
     if not backup_prefix:
         print(f"⛔ Pas de mapping backup pour magasin {magasin_code}")
