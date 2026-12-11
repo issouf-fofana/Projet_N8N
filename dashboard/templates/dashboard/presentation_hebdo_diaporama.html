@@ -611,11 +611,12 @@
         }).join('');
     }
 
-    function renderDatesValidation(containerId, dates) {
+    function renderDatesValidation(containerId, dates, libelleVide) {
+        libelleVide = libelleVide || 'commande non intégrée';
         const el = document.getElementById(containerId);
         if (!el) return;
         if (!dates || dates.length === 0) {
-            el.innerHTML = '<div class="empty-msg">Aucune date de validation disponible sur cette période.</div>';
+            el.innerHTML = '<div class="empty-msg">Aucune ' + libelleVide + ' sur cette période.</div>';
             return;
         }
         const max = Math.max.apply(null, dates.map(function(d) { return d.nb; }));
@@ -674,7 +675,7 @@
         setDonut('asten', data.asten.integrees, data.asten.total);
         renderTop5('asten-top5', data.asten.top5, 'commande non intégrée');
         renderMotifs('asten-motifs', data.asten.top_motifs, 'cause à signaler');
-        renderDatesValidation('asten-dates-validation', data.asten.dates_validation);
+        renderDatesValidation('asten-dates-validation', data.asten.dates_validation, 'commande non intégrée');
 
         // GPV
         setText('gpv-total', data.gpv.total);
@@ -683,7 +684,7 @@
         setDonut('gpv', data.gpv.integrees, data.gpv.total);
         renderTop5('gpv-top5', data.gpv.top5, 'commande non intégrée');
         renderMotifs('gpv-motifs', data.gpv.top_motifs, 'cause à signaler');
-        renderDatesValidation('gpv-dates-validation', data.gpv.dates_validation);
+        renderDatesValidation('gpv-dates-validation', data.gpv.dates_validation, 'commande non intégrée');
 
         // BR (bons de réception)
         setText('br-total', data.br.total);
@@ -700,7 +701,7 @@
         setText('legend-non-integrees', data.legend.non_integrees);
         setDonut('legend', data.legend.integrees, data.legend.total);
         renderMotifs('legend-motifs', data.legend.top_motifs, 'cause à signaler');
-        renderDatesValidation('legend-dates-validation', data.legend.dates_validation);
+        renderDatesValidation('legend-dates-validation', data.legend.dates_validation, 'commande non intégrée');
 
         // Factures Asten
         setText('fa-total', data.factures_asten.total);
