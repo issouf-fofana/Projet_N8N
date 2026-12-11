@@ -183,20 +183,27 @@ def lire_products_fusionne(backup_prefix):
         (statut qui restait alors figé sur sa valeur VG_VERIF d'origine,
         même des jours après sa vraie mise à jour).
 
-    VG_ sert de base complète ; TOUS les prdP2A disponibles sont ensuite
-    appliqués par-dessus, du plus ancien au plus récent, chacun écrasant par
-    référence les précédents — pour que le statut retenu soit bien le plus
-    récent connu pour cette référence, peu importe dans quel jour il a été
-    vu pour la dernière fois.
+    VG_ sert de base complète (le VG_VERIF_PPROMO* le plus récent) ; seuls
+    les prdP2A POSTÉRIEURS à ce VG sont ensuite appliqués par-dessus, du plus
+    ancien au plus récent, chacun écrasant par référence les précédents.
+    Les prdP2A antérieurs au VG ne sont jamais appliqués : le VG le plus
+    récent est déjà à jour à sa propre date, et un vieux prdP2A appliqué
+    par-dessus écraserait à tort une correction déjà intégrée dans ce VG
+    avec un statut expiré depuis.
     """
     vg_dirs = sorted(SMB_BACKUP.glob("VG_VERIF_PPROMO*"),
                      key=lambda p: p.stat().st_mtime, reverse=True)
     vg_dir = next((d for d in vg_dirs if list(d.glob(f"{backup_prefix}_products_*.csv"))), None)
+    vg_mtime = vg_dir.stat().st_mtime if vg_dir else 0
 
-    # Tous les dossiers prdP2A_* contenant ce préfixe, du plus ancien au plus
-    # récent (le nom AAAA-MM-JJ_HHhMMmSSs trie déjà chronologiquement).
+    # Dossiers prdP2A_* contenant ce préfixe ET postérieurs au VG retenu,
+    # du plus ancien au plus récent (le nom AAAA-MM-JJ_HHhMMmSSs trie déjà
+    # chronologiquement).
     prd_dirs_tous = sorted(
-        (d for d in SMB_BACKUP.glob("prdP2A_*") if list(d.glob(f"{backup_prefix}_products_*.csv"))),
+        (
+            d for d in SMB_BACKUP.glob("prdP2A_*")
+            if d.stat().st_mtime > vg_mtime and list(d.glob(f"{backup_prefix}_products_*.csv"))
+        ),
         key=lambda p: p.name,
     )
     prd_dir_plus_recent = prd_dirs_tous[-1] if prd_dirs_tous else None
