@@ -138,6 +138,21 @@
         color: var(--good); font-size: .7rem; font-weight: 800; flex-shrink: 0;
     }
 
+    /* Calendrier de dépôt (Factures Sage) : une pastille par jour */
+    .cal-jour {
+        display: flex; flex-direction: column; align-items: center; gap: 6px;
+        background: var(--surface); border: 1px solid var(--border);
+        border-radius: 12px; padding: 14px 16px; min-width: 92px;
+    }
+    .cal-jour .cal-jour-label { font-size: .68rem; color: var(--ink-faint); text-transform: uppercase; letter-spacing: .05em; font-weight: 700; }
+    .cal-jour .cal-jour-icone {
+        width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+        font-size: .9rem; font-weight: 800;
+    }
+    .cal-jour.ok .cal-jour-icone { background: rgba(16,185,129,.16); color: var(--good); }
+    .cal-jour.manquant .cal-jour-icone { background: rgba(239,68,68,.16); color: var(--bad); }
+    .cal-jour .cal-jour-lignes { font-size: .72rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
     /* Slide de garde */
     #slide-garde .cover-icon-wrap {
         width: 92px; height: 92px; border-radius: 22px; display: flex; align-items: center; justify-content: center;
@@ -429,9 +444,14 @@
         <div class="slide-eyebrow"><i class="bi bi-file-earmark-spreadsheet"></i> Factures</div>
         <div class="slide-title">Factures Sage</div>
         <div class="slide-subtitle">Suivi des dépôts de fichiers — pas de notion intégré / non intégré</div>
-        <div class="kpi-row">
+        <div class="kpi-row" style="margin-bottom:40px;">
             <div class="kpi-box neutral"><div class="kpi-val" id="sage-nb-fichiers">—</div><div class="kpi-label">Fichiers déposés</div></div>
             <div class="kpi-box neutral"><div class="kpi-val" id="sage-total-lignes">—</div><div class="kpi-label">Lignes au total</div></div>
+            <div class="kpi-box ok" id="sage-jours-manquants-box"><div class="kpi-val" id="sage-jours-manquants">—</div><div class="kpi-label">Jours sans dépôt</div></div>
+        </div>
+        <div class="top5-wrap" style="max-width:1100px;">
+            <div class="top5-title">Calendrier des dépôts sur la période</div>
+            <div id="sage-calendrier" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;"></div>
         </div>
     </div>
 
@@ -628,6 +648,27 @@
         }).join('');
     }
 
+    function renderCalendrierSage(containerId, calendrier) {
+        const el = document.getElementById(containerId);
+        if (!el) return;
+        if (!calendrier || calendrier.length === 0) {
+            el.innerHTML = '<div class="empty-msg">Aucun jour à afficher sur cette période.</div>';
+            return;
+        }
+        el.innerHTML = calendrier.map(function(j) {
+            const d = new Date(j.date + 'T00:00:00');
+            const jourLabel = d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
+            const statut = j.depose ? 'ok' : 'manquant';
+            const icone = j.depose ? '✓' : '✕';
+            const sousTexte = j.depose ? (j.lignes + ' lignes') : 'Manquant';
+            return '<div class="cal-jour ' + statut + '">'
+                + '<div class="cal-jour-label">' + jourLabel + '</div>'
+                + '<div class="cal-jour-icone">' + icone + '</div>'
+                + '<div class="cal-jour-lignes">' + sousTexte + '</div>'
+                + '</div>';
+        }).join('');
+    }
+
     function overviewCard(label, total, ok, ko, labelOk, labelKo) {
         labelOk = labelOk || 'Intégrées';
         labelKo = labelKo || 'Non intégrées';
@@ -714,6 +755,10 @@
         // Factures Sage
         setText('sage-nb-fichiers', data.facture_sage.nb_fichiers);
         setText('sage-total-lignes', data.facture_sage.total_lignes);
+        setText('sage-jours-manquants', data.facture_sage.jours_manquants);
+        const sageBox = document.getElementById('sage-jours-manquants-box');
+        if (sageBox) sageBox.className = 'kpi-box ' + (data.facture_sage.jours_manquants > 0 ? 'danger' : 'ok');
+        renderCalendrierSage('sage-calendrier', data.facture_sage.calendrier);
 
         // Version Asten
         setText('va-total', data.version_asten.total);

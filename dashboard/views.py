@@ -6520,9 +6520,31 @@ def api_presentation_hebdo_data(request):
         total_lignes_sage = FactureSage.objects.filter(date_depot__gte=d1, date_depot__lte=d2).aggregate(
             total=Sum('nombre_lignes')
         )['total'] or 0
-        facture_sage = {'nb_fichiers': nb_fichiers_sage, 'total_lignes': total_lignes_sage}
+
+        # Calendrier jour par jour sur la période : un fichier Sage est
+        # déposé une fois par jour, donc le nombre de jours couverts dit
+        # directement si un dépôt a été manqué (pas seulement un total brut).
+        lignes_par_jour = dict(
+            FactureSage.objects.filter(date_depot__gte=d1, date_depot__lte=d2)
+            .values('date_depot').annotate(n=Sum('nombre_lignes')).values_list('date_depot', 'n')
+        )
+        calendrier_sage = []
+        jour = d1
+        while jour <= d2:
+            calendrier_sage.append({
+                'date': jour.isoformat(),
+                'depose': jour in lignes_par_jour,
+                'lignes': lignes_par_jour.get(jour, 0),
+            })
+            jour += _td(days=1)
+        jours_manquants_sage = sum(1 for j in calendrier_sage if not j['depose'])
+
+        facture_sage = {
+            'nb_fichiers': nb_fichiers_sage, 'total_lignes': total_lignes_sage,
+            'calendrier': calendrier_sage, 'jours_manquants': jours_manquants_sage,
+        }
     except Exception:
-        facture_sage = {'nb_fichiers': 0, 'total_lignes': 0}
+        facture_sage = {'nb_fichiers': 0, 'total_lignes': 0, 'calendrier': [], 'jours_manquants': 0}
 
     # ── 6. Version Asten (accepte déjà date_debut/date_fin nativement) ──
     try:
