@@ -6182,21 +6182,45 @@ def config_sons_alertes(request):
 
 
 def api_voix_alerte(request):
-    """Lit/écrit le réglage "annonce vocale activée" lié au compte utilisateur
-    (UserProfile.voix_alerte_active), pour qu'il suive l'utilisateur sur
-    toutes ses sessions/navigateurs — contrairement aux autres réglages de
-    la voix (vitesse, modèle du message), qui restent en localStorage car ce
-    sont des préférences d'affichage locales, pas un simple on/off."""
+    """Lit/écrit le réglage "annonce vocale activée".
+
+    Deux niveaux :
+    - UserProfile.voix_alerte_active : préférence personnelle de chaque
+      compte, suit l'utilisateur sur toutes ses sessions/navigateurs.
+    - ConfigurationGlobale.voix_alerte_active_globale : interrupteur général,
+      réservé aux administrateurs. Quand il est désactivé, la voix est
+      coupée pour TOUT LE MONDE, quel que soit le réglage personnel de
+      chaque compte — un admin peut ainsi couper l'annonce vocale pour
+      toute l'équipe sans devoir le faire compte par compte.
+
+    La valeur exposée au front ("active") est toujours le ET logique des
+    deux : désactivé si l'un des deux l'est."""
+    from core.models import ConfigurationGlobale
     profile = request.user.profile
+    config_globale = ConfigurationGlobale.get_solo()
+
     if request.method == 'POST':
         import json as _json
         try:
             body = _json.loads(request.body or b'{}')
         except ValueError:
             body = {}
-        profile.voix_alerte_active = bool(body.get('active', True))
-        profile.save(update_fields=['voix_alerte_active'])
-    return JsonResponse({'active': profile.voix_alerte_active})
+
+        if 'active_globale' in body:
+            if not profile.is_admin_or_above():
+                return JsonResponse({'error': "Réservé aux administrateurs."}, status=403)
+            config_globale.voix_alerte_active_globale = bool(body.get('active_globale', True))
+            config_globale.save(update_fields=['voix_alerte_active_globale'])
+        elif 'active' in body:
+            profile.voix_alerte_active = bool(body.get('active', True))
+            profile.save(update_fields=['voix_alerte_active'])
+
+    return JsonResponse({
+        'active': profile.voix_alerte_active and config_globale.voix_alerte_active_globale,
+        'active_personnelle': profile.voix_alerte_active,
+        'active_globale': config_globale.voix_alerte_active_globale,
+        'peut_gerer_globale': profile.is_admin_or_above(),
+    })
 
 
 def presentation_hebdo(request):

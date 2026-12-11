@@ -219,6 +219,32 @@
         </div>
     </div>
 
+    <!-- Annonce vocale — interrupteur global (administrateurs uniquement) -->
+    <div class="son-card" id="carte-voix-globale" style="display:none;border-color:#fde68a;background:#fffbeb;">
+        <div class="son-card-title">
+            <span style="width:36px;height:36px;border-radius:8px;background:#fef3c7;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <i class="bi bi-shield-lock-fill" style="color:#d97706;"></i>
+            </span>
+            Annonce vocale — pour tout le monde
+            <span style="font-size:.72rem;color:#94a3b8;font-weight:400;margin-left:4px;">Réservé aux administrateurs : coupe ou réactive la voix pour tous les comptes, quel que soit leur réglage personnel ci-dessus</span>
+        </div>
+        <div class="son-options">
+            <div class="son-option">
+                <input type="radio" id="voix_globale_on" name="voix_active_globale" value="1">
+                <label for="voix_globale_on"><i class="bi bi-volume-up-fill"></i> Activée pour tous</label>
+            </div>
+            <div class="son-option">
+                <input type="radio" id="voix_globale_off" name="voix_active_globale" value="0">
+                <label for="voix_globale_off"><i class="bi bi-volume-mute-fill"></i> Désactivée pour tous</label>
+            </div>
+        </div>
+        <div style="margin-top:14px;">
+            <button type="button" class="btn-tester" id="btn-save-voix-globale" style="border-color:#d97706;color:#d97706;">
+                <i class="bi bi-check2"></i> Appliquer pour tous
+            </button>
+        </div>
+    </div>
+
     <!-- Barre de sauvegarde sticky -->
     <div class="save-bar">
         <button onclick="resetSons()" style="border:1px solid #e2e8f0;background:#fff;border-radius:8px;padding:9px 20px;cursor:pointer;font-size:.87rem;color:#64748b;font-weight:600;">
@@ -386,9 +412,53 @@
         if (modeleInput) modeleInput.value = cfg.modele || '';
     }
 
+    function getCsrfToken() {
+        const m = document.cookie.match(/csrftoken=([^;]+)/);
+        return m ? m[1] : '';
+    }
+
+    function renderVoixGlobale() {
+        fetch('/api/voix-alerte/', { credentials: 'same-origin' })
+            .then(function(r) { return r.ok ? r.json() : null; })
+            .then(function(data) {
+                if (!data || !data.peut_gerer_globale) return;
+                const carte = document.getElementById('carte-voix-globale');
+                if (carte) carte.style.display = 'block';
+                const onInput = document.getElementById('voix_globale_on');
+                const offInput = document.getElementById('voix_globale_off');
+                if (onInput) onInput.checked = data.active_globale !== false;
+                if (offInput) offInput.checked = data.active_globale === false;
+            })
+            .catch(function() {});
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const btn = document.getElementById('btn-save-voix-globale');
+        if (btn) {
+            btn.addEventListener('click', function() {
+                const checked = document.querySelector('input[name="voix_active_globale"]:checked');
+                if (!checked) return;
+                fetch('/api/voix-alerte/', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+                    body: JSON.stringify({ active_globale: checked.value === '1' })
+                })
+                    .then(function(r) { return r.json(); })
+                    .then(function() {
+                        const t = document.getElementById('toast-saved');
+                        t.style.display = 'flex';
+                        setTimeout(function() { t.style.display = 'none'; }, 2500);
+                    })
+                    .catch(function() {});
+            });
+        }
+    });
+
     document.addEventListener('DOMContentLoaded', function() {
         renderAll();
         renderVoix();
+        renderVoixGlobale();
 
         const vitesseInput = document.getElementById('voix_vitesse');
         const vitesseVal = document.getElementById('voix_vitesse_val');

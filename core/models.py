@@ -88,3 +88,27 @@ class UserProfile(models.Model):
 
     def is_superadmin(self):
         return self.role == 'superadmin'
+
+
+class ConfigurationGlobale(models.Model):
+    """Réglages d'application valables pour tous les utilisateurs (singleton,
+    une seule ligne, id=1), distincts des préférences propres à chaque
+    compte (cf. UserProfile.voix_alerte_active). Modifiable uniquement par
+    un administrateur ou super-administrateur."""
+    voix_alerte_active_globale = models.BooleanField(
+        default=True,
+        verbose_name="Annonce vocale activée (tous les utilisateurs)",
+        help_text="Quand un administrateur désactive ce réglage, l'annonce vocale est coupée pour tout le monde, quel que soit le réglage personnel de chaque compte."
+    )
+
+    class Meta:
+        verbose_name = "Configuration globale"
+        verbose_name_plural = "Configuration globale"
+
+    def __str__(self):
+        return "Configuration globale"
+
+    @classmethod
+    def get_solo(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
