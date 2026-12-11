@@ -201,12 +201,17 @@ def main():
 
     counter = {"done": 0, "ok": 0, "ko": 0}
 
-    # Passe 1 : VG_VERIF_* (référentiel complet) — mode normal (replace)
-    # Si --backup-dir est fourni, on saute la passe VG et on fait juste la passe forcée
+    # Un seul passage : controler_conformite.py (lire_products_fusionne) lit
+    # toujours VG_VERIF_* ET cumule tous les dossiers prdP2A_* disponibles
+    # (du plus ancien au plus récent, chacun écrasant les précédents par
+    # référence) en une seule fois — l'ancien découpage en deux passes
+    # (VG seul puis prdP2A le plus récent seul) recalculait deux fois le
+    # même résultat complet pour rien, --backup-dir n'ayant plus d'effet
+    # sur le dossier source réellement utilisé.
     if not args.backup_dir:
-        log(f"  Passe 1/2 : VG_VERIF (référentiel complet)…")
+        log(f"  Contrôle (VG_VERIF + tous les prdP2A cumulés)…")
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            futures = {pool.submit(controler_un, code, counter, total, vg_cache, ""): code for code in magasins}
+            futures = {pool.submit(controler_un, code, counter, total, vg_cache, "", True): code for code in magasins}
             for future in as_completed(futures):
                 try:
                     future.result()
@@ -215,37 +220,7 @@ def main():
                     log(f"  ✗ Magasin {code} — exception : {e}")
                     with _print_lock:
                         counter["ko"] += 1
-        log(f"  Passe 1/2 terminée — {counter['ok']} OK, {counter['ko']} erreurs")
-
-        # Passe 2 : prdP2A_* (export quotidien) — mode merge (upsert)
-        # Trouver le dossier prdP2A le plus récent
-        from pathlib import Path as _Path
-        from dotenv import load_dotenv as _load_dotenv
-        import os as _os
-        _load_dotenv(BASE / ".env")
-        smb = _Path(_os.getenv(
-            "SMB_BACKUP_PATH",
-            "/run/user/1000/gvfs/smb-share:server=10.0.70.104,share=d/"
-            "Cegid/AstenProd/ReferentielPrecom/Backup"
-        ))
-        prd_dirs = sorted(smb.glob("prdP2A_*"), reverse=True)
-        if prd_dirs:
-            prd_dir = prd_dirs[0]
-            log(f"  Passe 2/2 : {prd_dir.name} (export quotidien, fusion)…")
-            counter2 = {"done": 0, "ok": 0, "ko": 0}
-            with ThreadPoolExecutor(max_workers=workers) as pool:
-                futures = {pool.submit(controler_un, code, counter2, total, vg_cache, str(prd_dir), True): code for code in magasins}
-                for future in as_completed(futures):
-                    try:
-                        future.result()
-                    except Exception as e:
-                        code = futures[future]
-                        log(f"  ✗ Magasin {code} — exception : {e}")
-                        with _print_lock:
-                            counter2["ko"] += 1
-            log(f"  Passe 2/2 terminée — {counter2['ok']} OK, {counter2['ko']} erreurs")
-        else:
-            log("  Passe 2/2 : aucun dossier prdP2A_* trouvé — ignoré")
+        log(f"  Terminé — {counter['ok']} OK, {counter['ko']} erreurs")
     else:
         # Mode --backup-dir forcé : un seul passage sans merge
         log(f"  Passage unique (backup forcé)…")
