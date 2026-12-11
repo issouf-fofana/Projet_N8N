@@ -6368,14 +6368,17 @@ def api_presentation_hebdo_data(request):
             EcartGPV.objects.all(),
             'commande_gpv__date_creation__date', 'commande_gpv__statut'
         )
-        dates_validation_gpv = _repartition_dates_validation_ouverts(
+        # Date de création (et non de validation) : les commandes GPV non
+        # intégrées n'ont le plus souvent pas de date_validation renseignée,
+        # alors que date_creation est toujours disponible.
+        dates_creation_gpv = _repartition_dates_validation_ouverts(
             EcartGPV.objects.all(),
-            'commande_gpv__date_creation__date', 'commande_gpv__date_validation__date'
+            'commande_gpv__date_creation__date', 'commande_gpv__date_creation__date'
         )
         gpv = {
             'total': t_gpv, 'integrees': i_gpv, 'non_integrees': ni_gpv,
             'top5': top5_gpv, 'top_motifs': top_motifs_gpv,
-            'dates_validation': dates_validation_gpv,
+            'dates_validation': dates_creation_gpv,
         }
     except Exception:
         gpv = {'total': 0, 'integrees': 0, 'non_integrees': 0, 'top5': [], 'top_motifs': []}
@@ -6451,7 +6454,17 @@ def api_presentation_hebdo_data(request):
             for t, n in sorted(motifs_legend_counts.items(), key=lambda x: -x[1])[:5]
         ]
 
-        legend = {'total': t_legend, 'integrees': i_legend, 'non_integrees': ni_legend, 'top_motifs': top_motifs_legend}
+        # Pas de date de validation pour Legend (aucun champ dédié sur
+        # CommandeLegend) : on regroupe par date de commande à la place.
+        dates_creation_legend = _repartition_dates_validation_ouverts(
+            EcartLegend.objects.all(),
+            'commande_legend__date_commande', 'commande_legend__date_commande'
+        )
+
+        legend = {
+            'total': t_legend, 'integrees': i_legend, 'non_integrees': ni_legend,
+            'top_motifs': top_motifs_legend, 'dates_validation': dates_creation_legend,
+        }
     except Exception:
         legend = {'total': 0, 'integrees': 0, 'non_integrees': 0, 'top_motifs': []}
 

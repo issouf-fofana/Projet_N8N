@@ -315,7 +315,7 @@
                 <div id="gpv-motifs"></div>
             </div>
             <div class="top5-wrap">
-                <div class="top5-title">Par date de validation</div>
+                <div class="top5-title">Par date de création</div>
                 <div id="gpv-dates-validation"></div>
             </div>
         </div>
@@ -380,10 +380,14 @@
                 <div class="kpi-box ko"><div class="kpi-val" id="legend-non-integrees">—</div><div class="kpi-label">Non intégrées</div></div>
             </div>
         </div>
-        <div class="detail-grid single">
+        <div class="detail-grid" style="grid-template-columns: 1fr 1fr; max-width: 1050px;">
             <div class="top5-wrap">
                 <div class="top5-title">Principales causes de non-intégration</div>
                 <div id="legend-motifs"></div>
+            </div>
+            <div class="top5-wrap">
+                <div class="top5-title">Par date de création</div>
+                <div id="legend-dates-validation"></div>
             </div>
         </div>
     </div>
@@ -696,6 +700,7 @@
         setText('legend-non-integrees', data.legend.non_integrees);
         setDonut('legend', data.legend.integrees, data.legend.total);
         renderMotifs('legend-motifs', data.legend.top_motifs, 'cause à signaler');
+        renderDatesValidation('legend-dates-validation', data.legend.dates_validation);
 
         // Factures Asten
         setText('fa-total', data.factures_asten.total);
