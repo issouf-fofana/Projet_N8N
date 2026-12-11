@@ -64,6 +64,41 @@ class FactureSage(models.Model):
         return f"Sage - {self.nom_fichier} - {self.date_depot}"
 
 
+class FichierImportReussi(models.Model):
+    """Métadonnées des fichiers du dossier "Sauvegardes des imports réussis"
+    (partage SMB \\\\10.0.70.145\\import), déposés par les tâches planifiées
+    qui génèrent les fichiers d'export (numériques .AV etc., et FGPV pour
+    Legend). Module de supervision en lecture seule : ne stocke que les
+    métadonnées, ne modifie/déplace/supprime jamais les fichiers eux-mêmes.
+    Sert à détecter qu'une tâche planifiée a cessé de déposer ses fichiers,
+    avant que l'anomalie ne remonte des magasins."""
+    TYPE_CHOICES = [
+        ('numerique', 'Fichier numérique (.AV, etc.)'),
+        ('fgpv', 'Fichier FGPV (Legend)'),
+        ('autre', 'Autre'),
+    ]
+    nom_fichier     = models.CharField(max_length=255, unique=True, verbose_name="Nom du fichier")
+    chemin_fichier  = models.CharField(max_length=500, verbose_name="Chemin du fichier")
+    type_fichier    = models.CharField(max_length=20, choices=TYPE_CHOICES, verbose_name="Type de fichier")
+    extension       = models.CharField(max_length=20, blank=True, verbose_name="Extension")
+    date_depot      = models.DateField(db_index=True, verbose_name="Date de dépôt")
+    date_modif      = models.DateTimeField(verbose_name="Date de modification")
+    taille_octets   = models.BigIntegerField(default=0, verbose_name="Taille (octets)")
+    date_import     = models.DateTimeField(auto_now_add=True, verbose_name="Date de détection")
+    date_maj        = models.DateTimeField(auto_now=True, verbose_name="Date de mise à jour")
+
+    class Meta:
+        verbose_name = "Fichier import réussi"
+        verbose_name_plural = "Fichiers imports réussis"
+        ordering = ['-date_depot', '-date_modif', 'nom_fichier']
+        indexes = [
+            models.Index(fields=['date_depot', 'type_fichier']),
+        ]
+
+    def __str__(self):
+        return f"{self.type_fichier} - {self.nom_fichier} - {self.date_depot}"
+
+
 class FactureBackupCyrus(models.Model):
     """Factures Backup Cyrus (extraction depuis la première ligne du fichier)"""
     TYPE_CHOICES = [

@@ -187,6 +187,11 @@ DOSSIER_ANOMALIE_BR = config('DOSSIER_ANOMALIE_BR', default='anomalie_br')
 DOSSIER_FACTURE_BACKUP = config('DOSSIER_FACTURE_BACKUP', default='facture_backup')
 # Factures Sage (fichiers CSV)
 DOSSIER_FACTURES_SAGE = config('DOSSIER_FACTURES_SAGE', default='smb://10.0.70.150/automate-ic/ARCHIVES')
+# Supervision des imports réussis (fichiers numériques .AV, FGPV Legend, etc.)
+DOSSIER_IMPORTS_REUSSIS = config(
+    'DOSSIER_IMPORTS_REUSSIS',
+    default='smb://10.0.70.145/import/Sauvegardes des imports réussis'
+)
 
 # Intervalle (minutes) de run_auto.py — utilisé pour afficher le compteur "Prochain import" dans l'UI
 INTERVALLE_RUN_AUTO_MINUTES = config('INTERVALLE_RUN_AUTO_MINUTES', default=2, cast=int)
@@ -226,6 +231,7 @@ DOSSIER_BR_IC_PATH = get_dossier_path(DOSSIER_BR_IC)
 DOSSIER_ANOMALIE_BR_PATH = get_dossier_path(DOSSIER_ANOMALIE_BR)
 DOSSIER_FACTURE_BACKUP_PATH = get_dossier_path(DOSSIER_FACTURE_BACKUP)
 DOSSIER_FACTURES_SAGE_PATH = get_dossier_path(DOSSIER_FACTURES_SAGE)
+DOSSIER_IMPORTS_REUSSIS_PATH = get_dossier_path(DOSSIER_IMPORTS_REUSSIS)
 DOSSIER_VERSIONS_ASTEN = config('DOSSIER_VERSIONS_ASTEN', default='/mnt/asten/Cegid/AstenProd/ReferentielPrecom/Backup')
 DOSSIER_VERSIONS_ASTEN_PATH = get_dossier_path(DOSSIER_VERSIONS_ASTEN)
 # Factures Cyrus / Asten (CSV bruts pour vérification)

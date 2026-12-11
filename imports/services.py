@@ -1709,6 +1709,12 @@ def scanner_et_importer_fichiers():
     except Exception as e:
         print(f"Erreur scan Facture Sage: {e}")
 
+    # Scanner les imports réussis (supervision, métadonnées uniquement)
+    try:
+        scanner_imports_reussis()
+    except Exception as e:
+        print(f"Erreur scan Imports Réussis: {e}")
+
     # Scanner les factures Backup (Cyrus)
     try:
         scanner_factures_backup()
@@ -1823,6 +1829,93 @@ def scanner_factures_sage():
                     existing.date_modif = date_modif
                     existing.nombre_lignes = nombre_lignes
                     existing.save(update_fields=['chemin_fichier', 'date_depot', 'date_modif', 'nombre_lignes', 'date_maj'])
+                    resultats['updated'] += 1
+        except Exception as e:
+            resultats['error'] = str(e)
+
+    return resultats
+
+
+def classer_fichier_import_reussi(nom_fichier):
+    """Détermine le type d'un fichier du dossier "imports réussis" d'après
+    son nom : FGPV... = facture Legend, un nom qui commence par un chiffre
+    (peu importe l'extension : .AV et autres) = fichier numérique, le reste
+    est classé "autre" pour ne jamais masquer un fichier imprévu."""
+    if nom_fichier.upper().startswith('FGPV'):
+        return 'fgpv'
+    if nom_fichier[:1].isdigit():
+        return 'numerique'
+    return 'autre'
+
+
+def scanner_imports_reussis():
+    """
+    Scanne le dossier "Sauvegardes des imports réussis" (partage SMB
+    \\\\10.0.70.145\\import) et stocke uniquement les métadonnées en base
+    (FichierImportReussi). Lecture seule stricte : le fichier n'est jamais
+    ouvert, déplacé ni supprimé — seul son nom et ses métadonnées (stat())
+    sont lus, pour ne jamais risquer d'altérer un dépôt de tâche planifiée
+    tierce dont ce module ne fait que surveiller la présence.
+    """
+    from imports.models import FichierImportReussi
+
+    dossier = Path(settings.DOSSIER_IMPORTS_REUSSIS_PATH)
+    resultats = {'created': 0, 'updated': 0, 'error': None}
+
+    if not dossier.exists():
+        resultats['error'] = f"Dossier imports réussis introuvable: {dossier}"
+        return resultats
+
+    fichiers = [f for f in dossier.iterdir() if f.is_file()]
+
+    for fichier in fichiers:
+        nom_fichier = fichier.name
+        try:
+            stat = fichier.stat()
+            if settings.USE_TZ:
+                date_modif = datetime.fromtimestamp(stat.st_mtime, tz=timezone.get_current_timezone())
+            else:
+                date_modif = datetime.fromtimestamp(stat.st_mtime)
+
+            date_depot = date_modif.date()
+            chemin_fichier = str(fichier)
+            extension = fichier.suffix.lstrip('.').upper()
+            type_fichier = classer_fichier_import_reussi(nom_fichier)
+
+            existing = FichierImportReussi.objects.filter(nom_fichier=nom_fichier).first()
+            if not existing:
+                FichierImportReussi.objects.create(
+                    nom_fichier=nom_fichier,
+                    chemin_fichier=chemin_fichier,
+                    type_fichier=type_fichier,
+                    extension=extension,
+                    date_depot=date_depot,
+                    date_modif=date_modif,
+                    taille_octets=stat.st_size,
+                )
+                resultats['created'] += 1
+            else:
+                existing_modif = existing.date_modif
+                if settings.USE_TZ and existing_modif and timezone.is_naive(existing_modif):
+                    existing_modif = timezone.make_aware(existing_modif, timezone.get_current_timezone())
+
+                changed = (
+                    existing.chemin_fichier != chemin_fichier or
+                    existing.date_depot != date_depot or
+                    existing_modif != date_modif or
+                    existing.taille_octets != stat.st_size
+                )
+                if changed:
+                    existing.chemin_fichier = chemin_fichier
+                    existing.type_fichier = type_fichier
+                    existing.extension = extension
+                    existing.date_depot = date_depot
+                    existing.date_modif = date_modif
+                    existing.taille_octets = stat.st_size
+                    existing.save(update_fields=[
+                        'chemin_fichier', 'type_fichier', 'extension',
+                        'date_depot', 'date_modif', 'taille_octets', 'date_maj',
+                    ])
                     resultats['updated'] += 1
         except Exception as e:
             resultats['error'] = str(e)

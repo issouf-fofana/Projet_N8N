@@ -20,6 +20,7 @@ MOUNT_C_SHARE="/mnt/partage-c"
 MOUNT_SHARE="/mnt/partage-share"
 MOUNT_ASTEN="/mnt/asten"
 MOUNT_REASSORT="/mnt/reassort"
+MOUNT_IMPORT="/mnt/import"
 
 # ---- Partages SMB ----
 SHARE_AUTOMATE_IC="//10.0.70.150/automate-ic"
@@ -27,6 +28,7 @@ SHARE_C="//10.0.70.204/c"
 SHARE_SHARE="//10.0.70.169/share"
 SHARE_ASTEN="//10.0.70.104/d"
 SHARE_REASSORT="//10.0.70.205/reassort"
+SHARE_IMPORT="//10.0.70.145/import"
 
 # Chemin dans le partage vers le Backup articlespoints
 SMB_BACKUP_SUBPATH="Cegid/AstenProd/ReferentielPrecom/Backup"
@@ -101,6 +103,7 @@ mount_share "$SHARE_C"           "$MOUNT_C_SHARE"
 mount_share "$SHARE_SHARE"       "$MOUNT_SHARE"
 mount_share "$SHARE_ASTEN"       "$MOUNT_ASTEN"
 mount_share "$SHARE_REASSORT"    "$MOUNT_REASSORT"
+mount_share "$SHARE_IMPORT"      "$MOUNT_IMPORT"
 
 # Mettre à jour SMB_BACKUP_PATH dans config.env
 echo ""

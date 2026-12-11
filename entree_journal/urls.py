@@ -29,4 +29,7 @@ urlpatterns = [
     path("article-commandable/corriger/articles-corriges/", views.historique_articles_corriges, name="historique_articles_corriges"),
 
     path("taches/", views.taches_planifiees, name="taches_planifiees"),
+
+    path("supervision-imports/", views.supervision_imports, name="supervision_imports"),
+    path("supervision-imports/scanner/", views.api_supervision_imports_scan, name="api_supervision_imports_scan"),
 ]

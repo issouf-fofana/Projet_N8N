@@ -1,0 +1,181 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Supervision des imports{% endblock %}
+
+{% block extra_css %}
+<style>
+  .sup-statut-row { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+  .sup-statut-card {
+    flex: 1; min-width: 240px;
+    background: #fff; border: 1px solid #e5e7eb; border-radius: 0;
+    box-shadow: 0 2px 8px rgba(0,0,0,.06); padding: 18px 20px;
+  }
+  .sup-statut-card .sup-statut-label { font-size: .78rem; color: #9ca3af; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 8px; }
+  .sup-statut-card .sup-statut-date { font-size: .85rem; color: #6b7280; margin-bottom: 10px; }
+  .sup-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px; font-size: .8rem; font-weight: 700; border-radius: 20px; }
+  .sup-badge-ok      { background: #d1fae5; color: #065f46; }
+  .sup-badge-absent  { background: #fee2e2; color: #991b1b; }
+  .sup-detail-counts { display: flex; gap: 18px; margin-top: 10px; font-size: .8rem; color: #374151; }
+  .sup-detail-counts span.nb { font-weight: 800; font-size: 1rem; }
+  .sup-filtre-bar { display: flex; align-items: flex-end; gap: 14px; margin-bottom: 22px; flex-wrap: wrap; }
+  .sup-filtre-bar label { font-size: .78rem; font-weight: 600; color: #374151; display: block; margin-bottom: 4px; }
+
+  .sup-cal-wrap { display: flex; flex-direction: column; gap: 8px; margin-bottom: 30px; }
+  .sup-cal-row {
+    display: flex; align-items: center; gap: 16px;
+    background: #fff; border: 1px solid #e5e7eb; padding: 10px 16px;
+  }
+  .sup-cal-row.jour-complet { border-left: 4px solid #10b981; }
+  .sup-cal-row.jour-incomplet { border-left: 4px solid #ef4444; }
+  .sup-cal-date { width: 150px; flex-shrink: 0; font-weight: 700; font-size: .85rem; color: #1f2937; }
+  .sup-cal-type { display: flex; align-items: center; gap: 6px; min-width: 150px; font-size: .82rem; }
+  .sup-pastille { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .sup-pastille-ok { background: #10b981; }
+  .sup-pastille-absent { background: #ef4444; }
+  .sup-cal-nb { font-weight: 700; color: #374151; }
+
+  .sup-table-wrap { background: #fff; border: 1px solid #e5e7eb; }
+  .sup-table th { font-size: .76rem; text-transform: uppercase; letter-spacing: .03em; color: #6b7280; background: #f9fafb; }
+  .sup-table td, .sup-table th { padding: 8px 14px; font-size: .84rem; }
+  .sup-type-chip { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: .74rem; font-weight: 700; }
+  .sup-type-numerique { background: #dbeafe; color: #1e40af; }
+  .sup-type-fgpv { background: #ede9fe; color: #5b21b6; }
+  .sup-type-autre { background: #f3f4f6; color: #6b7280; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+  <div>
+    <h1><i class="bi bi-folder-check"></i> Supervision des imports</h1>
+    <div style="font-size:.85rem;color:#9ca3af;margin-top:4px">
+      Dossier surveillé (lecture seule) : <code>{{ dossier_surveille }}</code>
+    </div>
+  </div>
+  <button class="btn btn-sm btn-outline-secondary" id="btnScanner" style="border-radius:0">
+    <i class="bi bi-arrow-clockwise"></i> Rescanner maintenant
+  </button>
+</div>
+
+<!-- Statuts rapides : aujourd'hui / hier -->
+<div class="sup-statut-row">
+  <div class="sup-statut-card">
+    <div class="sup-statut-label">Aujourd'hui</div>
+    <div class="sup-statut-date">{{ statut_jour.date|date:"l d F Y" }}</div>
+    {% if statut_jour.complet %}
+      <span class="sup-badge sup-badge-ok"><i class="bi bi-check-circle-fill"></i> Fichiers présents</span>
+    {% else %}
+      <span class="sup-badge sup-badge-absent"><i class="bi bi-exclamation-triangle-fill"></i> Fichiers manquants</span>
+    {% endif %}
+    <div class="sup-detail-counts">
+      <div><span class="nb">{{ statut_jour.nb_numerique }}</span> numérique(s)</div>
+      <div><span class="nb">{{ statut_jour.nb_fgpv }}</span> FGPV</div>
+    </div>
+  </div>
+  <div class="sup-statut-card">
+    <div class="sup-statut-label">Hier</div>
+    <div class="sup-statut-date">{{ statut_veille.date|date:"l d F Y" }}</div>
+    {% if statut_veille.complet %}
+      <span class="sup-badge sup-badge-ok"><i class="bi bi-check-circle-fill"></i> Fichiers présents</span>
+    {% else %}
+      <span class="sup-badge sup-badge-absent"><i class="bi bi-exclamation-triangle-fill"></i> Fichiers manquants</span>
+    {% endif %}
+    <div class="sup-detail-counts">
+      <div><span class="nb">{{ statut_veille.nb_numerique }}</span> numérique(s)</div>
+      <div><span class="nb">{{ statut_veille.nb_fgpv }}</span> FGPV</div>
+    </div>
+  </div>
+</div>
+
+<!-- Filtre période -->
+<form class="sup-filtre-bar" method="get">
+  <div>
+    <label for="date_debut">Du</label>
+    <input type="date" class="form-control form-control-sm" id="date_debut" name="date_debut" value="{{ date_debut }}" style="border-radius:0">
+  </div>
+  <div>
+    <label for="date_fin">Au</label>
+    <input type="date" class="form-control form-control-sm" id="date_fin" name="date_fin" value="{{ date_fin }}" style="border-radius:0">
+  </div>
+  <button type="submit" class="btn btn-sm btn-primary" style="border-radius:0;background:#6b4c35;border-color:#6b4c35">
+    <i class="bi bi-search"></i> Afficher la période
+  </button>
+</form>
+
+<!-- Calendrier jour par jour -->
+<h5 style="font-size:.95rem;font-weight:700;color:#1f2937;margin-bottom:12px;">Calendrier des dépôts sur la période</h5>
+<div class="sup-cal-wrap">
+  {% for j in calendrier %}
+  <div class="sup-cal-row {% if j.complet %}jour-complet{% else %}jour-incomplet{% endif %}">
+    <div class="sup-cal-date">{{ j.date|date:"D d M Y" }}</div>
+    <div class="sup-cal-type">
+      <span class="sup-pastille {% if j.absent_numerique %}sup-pastille-absent{% else %}sup-pastille-ok{% endif %}"></span>
+      Numérique <span class="sup-cal-nb">{{ j.nb_numerique }}</span>
+    </div>
+    <div class="sup-cal-type">
+      <span class="sup-pastille {% if j.absent_fgpv %}sup-pastille-absent{% else %}sup-pastille-ok{% endif %}"></span>
+      FGPV <span class="sup-cal-nb">{{ j.nb_fgpv }}</span>
+    </div>
+    {% if j.nb_autre %}
+    <div class="sup-cal-type">
+      <span class="sup-pastille sup-pastille-ok"></span>
+      Autre <span class="sup-cal-nb">{{ j.nb_autre }}</span>
+    </div>
+    {% endif %}
+  </div>
+  {% empty %}
+  <div class="alert alert-warning">Aucun jour à afficher.</div>
+  {% endfor %}
+</div>
+
+<!-- Détail des fichiers -->
+<h5 style="font-size:.95rem;font-weight:700;color:#1f2937;margin-bottom:12px;">Fichiers détaillés sur la période</h5>
+<div class="sup-table-wrap table-responsive">
+  <table class="table table-hover table-sm sup-table mb-0">
+    <thead>
+      <tr>
+        <th>Nom du fichier</th>
+        <th>Type</th>
+        <th>Extension</th>
+        <th>Date de dépôt</th>
+        <th>Modifié le</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for f in fichiers_periode %}
+      <tr>
+        <td><code>{{ f.nom_fichier }}</code></td>
+        <td>
+          {% if f.type_fichier == 'numerique' %}<span class="sup-type-chip sup-type-numerique">Numérique</span>
+          {% elif f.type_fichier == 'fgpv' %}<span class="sup-type-chip sup-type-fgpv">FGPV</span>
+          {% else %}<span class="sup-type-chip sup-type-autre">Autre</span>{% endif %}
+        </td>
+        <td>{{ f.extension|default:"—" }}</td>
+        <td>{{ f.date_depot|date:"d/m/Y" }}</td>
+        <td>{{ f.date_modif|date:"d/m/Y H:i" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="text-center text-muted py-4">Aucun fichier sur cette période.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<script>
+document.getElementById('btnScanner').addEventListener('click', function() {
+  const btn = this;
+  btn.disabled = true;
+  btn.innerHTML = '<i class="bi bi-arrow-clockwise spin"></i> Scan en cours…';
+  fetch("{% url 'entree_journal:api_supervision_imports_scan' %}", { method: 'GET' })
+    .then(r => r.json())
+    .then(() => { window.location.reload(); })
+    .catch(() => {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-arrow-clockwise"></i> Rescanner maintenant';
+    });
+});
+const style = document.createElement('style');
+style.textContent = '.spin { animation: spin .6s linear infinite; display:inline-block; } @keyframes spin { to { transform: rotate(360deg); } }';
+document.head.appendChild(style);
+</script>
+{% endblock %}

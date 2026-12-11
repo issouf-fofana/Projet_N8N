@@ -1222,3 +1222,99 @@ def taches_planifiees(request):
         taches.append({**t, **statut, "log": str(t["log"])})
 
     return render(request, "entree_journal/taches_planifiees.html", {"taches": taches})
+
+
+# ─── Supervision des imports réussis ────────────────────────────────────────
+# Dossier SMB \\10.0.70.145\import\Sauvegardes des imports réussis, en
+# lecture seule stricte : ce module ne fait que lire les métadonnées déjà
+# scannées par imports.services.scanner_imports_reussis (appelée par
+# auto_import), jamais le contenu des fichiers ni leur emplacement.
+
+@login_required
+def supervision_imports(request):
+    """Page de supervision : présence des fichiers numériques et FGPV par
+    jour, pour détecter qu'une tâche planifiée a cessé de déposer ses
+    fichiers avant que l'anomalie ne remonte des magasins."""
+    from datetime import date as _date, timedelta as _td
+    from django.utils.dateparse import parse_date as _parse_date
+    from imports.models import FichierImportReussi
+
+    today = _date.today()
+    f_debut = request.GET.get("date_debut", "").strip()
+    f_fin = request.GET.get("date_fin", "").strip()
+    try:
+        d1 = _parse_date(f_debut) if f_debut else (today - _td(days=6))
+        d2 = _parse_date(f_fin) if f_fin else today
+    except (ValueError, TypeError):
+        d1, d2 = today - _td(days=6), today
+    if d1 is None:
+        d1 = today - _td(days=6)
+    if d2 is None:
+        d2 = today
+
+    fichiers_periode = list(
+        FichierImportReussi.objects.filter(date_depot__gte=d1, date_depot__lte=d2)
+        .order_by('-date_modif')
+    )
+
+    # Calendrier jour par jour : pour chaque jour de la période, les
+    # fichiers numériques et FGPV présents ce jour-là.
+    par_jour = {}
+    for f in fichiers_periode:
+        par_jour.setdefault(f.date_depot, {'numerique': [], 'fgpv': [], 'autre': []})
+        par_jour[f.date_depot][f.type_fichier].append(f)
+
+    calendrier = []
+    jour = d1
+    while jour <= d2:
+        jour_data = par_jour.get(jour, {'numerique': [], 'fgpv': [], 'autre': []})
+        calendrier.append({
+            'date': jour,
+            'nb_numerique': len(jour_data['numerique']),
+            'nb_fgpv': len(jour_data['fgpv']),
+            'nb_autre': len(jour_data['autre']),
+            'complet': bool(jour_data['numerique']) and bool(jour_data['fgpv']),
+            'absent_numerique': not jour_data['numerique'],
+            'absent_fgpv': not jour_data['fgpv'],
+        })
+        jour += _td(days=1)
+    calendrier.reverse()  # du plus récent au plus ancien, comme le reste de l'UI
+
+    # Statuts du jour et de la veille (vérification rapide demandée)
+    def _statut_jour(j):
+        d = par_jour.get(j, {'numerique': [], 'fgpv': [], 'autre': []})
+        return {
+            'date': j,
+            'nb_numerique': len(d['numerique']),
+            'nb_fgpv': len(d['fgpv']),
+            'complet': bool(d['numerique']) and bool(d['fgpv']),
+        }
+
+    statut_jour = _statut_jour(today)
+    statut_veille = _statut_jour(today - _td(days=1))
+
+    try:
+        from django.conf import settings as _settings
+        dossier_surveille = str(_settings.DOSSIER_IMPORTS_REUSSIS_PATH)
+    except Exception:
+        dossier_surveille = ""
+
+    context = {
+        'date_debut': d1.isoformat(),
+        'date_fin': d2.isoformat(),
+        'calendrier': calendrier,
+        'statut_jour': statut_jour,
+        'statut_veille': statut_veille,
+        'fichiers_periode': fichiers_periode,
+        'dossier_surveille': dossier_surveille,
+    }
+    return render(request, "entree_journal/supervision_imports.html", context)
+
+
+@login_required
+def api_supervision_imports_scan(request):
+    """Force un scan immédiat du dossier (sans attendre le prochain cycle
+    auto_import), pour un rafraîchissement manuel depuis l'UI."""
+    from imports.services import scanner_imports_reussis
+    resultats = scanner_imports_reussis()
+    return JsonResponse(resultats)
