@@ -28,6 +28,7 @@ Usage CLI :
 import json
 import os
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -51,6 +52,13 @@ USER_POS     = os.getenv("DEFAULT_USERNAME", "") or os.getenv("USER_POS", "")
 PASSWORD_POS = os.getenv("DEFAULT_PASSWORD", "") or os.getenv("PASSWORD_POS", "")
 VERIFY_TLS   = os.getenv("VERIFY_TLS", "false").lower() in ("1", "true", "yes")
 TIMEOUT      = float(os.getenv("CORRECTION_REQUEST_TIMEOUT", "8"))
+# Pause entre chaque article traité, pour ne pas saturer le petit serveur
+# RPOS d'un magasin avec des dizaines/centaines de requêtes en rafale sans
+# délai : une correction isolée (1 article) ne présente jamais ce problème,
+# mais une correction en masse sur un magasin avec beaucoup de KO fait
+# monter les "Read timed out" en masse, le serveur distant n'arrivant plus
+# à répondre en moins de TIMEOUT secondes.
+DELAI_ENTRE_REQUETES = float(os.getenv("CORRECTION_DELAI_ENTRE_REQUETES", "0.3"))
 
 # Motifs → action
 MOTIFS_A_RENDRE_COMMANDABLE = {"Non commandable Asten"}
@@ -407,6 +415,15 @@ def _run_impl(magasins=None, apply=False, log=print):
                 "traites": resume["total_traites"], "ignores": resume["total_ignores"],
                 "erreurs": resume["total_erreurs"], "derniers": derniers[-20:],
             })
+
+            # Laisse respirer le serveur RPOS entre deux articles : sans
+            # cette pause, une correction en masse (des centaines d'articles
+            # sur un même magasin) envoie les requêtes en rafale et finit
+            # par saturer le petit serveur POS distant, qui se met à timeout
+            # en masse — alors qu'une correction isolée (1 article) ne
+            # rencontre jamais ce problème.
+            if DELAI_ENTRE_REQUETES > 0:
+                time.sleep(DELAI_ENTRE_REQUETES)
 
         detail_magasins.append({
             "magasin": magasin, "shop_name": pos_info["shop_name"],
