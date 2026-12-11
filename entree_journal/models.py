@@ -279,6 +279,11 @@ class ArticleConformite(models.Model):
     absent_cegid     = models.BooleanField(default=False)
     fournisseur_nom  = models.CharField(max_length=255, blank=True)
     fournisseur_code = models.CharField(max_length=100, blank=True)
+    date_statut      = models.DateField(
+        null=True, blank=True,
+        verbose_name="Date du statut",
+        help_text="Date du dossier CEGID (VG_VERIF ou prdP2A) où ce statut a été vu pour la dernière fois",
+    )
 
     corrige          = models.BooleanField(default=False, db_index=True)
     date_correction  = models.DateTimeField(null=True, blank=True)

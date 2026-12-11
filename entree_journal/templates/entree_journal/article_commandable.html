@@ -503,6 +503,7 @@ th.sortable.desc::after { content: ' ↓'; opacity: .8; color: #6b4c35; }
               <th class="sortable" data-sort="reference">Référence</th>
               <th class="sortable" data-sort="libelle">Libellé</th>
               <th class="sortable" data-sort="status_product">Statut</th>
+              <th class="sortable" data-sort="date_statut" title="Date du dossier CEGID (VG_VERIF ou prdP2A) où ce statut a été vu pour la dernière fois">Date statut</th>
               <th class="sortable" data-sort="code_mak">CODE MAK</th>
               <th class="sortable" data-sort="present_asten">Cmdable Asten</th>
               <th class="sortable" data-sort="present_assortiment">Assortiment</th>
@@ -1381,6 +1382,9 @@ function renderPage() {
       <td style="max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"
           title="${esc(r.libelle)}">${esc(r.libelle)}</td>
       <td><span class="badge bg-${STATUT_COLOR[r.status_product]||'secondary'}">${esc(r.status_product)}</span></td>
+      <td style="white-space:nowrap">${r.date_statut
+            ? `<small class="text-muted">${fmtDateFr(r.date_statut)}</small>`
+            : '<span class="text-muted">—</span>'}</td>
       <td>${r.code_mak?`<span class="badge bg-light text-dark border">${esc(r.code_mak)}</span>`:'<span class="text-muted">—</span>'}</td>
       <td>${r.present_asten==='Oui'
             ?'<span class="text-success fw-semibold"><i class="bi bi-check-circle-fill me-1"></i>Oui</span>'
@@ -1450,6 +1454,12 @@ function buildPagination(total) {
 
 function esc(s) {
   return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function fmtDateFr(isoDate) {
+  if (!isoDate) return '—';
+  const d = new Date(isoDate + 'T00:00:00');
+  return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
 // ─── Lancement contrôle ───────────────────────────────────────────────────────

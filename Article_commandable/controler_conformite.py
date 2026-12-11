@@ -134,16 +134,23 @@ def controler_article(status_product, code_mak, present_asten, actif_asten, pres
 
 def lire_products(backup_prefix, backup_dir):
     """
-    Retourne {code_article: {label, status, code_mak, deref}} depuis 030_products_*.csv
+    Retourne {code_article: {label, status, code_mak, deref, date_statut}}
+    depuis 030_products_*.csv
     col0 = flag déréférencé ('D' = déréférencé, espace = actif)
     col4 = code article POS (9 chiffres) — clé de jointure avec le CSV commandable
     col6 = libellé long
     col10 = statut (AC/NA/ES/NC)
     col15 = CODE MAK
+
+    date_statut = date du dossier source (VG_VERIF_* ou prdP2A_JJ) où ce
+    statut a été vu pour la dernière fois — affichée dans l'UI pour que l'on
+    puisse vérifier à l'oeil, article par article, sans repasser par les
+    fichiers CEGID bruts à chaque doute.
     """
     pattern = list(backup_dir.glob(f"{backup_prefix}_products_*.csv"))
     if not pattern:
         raise FileNotFoundError(f"Fichier {backup_prefix}_products_*.csv introuvable dans {backup_dir}")
+    date_statut = datetime.fromtimestamp(backup_dir.stat().st_mtime).strftime("%Y-%m-%d")
     # Un même dossier peut contenir plusieurs exports du même jour (plusieurs
     # fichiers 030_products_*.csv horodatés différemment) : on les fusionne tous,
     # du plus ancien au plus récent (par mtime), le plus récent écrasant les
@@ -163,7 +170,10 @@ def lire_products(backup_prefix, backup_dir):
                 status   = row[10].strip()
                 code_mak = row[15].strip()
                 if code_art and status:            # ignorer les lignes sans code ou statut
-                    result[code_art] = {"label": label, "status": status, "code_mak": code_mak, "deref": deref}
+                    result[code_art] = {
+                        "label": label, "status": status, "code_mak": code_mak,
+                        "deref": deref, "date_statut": date_statut,
+                    }
     n_deref = sum(1 for v in result.values() if v["deref"])
     print(f"  → {len(result)} articles Product (clé=code_article col4, {len(fichiers)} fichier(s) fusionné(s)) dont {n_deref} déréférencés")
     return result
@@ -402,9 +412,10 @@ def controler_magasin(magasin_code, mode_merge=None, force=False):
     stats = {"OK": 0, "KO": 0}
 
     for ref, info in products.items():
-        status   = info["status"]
-        code_mak = info["code_mak"]
-        deref    = info.get("deref", False)
+        status      = info["status"]
+        code_mak    = info["code_mak"]
+        deref       = info.get("deref", False)
+        date_statut = info.get("date_statut", "")
 
         present_asten      = ref in asten_refs
         actif_asten        = present_asten
@@ -439,6 +450,7 @@ def controler_magasin(magasin_code, mode_merge=None, force=False):
             "absent_cegid":        "Non",
             "fournisseur_nom":     fournisseur.get("nom", ""),
             "fournisseur_code":    fournisseur.get("code", ""),
+            "date_statut":         date_statut,
         })
 
     # Articles présents dans Asten mais absents du fichier CEGID products
@@ -578,6 +590,7 @@ def _sauvegarder_en_base(magasin_code, backup_prefix, ts, total, ok, ko, taux, s
                     absent_cegid=r.get("absent_cegid") == "Oui",
                     fournisseur_nom=r.get("fournisseur_nom", "")[:255],
                     fournisseur_code=r.get("fournisseur_code", "")[:100],
+                    date_statut=r.get("date_statut") or None,
                 )
                 if ref in existantes:
                     art = existantes[ref]
@@ -594,7 +607,7 @@ def _sauvegarder_en_base(magasin_code, backup_prefix, ts, total, ok, ko, taux, s
                     ["libelle", "status_product", "code_mak", "num_assortiment",
                      "deref", "present_asten", "present_assortiment",
                      "resultat", "motif", "absent_cegid",
-                     "fournisseur_nom", "fournisseur_code"],
+                     "fournisseur_nom", "fournisseur_code", "date_statut"],
                     batch_size=500,
                 )
             # Recalculer les stats globales du contrôle (hors résultat INFO = "Absent CEGID")
@@ -645,6 +658,7 @@ def _sauvegarder_en_base(magasin_code, backup_prefix, ts, total, ok, ko, taux, s
                     absent_cegid=r.get("absent_cegid") == "Oui",
                     fournisseur_nom=r.get("fournisseur_nom", "")[:255],
                     fournisseur_code=r.get("fournisseur_code", "")[:100],
+                    date_statut=r.get("date_statut") or None,
                 ))
             ArticleConformite.objects.bulk_create(articles, batch_size=500)
             print(f"  DB   : {len(articles)} articles insérés en base (magasin {magasin_code})")

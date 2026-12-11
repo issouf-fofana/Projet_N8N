@@ -765,7 +765,7 @@ def rapport_controle_db(request):
         'reference': 'reference', 'libelle': 'libelle',
         'status_product': 'status_product', 'code_mak': 'code_mak',
         'num_assortiment': 'num_assortiment', 'resultat': 'resultat',
-        'motif': 'motif',
+        'motif': 'motif', 'date_statut': 'date_statut',
     }
 
     # Magasins exclus du suivi conformité (paramètre Gestion des magasins)
@@ -957,7 +957,7 @@ def rapport_controle_db(request):
         'num_assortiment', 'deref', 'present_asten',
         'present_assortiment', 'resultat', 'motif', 'absent_cegid',
         'fournisseur_nom', 'fournisseur_code',
-        'corrige', 'controle__magasin'
+        'corrige', 'controle__magasin', 'date_statut'
     )[offset:offset + page_size]
 
     # Convertir pour compatibilité avec le frontend existant
@@ -981,6 +981,7 @@ def rapport_controle_db(request):
             'fournisseur_nom':     a['fournisseur_nom'],
             'fournisseur_code':    a['fournisseur_code'],
             'corrige':             a['corrige'],
+            'date_statut':         a['date_statut'].isoformat() if a['date_statut'] else None,
         }
 
     # Numéros d'assortiments et magasins disponibles
