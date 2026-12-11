@@ -52,9 +52,12 @@
       Dossier surveillé (lecture seule) : <code>{{ dossier_surveille }}</code>
     </div>
   </div>
-  <button class="btn btn-sm btn-outline-secondary" id="btnScanner" style="border-radius:0">
-    <i class="bi bi-arrow-clockwise"></i> Rescanner maintenant
-  </button>
+  <div style="display:flex;align-items:center;gap:14px;">
+    <span style="font-size:.8rem;color:#9ca3af;">Actualisation auto dans <span id="countdown">60</span>s</span>
+    <button class="btn btn-sm btn-outline-secondary" id="btnScanner" style="border-radius:0">
+      <i class="bi bi-arrow-clockwise"></i> Rescanner maintenant
+    </button>
+  </div>
 </div>
 
 <!-- Statuts rapides : aujourd'hui / hier -->
@@ -204,5 +207,25 @@ document.getElementById('btnScanner').addEventListener('click', function() {
 const style = document.createElement('style');
 style.textContent = '.spin { animation: spin .6s linear infinite; display:inline-block; } @keyframes spin { to { transform: rotate(360deg); } }';
 document.head.appendChild(style);
+
+// Actualisation automatique : la base se met à jour toute seule (cron
+// auto_import, toutes les 5 min), donc la page se recharge périodiquement
+// pour refléter les derniers scans sans action manuelle. Ne se déclenche
+// que sur la page 1 : rester sur une page de pagination plus loin sans
+// être interrompu par un rechargement.
+const _params = new URLSearchParams(window.location.search);
+const _surPage1 = !_params.get('page') || _params.get('page') === '1';
+let _countdown = 60;
+if (_surPage1) {
+  setInterval(function() {
+    _countdown--;
+    const el = document.getElementById('countdown');
+    if (el) el.textContent = _countdown;
+    if (_countdown <= 0) { window.location.reload(); }
+  }, 1000);
+} else {
+  const el = document.getElementById('countdown');
+  if (el) el.closest('span').parentElement.style.display = 'none';
+}
 </script>
 {% endblock %}
