@@ -13,6 +13,7 @@ import csv
 import hashlib
 import json
 import os
+import re
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -150,7 +151,14 @@ def lire_products(backup_prefix, backup_dir):
     pattern = list(backup_dir.glob(f"{backup_prefix}_products_*.csv"))
     if not pattern:
         raise FileNotFoundError(f"Fichier {backup_prefix}_products_*.csv introuvable dans {backup_dir}")
-    date_statut = datetime.fromtimestamp(backup_dir.stat().st_mtime).strftime("%Y-%m-%d")
+
+    # Date affichée dans l'UI : pour un prdP2A_AAAA-MM-JJ_*, la date inscrite
+    # dans le nom du dossier (plus fiable que son mtime, qui peut dériver
+    # légèrement lors d'une resynchronisation SMB) ; pour un VG_VERIF_* (pas
+    # de date dans le nom), la date de dépôt du fichier CSV lui-même.
+    m_prdp2a = re.match(r'^prdP2A_(\d{4}-\d{2}-\d{2})_', backup_dir.name)
+    date_dossier = m_prdp2a.group(1) if m_prdp2a else None
+
     # Un même dossier peut contenir plusieurs exports du même jour (plusieurs
     # fichiers 030_products_*.csv horodatés différemment) : on les fusionne tous,
     # du plus ancien au plus récent (par mtime), le plus récent écrasant les
@@ -160,6 +168,7 @@ def lire_products(backup_prefix, backup_dir):
     result = {}
     for fichier in fichiers:
         print(f"  Product : {fichier.name}")
+        date_statut = date_dossier or datetime.fromtimestamp(fichier.stat().st_mtime).strftime("%Y-%m-%d")
         with open(fichier, encoding="utf-8", errors="replace") as f:
             for row in csv.reader(f, delimiter=";"):
                 if len(row) < 16:
