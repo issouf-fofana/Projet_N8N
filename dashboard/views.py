@@ -6598,6 +6598,14 @@ def api_presentation_hebdo_data(request):
         # Calendrier jour par jour sur la période : un fichier Sage est
         # déposé une fois par jour, donc le nombre de jours couverts dit
         # directement si un dépôt a été manqué (pas seulement un total brut).
+        # Le fichier du jour J reflète le travail de la veille (J-1) : comme
+        # le samedi et le dimanche ne sont pas travaillés, aucun fichier
+        # n'est normalement attendu ni le dimanche (reflèterait le samedi)
+        # ni le lundi (reflèterait le dimanche). Ces deux jours ne comptent
+        # donc jamais comme "manquants" — un dépôt exceptionnel ces jours-là
+        # reste affiché normalement, simplement sans jamais déclencher
+        # d'alerte si rien n'est déposé.
+        JOURS_SANS_DEPOT_ATTENDU = (0, 6)  # weekday() : 0=lundi, 6=dimanche
         lignes_par_jour = dict(
             FactureSage.objects.filter(date_depot__gte=d1, date_depot__lte=d2)
             .values('date_depot').annotate(n=Sum('nombre_lignes')).values_list('date_depot', 'n')
@@ -6605,13 +6613,15 @@ def api_presentation_hebdo_data(request):
         calendrier_sage = []
         jour = d1
         while jour <= d2:
+            depot_attendu = jour.weekday() not in JOURS_SANS_DEPOT_ATTENDU
             calendrier_sage.append({
                 'date': jour.isoformat(),
                 'depose': jour in lignes_par_jour,
                 'lignes': lignes_par_jour.get(jour, 0),
+                'attendu': depot_attendu,
             })
             jour += _td(days=1)
-        jours_manquants_sage = sum(1 for j in calendrier_sage if not j['depose'])
+        jours_manquants_sage = sum(1 for j in calendrier_sage if j['attendu'] and not j['depose'])
 
         facture_sage = {
             'nb_fichiers': nb_fichiers_sage, 'total_lignes': total_lignes_sage,

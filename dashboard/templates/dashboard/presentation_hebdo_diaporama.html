@@ -151,6 +151,8 @@
     }
     .cal-jour.ok .cal-jour-icone { background: rgba(16,185,129,.16); color: var(--good); }
     .cal-jour.manquant .cal-jour-icone { background: rgba(239,68,68,.16); color: var(--bad); }
+    .cal-jour.neutre { opacity: .55; }
+    .cal-jour.neutre .cal-jour-icone { background: rgba(255,255,255,.06); color: var(--ink-faint); }
     .cal-jour .cal-jour-lignes { font-size: .72rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 
     /* Courbe d'évolution (sparkline du taux d'intégration jour par jour) */
@@ -701,9 +703,18 @@
         el.innerHTML = calendrier.map(function(j) {
             const d = new Date(j.date + 'T00:00:00');
             const jourLabel = d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
-            const statut = j.depose ? 'ok' : 'manquant';
-            const icone = j.depose ? '✓' : '✕';
-            const sousTexte = j.depose ? (j.lignes + ' lignes') : 'Manquant';
+            // Dimanche et lundi : aucun dépôt n'est normalement attendu (le
+            // fichier du jour reflète la veille, et le week-end n'est pas
+            // travaillé) — un jour "non attendu" sans dépôt n'est jamais une
+            // anomalie, affiché en neutre plutôt qu'en rouge.
+            let statut, icone, sousTexte;
+            if (j.depose) {
+                statut = 'ok'; icone = '✓'; sousTexte = j.lignes + ' lignes';
+            } else if (j.attendu === false) {
+                statut = 'neutre'; icone = '–'; sousTexte = 'Non attendu';
+            } else {
+                statut = 'manquant'; icone = '✕'; sousTexte = 'Manquant';
+            }
             return '<div class="cal-jour ' + statut + '">'
                 + '<div class="cal-jour-label">' + jourLabel + '</div>'
                 + '<div class="cal-jour-icone">' + icone + '</div>'
