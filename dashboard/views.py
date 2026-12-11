@@ -6316,6 +6316,28 @@ def api_presentation_hebdo_data(request):
             if (r[champ_statut_cmd] or '').strip().lower() not in STATUTS_NON_CAUSES
         ]
 
+    def _evolution_quotidienne(total_qs, champ_date_total, ni_qs, champ_date_ni):
+        """Calcule, jour par jour sur la période, le total et le nombre non
+        intégré, pour tracer une courbe de taux d'intégration dans le
+        diaporama (vue d'ensemble d'un flux, en plus des KPI instantanés)."""
+        totaux = dict(
+            total_qs.filter(**{f'{champ_date_total}__gte': d1, f'{champ_date_total}__lte': d2})
+            .values(champ_date_total).annotate(n=Count('id')).values_list(champ_date_total, 'n')
+        )
+        non_integres = dict(
+            ni_qs.filter(**{f'{champ_date_ni}__gte': d1, f'{champ_date_ni}__lte': d2})
+            .values(champ_date_ni).annotate(n=Count('id')).values_list(champ_date_ni, 'n')
+        )
+        serie = []
+        jour = d1
+        while jour <= d2:
+            total_j = totaux.get(jour, 0)
+            ni_j = non_integres.get(jour, 0)
+            taux_j = round((total_j - ni_j) / total_j * 100, 1) if total_j else None
+            serie.append({'date': jour.isoformat(), 'total': total_j, 'non_integrees': ni_j, 'taux': taux_j})
+            jour += _td(days=1)
+        return serie
+
     # ── 1. Commandes Asten ──
     try:
         total_asten = CommandeAsten.objects.filter(date_commande__gte=d1, date_commande__lte=d2).count()
@@ -6339,13 +6361,18 @@ def api_presentation_hebdo_data(request):
             EcartCommande.objects.exclude(commande_asten__validee_par='Validation automatique'),
             'commande_asten__date_commande', 'commande_asten__date_validation'
         )
+        evolution_asten = _evolution_quotidienne(
+            CommandeAsten.objects.exclude(validee_par='Validation automatique'), 'date_commande',
+            EcartCommande.objects.filter(statut='ouvert').exclude(commande_asten__validee_par='Validation automatique'),
+            'commande_asten__date_commande',
+        )
         asten = {
             'total': t_asten, 'integrees': i_asten, 'non_integrees': ni_asten,
             'top5': top5_asten, 'top_motifs': top_motifs_asten,
-            'dates_validation': dates_validation_asten,
+            'dates_validation': dates_validation_asten, 'evolution': evolution_asten,
         }
     except Exception:
-        asten = {'total': 0, 'integrees': 0, 'non_integrees': 0, 'top5': [], 'top_motifs': []}
+        asten = {'total': 0, 'integrees': 0, 'non_integrees': 0, 'top5': [], 'top_motifs': [], 'evolution': []}
 
     # ── 2. Commandes GPV ──
     try:
@@ -6375,13 +6402,17 @@ def api_presentation_hebdo_data(request):
             EcartGPV.objects.all(),
             'commande_gpv__date_creation__date', 'commande_gpv__date_creation__date'
         )
+        evolution_gpv = _evolution_quotidienne(
+            CommandeGPV.objects.filter(statut__iexact='Transmise'), 'date_creation__date',
+            EcartGPV.objects.filter(statut='ouvert'), 'commande_gpv__date_creation__date',
+        )
         gpv = {
             'total': t_gpv, 'integrees': i_gpv, 'non_integrees': ni_gpv,
             'top5': top5_gpv, 'top_motifs': top_motifs_gpv,
-            'dates_validation': dates_creation_gpv,
+            'dates_validation': dates_creation_gpv, 'evolution': evolution_gpv,
         }
     except Exception:
-        gpv = {'total': 0, 'integrees': 0, 'non_integrees': 0, 'top5': [], 'top_motifs': []}
+        gpv = {'total': 0, 'integrees': 0, 'non_integrees': 0, 'top5': [], 'top_motifs': [], 'evolution': []}
 
     # ── 2bis. BR (bons de réception) Asten ──
     try:
@@ -6423,13 +6454,33 @@ def api_presentation_hebdo_data(request):
             .count()
         )
 
+        # Évolution quotidienne (pas d'écart séparé pour BR : ic_integre
+        # porte directement sur BRAsten, donc calcul inline plutôt que via
+        # _evolution_quotidienne qui attend deux querysets distincts).
+        totaux_br_jour = dict(
+            BRAsten.objects.filter(date_br__gte=d1, date_br__lte=d2).exclude(q0_br)
+            .values('date_br').annotate(n=Count('id')).values_list('date_br', 'n')
+        )
+        ni_br_jour = dict(
+            BRAsten.objects.filter(date_br__gte=d1, date_br__lte=d2, ic_integre=False).exclude(q0_br)
+            .values('date_br').annotate(n=Count('id')).values_list('date_br', 'n')
+        )
+        evolution_br = []
+        _jour = d1
+        while _jour <= d2:
+            _total_j = totaux_br_jour.get(_jour, 0)
+            _ni_j = ni_br_jour.get(_jour, 0)
+            _taux_j = round((_total_j - _ni_j) / _total_j * 100, 1) if _total_j else None
+            evolution_br.append({'date': _jour.isoformat(), 'total': _total_j, 'non_integrees': _ni_j, 'taux': _taux_j})
+            _jour += _td(days=1)
+
         br_data = {
             'total': t_br, 'integrees': i_br, 'non_integrees': ni_br,
             'top5': top5_br, 'top_motifs': top_motifs_br,
-            'non_integrees_avec_anomalie': ni_br_avec_anomalie,
+            'non_integrees_avec_anomalie': ni_br_avec_anomalie, 'evolution': evolution_br,
         }
     except Exception:
-        br_data = {'total': 0, 'integrees': 0, 'non_integrees': 0, 'top5': [], 'top_motifs': []}
+        br_data = {'total': 0, 'integrees': 0, 'non_integrees': 0, 'top5': [], 'top_motifs': [], 'evolution': []}
 
     # ── 3. Commandes Legend (pas de FK magasin, pas de top5) ──
     try:
@@ -6460,13 +6511,18 @@ def api_presentation_hebdo_data(request):
             EcartLegend.objects.all(),
             'commande_legend__date_commande', 'commande_legend__date_commande'
         )
+        evolution_legend = _evolution_quotidienne(
+            CommandeLegend.objects.filter(exportee=True), 'date_commande',
+            EcartLegend.objects.filter(statut='ouvert'), 'commande_legend__date_commande',
+        )
 
         legend = {
             'total': t_legend, 'integrees': i_legend, 'non_integrees': ni_legend,
             'top_motifs': top_motifs_legend, 'dates_validation': dates_creation_legend,
+            'evolution': evolution_legend,
         }
     except Exception:
-        legend = {'total': 0, 'integrees': 0, 'non_integrees': 0, 'top_motifs': []}
+        legend = {'total': 0, 'integrees': 0, 'non_integrees': 0, 'top_motifs': [], 'evolution': []}
 
     # ── 4. Factures Asten (mv_factures_joined, même logique que vue_factures_backup) ──
     try:
@@ -6509,8 +6565,26 @@ def api_presentation_hebdo_data(request):
                 for code, nb in cur.fetchall()
             ]
             factures_asten['top_motifs'] = top_motifs_fa
+
+            # Évolution quotidienne du taux d'intégration sur la période.
+            cur.execute(f"""
+                SELECT dfac_date,
+                       COUNT(*) AS total,
+                       SUM(CASE WHEN statut_effectif='non_integre' THEN 1 ELSE 0 END) AS non_integrees
+                FROM mv_factures_joined {where_sql}
+                GROUP BY dfac_date
+            """, params)
+            par_jour_fa = {row[0]: (row[1], row[2]) for row in cur.fetchall()}
+            evolution_fa = []
+            jour = d1
+            while jour <= d2:
+                total_j, ni_j = par_jour_fa.get(jour, (0, 0))
+                taux_j = round((total_j - ni_j) / total_j * 100, 1) if total_j else None
+                evolution_fa.append({'date': jour.isoformat(), 'total': total_j, 'non_integrees': ni_j, 'taux': taux_j})
+                jour += _td(days=1)
+            factures_asten['evolution'] = evolution_fa
     except Exception:
-        factures_asten = {'total': 0, 'integrees': 0, 'integrees_vide': 0, 'non_integrees': 0, 'ecarts_valo': 0, 'top_motifs': []}
+        factures_asten = {'total': 0, 'integrees': 0, 'integrees_vide': 0, 'non_integrees': 0, 'ecarts_valo': 0, 'top_motifs': [], 'evolution': []}
 
     # ── 5. Factures Sage : suivi de dépôt de fichiers uniquement (pas de
     # notion intégré/non intégré, FactureSage ne stocke que des métadonnées
