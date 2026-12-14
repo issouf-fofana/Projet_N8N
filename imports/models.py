@@ -40,6 +40,13 @@ class ImportFichier(models.Model):
         verbose_name = "Import de fichier"
         verbose_name_plural = "Imports de fichiers"
         ordering = ['-date_import']
+        indexes = [
+            # scanner_et_importer_fichiers() filtre par (type_fichier, nom_fichier)
+            # à chaque fichier scanné, toutes les 2 minutes (scheduler + timer
+            # systemd), pour tous les flux — sans index, scan de table complet
+            # à chaque cycle sur une table jamais purgée.
+            models.Index(fields=['type_fichier', 'nom_fichier']),
+        ]
 
     def __str__(self):
         return f"{self.type_fichier.upper()} - {self.nom_fichier} - {self.date_import}"

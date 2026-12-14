@@ -36,6 +36,12 @@ class EcartCommande(models.Model):
         verbose_name = "Écart de commande"
         verbose_name_plural = "Écarts de commandes"
         ordering = ['-date_creation']
+        indexes = [
+            # Filtré par statut='ouvert'/'quantite_0' dans rapport_global(),
+            # accueil() et _get_semaine_comparison() — sans index, scan complet
+            # sur une table à ~1 ligne par commande Asten (gros volume).
+            models.Index(fields=['statut']),
+        ]
 
     def __str__(self):
         return f"Écart - {self.commande_asten.numero_commande} - {self.commande_asten.code_magasin}"
@@ -73,6 +79,9 @@ class EcartGPV(models.Model):
         verbose_name = "Écart de commande GPV"
         verbose_name_plural = "Écarts de commandes GPV"
         ordering = ['-date_creation']
+        indexes = [
+            models.Index(fields=['statut']),
+        ]
 
     def __str__(self):
         return f"Écart GPV - {self.commande_gpv.numero_commande} - {self.commande_gpv.code_magasin}"
@@ -122,6 +131,9 @@ class EcartLegend(models.Model):
         verbose_name = "Écart de commande Legend"
         verbose_name_plural = "Écarts de commandes Legend"
         ordering = ['-date_creation']
+        indexes = [
+            models.Index(fields=['statut']),
+        ]
 
     def __str__(self):
         return f"Écart Legend - {self.commande_legend.numero_commande} - {self.commande_legend.depot_origine}"

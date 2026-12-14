@@ -690,7 +690,13 @@ def _sauvegarder_en_base(magasin_code, backup_prefix, ts, total, ok, ko, taux, s
         _cache.delete("article_commandable_kpi_filtres_TOUS")
         _cache.delete(f"article_commandable_kpi_filtres_{magasin_code}")
     except Exception as e:
+        # Ne pas avaler l'erreur : un échec de sauvegarde DB silencieux ici a déjà
+        # laissé un magasin non mis à jour en base sans que cron_controle_tous.py
+        # (qui ne lit que le code retour du sous-processus) ne le détecte comme une
+        # erreur — c'est ce qui avait masqué le bug signature_source varchar(500)
+        # (le script continuait, rapportait "OK", mais rien n'était sauvegardé).
         print(f"  ⚠️  Erreur sauvegarde base : {e}")
+        raise
 
 # ─── Main ────────────────────────────────────────────────────────────────────
 
@@ -720,5 +726,18 @@ if __name__ == "__main__":
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "verification_commande.settings")
     django.setup()
 
+    _un_echec = False
     for mag in args.magasins:
-        controler_magasin(mag, force=args.force)
+        try:
+            controler_magasin(mag, force=args.force)
+        except Exception as e:
+            # Remonter l'échec (code retour non-zéro) plutôt que de le laisser
+            # invisible : cron_controle_tous.py ne détecte une erreur que via le
+            # code retour du sous-processus, pas via le contenu des logs.
+            print(f"⛔ Magasin {mag} — échec : {e}")
+            _un_echec = True
+            if len(args.magasins) == 1:
+                raise
+
+    if _un_echec:
+        sys.exit(1)
