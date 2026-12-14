@@ -21,6 +21,15 @@ DEFAULT_PASSWORD = os.getenv('DEFAULT_PASSWORD', 'Gk3h34A2UEJ')
 POS4_USERNAME = os.getenv('POS4_USERNAME', 'skabore')
 POS4_PASSWORD = os.getenv('POS4_PASSWORD', 'xikwWR4z')
 
+# timeout=None sur les requêtes POS laissait la connexion attendre
+# indéfiniment si un serveur POS cessait de répondre (confirmé en
+# production : export_commandable.py gelé 2h25 sur un seul appel, de
+# 04:03 à 06:28, avant que le POS ne réponde enfin) — les retries déjà
+# en place (MAX_RETRIES, backoff 60s) ne se déclenchent jamais sans
+# timeout, puisque requests ne lève RequestException qu'à l'expiration
+# d'un délai explicite.
+REQUEST_TIMEOUT = float(os.getenv('EXPORT_REQUEST_TIMEOUT', '30'))
+
 
 base_path = os.getenv('BASE_PATH', r"\\10.0.70.169\share" if os.name == 'nt' else "/mnt/share")
 base = Path(base_path)
@@ -123,7 +132,7 @@ def export_promo_for_pos(pos_host):
     while True:
         params["page"] = page
         try:
-            r = session.get(base_url, params=params, timeout=None)
+            r = session.get(base_url, params=params, timeout=REQUEST_TIMEOUT)
         except requests.exceptions.RequestException as e:
             logger.warning(f"⚠️ Erreur réseau {pos_host} page {page} : {e} – re-essai {retries+1}/{MAX_RETRIES}")
             retries += 1
