@@ -169,6 +169,39 @@ def main():
                         help="Timeout en heures pour --wait-export (défaut: 6)")
     args = parser.parse_args()
 
+    # Verrou d'exclusion mutuelle : ce script est lancé par deux crons
+    # différents (4h et 10h09), et peut aussi être relancé manuellement
+    # pendant qu'un cron tourne encore. Sans protection, deux exécutions
+    # concurrentes dupliqueraient toute la charge CPU/réseau (lecture CEGID,
+    # appels RPOS) au pire moment — même défaut que celui corrigé sur
+    # auto_import (scheduler + timer systemd sans verrou partagé).
+    import os as _os, sys as _sys
+    _root = Path(__file__).resolve().parent.parent
+    if str(_root) not in _sys.path:
+        _sys.path.insert(0, str(_root))
+    _os.environ.setdefault("DJANGO_SETTINGS_MODULE", "verification_commande.settings")
+    import django
+    django.setup()
+    from django.core.cache import cache as _cache
+
+    _lock_key = 'cron_controle_tous_lock'
+    if not _cache.add(_lock_key, 1, 7200):  # 2h : largement plus que la durée normale observée
+        log("⏭  Un contrôle est déjà en cours (verrou actif) — abandon pour éviter un doublon.")
+        return
+
+    debut_global = time.time()
+    try:
+        _main_verrouille(args)
+    finally:
+        _cache.delete(_lock_key)
+        duree_min = (time.time() - debut_global) / 60
+        log(f"[{datetime.now():%Y-%m-%d %H:%M}] Durée totale : {duree_min:.1f} min")
+        SEUIL_ALERTE_MIN = 30
+        if duree_min > SEUIL_ALERTE_MIN:
+            log(f"⚠️  Durée anormalement longue (> {SEUIL_ALERTE_MIN} min) — à surveiller si ça se répète.")
+
+
+def _main_verrouille(args):
     magasins = tous_les_magasins()
     total = len(magasins)
     workers = min(args.workers, total)
