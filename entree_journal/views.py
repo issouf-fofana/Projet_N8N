@@ -71,11 +71,30 @@ def _list_articlespoints_files():
 
 
 def _list_rapports():
+    """
+    Historique des runs de vérification de points (verif_points_*.json).
+
+    Volume faible aujourd'hui (runs manuels, pas de cron quotidien), mais
+    même défaut que celui corrigé sur liste_corrections()/_list_controle_rapports
+    ailleurs cette session : sorted(Path.glob()) matérialise tout le dossier
+    avant de tronquer. os.scandir() + tri par nom (le timestamp
+    %Y-%m-%d_%H-%M-%S du nom de fichier trie déjà chronologiquement) évite
+    ça sans changer le comportement.
+    """
     if not LOGS_DIR.exists():
         return []
-    rapports = sorted(LOGS_DIR.glob("verif_points_*.json"), reverse=True)
+    try:
+        with os.scandir(LOGS_DIR) as it:
+            noms = sorted(
+                (e.name for e in it if e.is_file() and e.name.startswith("verif_points_") and e.name.endswith(".json")),
+                reverse=True,
+            )
+    except FileNotFoundError:
+        noms = []
+
+    rapports = [LOGS_DIR / n for n in noms[:20]]
     result = []
-    for p in rapports[:20]:
+    for p in rapports:
         try:
             with open(p, encoding="utf-8") as f:
                 data = json.load(f)
