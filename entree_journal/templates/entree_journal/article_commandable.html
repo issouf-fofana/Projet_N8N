@@ -1957,7 +1957,8 @@ function chargerCegid(backup_prefix) {
       _cegidLoaded = true;
       const nDeref = data.n_deref || 0;
       document.getElementById('cegidFichierInfo').textContent =
-        `${data.fichier}  —  dossier ${data.backup_dir}  —  ${data.total} articles`;
+        `${data.fichier}  —  dossier ${data.backup_dir}  —  ${data.total} articles`
+        + (data.tronque ? '  ⚠️ liste tronquée (fichier anormalement volumineux)' : '');
       const badgeDeref = document.getElementById('cegidNbDeref');
       if (nDeref > 0) {
         badgeDeref.textContent = `${nDeref} déréférencés`;

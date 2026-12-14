@@ -502,6 +502,13 @@ def cegid_products(request, backup_prefix):
     if not fichier:
         return JsonResponse({"error": f"Fichier {backup_prefix}_products_*.csv introuvable dans les backups"}, status=404)
 
+    # Garde-fou mémoire : un assortiment CEGID réel compte au plus quelques
+    # dizaines de milliers d'articles. Cette limite n'est pas censée être
+    # atteinte en usage normal — elle protège le worker Gunicorn (dont la
+    # réponse entière tient en mémoire avant d'être sérialisée en JSON) contre
+    # un fichier anormalement énorme (corrompu, mal filtré, format qui change).
+    MAX_ARTICLES = 100_000
+    tronque = False
     articles = []
     with open(fichier, encoding="utf-8", errors="replace") as f:
         for row in _csv.reader(f, delimiter=";"):
@@ -510,6 +517,9 @@ def cegid_products(request, backup_prefix):
             code_art = row[4].strip()
             if not code_art:
                 continue
+            if len(articles) >= MAX_ARTICLES:
+                tronque = True
+                break
             articles.append({
                 "deref":             row[0].strip() == "D",
                 "code_interne":      row[1].strip(),
@@ -532,6 +542,7 @@ def cegid_products(request, backup_prefix):
         "total": len(articles),
         "n_deref": n_deref,
         "articles": articles,
+        "tronque": tronque,
     }
     _cache.set(_cache_key, resultat, 300)
     return JsonResponse(resultat)
