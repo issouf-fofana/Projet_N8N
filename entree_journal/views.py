@@ -445,10 +445,25 @@ def statut_controle(request):
 
 @login_required
 def cegid_products(request, backup_prefix):
-    """Retourne les articles du fichier Product CEGID (backup) en JSON paginé."""
+    """
+    Retourne les articles du fichier Product CEGID (backup) en JSON.
+
+    Le front (modale CEGID de article_commandable.html) charge la réponse en
+    une fois pour filtrer/trier/construire des KPI côté client — pas de vraie
+    pagination serveur possible sans casser ce fonctionnement. Le fichier CSV
+    lui-même (lecture réseau SMB, dizaines de milliers de lignes pour un gros
+    assortiment) change rarement dans la journée : mis en cache 5 min par
+    backup_prefix pour éviter de relire le fichier à chaque ouverture de modale.
+    """
     import csv as _csv
     if not backup_prefix.isdigit() or len(backup_prefix) != 3:
         return JsonResponse({"error": "Préfixe invalide"}, status=400)
+
+    from django.core.cache import cache as _cache
+    _cache_key = f"cegid_products_{backup_prefix}"
+    _cached = _cache.get(_cache_key)
+    if _cached is not None:
+        return JsonResponse(_cached)
 
     # Cherche d'abord dans prdP2A_* (backup quotidien), puis dans VG_VERIF_PPROMO2
     fichier = None
@@ -492,13 +507,15 @@ def cegid_products(request, backup_prefix):
             })
 
     n_deref = sum(1 for a in articles if a["deref"])
-    return JsonResponse({
+    resultat = {
         "backup_dir": backup_dir_name,
         "fichier": fichier.name,
         "total": len(articles),
         "n_deref": n_deref,
         "articles": articles,
-    })
+    }
+    _cache.set(_cache_key, resultat, 300)
+    return JsonResponse(resultat)
 
 
 @login_required
