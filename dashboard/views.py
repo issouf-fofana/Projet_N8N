@@ -1243,26 +1243,34 @@ def dashboard(request):
         titre_tableau = "Articles Commandables — Conformité"
 
     # ── Évolution journalière (dashboard) ────────────────────────────────
+    # 4 requêtes GROUP BY par chargement de page, sans cache contrairement aux
+    # autres sections de cette vue (ex. _ck_asten_acc) — mis en cache 60s par
+    # plage de dates, même pattern que le reste de la vue.
     try:
         evo_fin   = date_fin_parsed   or timezone.now().date()
         evo_debut = date_debut_parsed or (evo_fin - timedelta(days=13))
         if (evo_fin - evo_debut).days > 29:
             evo_debut = evo_fin - timedelta(days=29)
-        dates_evo  = [evo_debut + timedelta(days=i) for i in range((evo_fin - evo_debut).days + 1)]
-        labels_evo = [d.strftime('%d/%m') for d in dates_evo]
 
-        asten_d  = {i['date_commande']: i['count'] for i in CommandeAsten.objects.filter(date_commande__gte=evo_debut, date_commande__lte=evo_fin).values('date_commande').annotate(count=Count('id'))}
-        gpv_d    = {i['date_creation__date']: i['count'] for i in CommandeGPV.objects.filter(date_creation__date__gte=evo_debut, date_creation__date__lte=evo_fin).values('date_creation__date').annotate(count=Count('id'))}
-        legend_d = {i['date_commande']: i['count'] for i in CommandeLegend.objects.filter(date_commande__gte=evo_debut, date_commande__lte=evo_fin).values('date_commande').annotate(count=Count('id'))}
-        br_d     = {i['date_br']: i['count'] for i in BRAsten.objects.filter(date_br__gte=evo_debut, date_br__lte=evo_fin).values('date_br').annotate(count=Count('id'))}
+        _ck_evo = 'dashboard_evolution_' + str(evo_debut) + '_' + str(evo_fin)
+        evolution_journaliere = _dash_cache.get(_ck_evo)
+        if evolution_journaliere is None:
+            dates_evo  = [evo_debut + timedelta(days=i) for i in range((evo_fin - evo_debut).days + 1)]
+            labels_evo = [d.strftime('%d/%m') for d in dates_evo]
 
-        evolution_journaliere = {
-            'labels': labels_evo,
-            'asten':  [asten_d.get(d, 0)  for d in dates_evo],
-            'gpv':    [gpv_d.get(d, 0)    for d in dates_evo],
-            'legend': [legend_d.get(d, 0) for d in dates_evo],
-            'br':     [br_d.get(d, 0)     for d in dates_evo],
-        }
+            asten_d  = {i['date_commande']: i['count'] for i in CommandeAsten.objects.filter(date_commande__gte=evo_debut, date_commande__lte=evo_fin).values('date_commande').annotate(count=Count('id'))}
+            gpv_d    = {i['date_creation__date']: i['count'] for i in CommandeGPV.objects.filter(date_creation__date__gte=evo_debut, date_creation__date__lte=evo_fin).values('date_creation__date').annotate(count=Count('id'))}
+            legend_d = {i['date_commande']: i['count'] for i in CommandeLegend.objects.filter(date_commande__gte=evo_debut, date_commande__lte=evo_fin).values('date_commande').annotate(count=Count('id'))}
+            br_d     = {i['date_br']: i['count'] for i in BRAsten.objects.filter(date_br__gte=evo_debut, date_br__lte=evo_fin).values('date_br').annotate(count=Count('id'))}
+
+            evolution_journaliere = {
+                'labels': labels_evo,
+                'asten':  [asten_d.get(d, 0)  for d in dates_evo],
+                'gpv':    [gpv_d.get(d, 0)    for d in dates_evo],
+                'legend': [legend_d.get(d, 0) for d in dates_evo],
+                'br':     [br_d.get(d, 0)     for d in dates_evo],
+            }
+            _dash_cache.set(_ck_evo, evolution_journaliere, 60)
     except Exception:
         evolution_journaliere = {'labels': [], 'asten': [], 'gpv': [], 'legend': [], 'br': []}
 
@@ -1727,64 +1735,72 @@ def accueil(request):
         }
     
     # ── Évolution journalière (tous champs DateField) ──────────────────────
+    # 6 requêtes GROUP BY par chargement de page d'accueil (la plus visitée du
+    # site), sans cache contrairement au reste de cette vue — mis en cache 60s
+    # par plage de dates.
     try:
         evo_fin   = date_fin   or timezone.now().date()
         evo_debut = date_debut or (evo_fin - timedelta(days=13))
         if (evo_fin - evo_debut).days > 29:
             evo_debut = evo_fin - timedelta(days=29)
-        dates_evo  = [evo_debut + timedelta(days=i) for i in range((evo_fin - evo_debut).days + 1)]
-        labels_evo = [d.strftime('%d/%m') for d in dates_evo]
 
-        asten_daily = {
-            item['date_commande']: item['count']
-            for item in CommandeAsten.objects
-            .filter(date_commande__gte=evo_debut, date_commande__lte=evo_fin)
-            .values('date_commande').annotate(count=Count('id'))
-        }
-        gpv_daily = {
-            item['date_creation__date']: item['count']
-            for item in CommandeGPV.objects
-            .filter(date_creation__date__gte=evo_debut, date_creation__date__lte=evo_fin)
-            .values('date_creation__date').annotate(count=Count('id'))
-        }
-        legend_daily = {
-            item['date_commande']: item['count']
-            for item in CommandeLegend.objects
-            .filter(date_commande__gte=evo_debut, date_commande__lte=evo_fin)
-            .values('date_commande').annotate(count=Count('id'))
-        }
-        br_daily = {
-            item['date_br']: item['count']
-            for item in BRAsten.objects
-            .filter(date_br__gte=evo_debut, date_br__lte=evo_fin)
-            .values('date_br').annotate(count=Count('id'))
-        }
-        try:
-            from imports.models import FactureSage as _FS, FactureBackupCyrus as _FB
-            sage_daily = {
-                item['date_depot']: item['count']
-                for item in _FS.objects
-                .filter(date_depot__gte=evo_debut, date_depot__lte=evo_fin)
-                .values('date_depot').annotate(count=Count('id'))
+        _ck_evo_acc = 'accueil_evolution_' + str(evo_debut) + '_' + str(evo_fin)
+        evolution_journaliere = _cache.get(_ck_evo_acc)
+        if evolution_journaliere is None:
+            dates_evo  = [evo_debut + timedelta(days=i) for i in range((evo_fin - evo_debut).days + 1)]
+            labels_evo = [d.strftime('%d/%m') for d in dates_evo]
+
+            asten_daily = {
+                item['date_commande']: item['count']
+                for item in CommandeAsten.objects
+                .filter(date_commande__gte=evo_debut, date_commande__lte=evo_fin)
+                .values('date_commande').annotate(count=Count('id'))
             }
-            backup_daily = {
-                item['date_modif__date']: item['count']
-                for item in _FB.objects
-                .filter(date_modif__date__gte=evo_debut, date_modif__date__lte=evo_fin)
-                .values('date_modif__date').annotate(count=Count('id'))
+            gpv_daily = {
+                item['date_creation__date']: item['count']
+                for item in CommandeGPV.objects
+                .filter(date_creation__date__gte=evo_debut, date_creation__date__lte=evo_fin)
+                .values('date_creation__date').annotate(count=Count('id'))
             }
-        except Exception:
-            sage_daily = {}
-            backup_daily = {}
-        evolution_journaliere = {
-            'labels':  labels_evo,
-            'asten':   [asten_daily.get(d, 0)   for d in dates_evo],
-            'gpv':     [gpv_daily.get(d, 0)      for d in dates_evo],
-            'legend':  [legend_daily.get(d, 0)   for d in dates_evo],
-            'br':      [br_daily.get(d, 0)        for d in dates_evo],
-            'sage':    [sage_daily.get(d, 0)      for d in dates_evo],
-            'backup':  [backup_daily.get(d, 0)    for d in dates_evo],
-        }
+            legend_daily = {
+                item['date_commande']: item['count']
+                for item in CommandeLegend.objects
+                .filter(date_commande__gte=evo_debut, date_commande__lte=evo_fin)
+                .values('date_commande').annotate(count=Count('id'))
+            }
+            br_daily = {
+                item['date_br']: item['count']
+                for item in BRAsten.objects
+                .filter(date_br__gte=evo_debut, date_br__lte=evo_fin)
+                .values('date_br').annotate(count=Count('id'))
+            }
+            try:
+                from imports.models import FactureSage as _FS, FactureBackupCyrus as _FB
+                sage_daily = {
+                    item['date_depot']: item['count']
+                    for item in _FS.objects
+                    .filter(date_depot__gte=evo_debut, date_depot__lte=evo_fin)
+                    .values('date_depot').annotate(count=Count('id'))
+                }
+                backup_daily = {
+                    item['date_modif__date']: item['count']
+                    for item in _FB.objects
+                    .filter(date_modif__date__gte=evo_debut, date_modif__date__lte=evo_fin)
+                    .values('date_modif__date').annotate(count=Count('id'))
+                }
+            except Exception:
+                sage_daily = {}
+                backup_daily = {}
+            evolution_journaliere = {
+                'labels':  labels_evo,
+                'asten':   [asten_daily.get(d, 0)   for d in dates_evo],
+                'gpv':     [gpv_daily.get(d, 0)      for d in dates_evo],
+                'legend':  [legend_daily.get(d, 0)   for d in dates_evo],
+                'br':      [br_daily.get(d, 0)        for d in dates_evo],
+                'sage':    [sage_daily.get(d, 0)      for d in dates_evo],
+                'backup':  [backup_daily.get(d, 0)    for d in dates_evo],
+            }
+            _cache.set(_ck_evo_acc, evolution_journaliere, 60)
     except Exception:
         evolution_journaliere = {'labels': [], 'asten': [], 'gpv': [], 'legend': [], 'br': [], 'sage': [], 'backup': []}
 
