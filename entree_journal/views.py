@@ -49,12 +49,25 @@ def _run_in_thread(pos_filter, source_file):
 
 
 def _list_articlespoints_files():
+    """
+    Liste les fichiers dispo sur le partage SMB. Chaque appel fait un aller-retour
+    réseau (glob + éventuel second glob + .exists() sur un montage CIFS), rejoué
+    à chaque chargement de /verif-points/ : mis en cache 30s pour éviter de
+    resolliciter le partage à chaque visite rapprochée de la page.
+    """
+    from django.core.cache import cache as _cache
+    _cached = _cache.get('verif_points_fichiers_dispo')
+    if _cached is not None:
+        return _cached
+
     files = sorted(SMB_BACKUP.glob("999_articlespoints_*.csv"), reverse=True)
     if not files:
         sous = SMB_BACKUP / "articlespoints"
         if sous.exists():
             files = sorted(sous.glob("999_articlespoints_*.csv"), reverse=True)
-    return [f.name for f in files[:20]]
+    result = [f.name for f in files[:20]]
+    _cache.set('verif_points_fichiers_dispo', result, 30)
+    return result
 
 
 def _list_rapports():
@@ -99,6 +112,18 @@ def get_dernier_rapport():
 
 # ─── vues ────────────────────────────────────────────────────────────────────
 
+def _smb_accessible():
+    """SMB_BACKUP.exists() = stat réseau sur un montage CIFS, mis en cache 30s
+    comme _list_articlespoints_files() pour la même raison."""
+    from django.core.cache import cache as _cache
+    _cached = _cache.get('verif_points_smb_accessible')
+    if _cached is not None:
+        return _cached
+    result = SMB_BACKUP.exists()
+    _cache.set('verif_points_smb_accessible', result, 30)
+    return result
+
+
 @login_required
 def verif_points(request):
     rapports = _list_rapports()
@@ -106,7 +131,7 @@ def verif_points(request):
         "fichiers_dispo":  _list_articlespoints_files(),
         "rapports":        rapports,
         "dernier":         rapports[0] if rapports else None,
-        "smb_accessible":  SMB_BACKUP.exists(),
+        "smb_accessible":  _smb_accessible(),
         "verif_en_cours":  _is_running(),
     }
     return render(request, "entree_journal/verif_points.html", context)
