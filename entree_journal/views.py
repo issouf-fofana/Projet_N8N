@@ -1024,52 +1024,21 @@ def rapport_controle_db(request):
 
 @login_required
 def rapport_controle_tous(request):
-    """Fusionne le dernier rapport de chaque magasin en un seul JSON."""
-    if not CONTROLE_DIR.exists():
-        return JsonResponse({"error": "Aucun rapport"}, status=404)
+    """
+    Fusionne le dernier rapport de chaque magasin en un seul JSON.
 
-    # Pour chaque magasin, ne garder que le rapport le plus récent
-    derniers = {}
-    for p in sorted(CONTROLE_DIR.glob("conformite_*.json"), reverse=True):
-        try:
-            # conformite_035_20261112_114329.json → magasin = 035
-            parts = p.stem.split("_")
-            magasin = parts[1]
-            if magasin not in derniers:
-                derniers[magasin] = p
-        except Exception:
-            continue
-
-    all_rows = []
-    total = ok = ko = 0
-    # Filtre optionnel : ?ko_only=1 pour ne charger que les KO (mode "tous")
-    ko_only = request.GET.get("ko_only") == "1"
-
-    for magasin, p in sorted(derniers.items()):
-        try:
-            with open(p, encoding="utf-8") as f:
-                data = json.load(f)
-            rows = data.get("all_rows", [])
-            if ko_only:
-                rows = [r for r in rows if r.get("resultat") == "KO"]
-            all_rows.extend(rows)
-            total += data.get("total", 0)
-            ok    += data.get("ok", 0)
-            ko    += data.get("ko", 0)
-        except Exception:
-            continue
-
-    taux = round(ok / total * 100, 1) if total else 0
-    return JsonResponse({
-        "magasin":         "TOUS",
-        "date":            "",
-        "total":           total,
-        "ok":              ok,
-        "ko":              ko,
-        "taux_conformite": taux,
-        "all_rows":        all_rows,
-        "ko_only":         ko_only,
-    })
+    Historiquement lisait Article_commandable/output/conformite_*.json (glob +
+    json.load par magasin, sans pagination) — même défaut que celui corrigé
+    cette session sur rapport_controle_db/_list_controle_rapports, mais jamais
+    corrigé ici (route non appelée depuis le JS actuel, mais toujours active).
+    Délègue maintenant à rapport_controle_db (lecture base, paginée, filtrée),
+    avec magasin=TOUS, pour éviter de maintenir deux implémentations.
+    """
+    get = request.GET.copy()
+    if request.GET.get("ko_only") == "1":
+        get["resultat"] = "KO"
+    request.GET = get
+    return rapport_controle_db(request)
 
 
 # ─── Vue tâches planifiées ────────────────────────────────────────────────────
