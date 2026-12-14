@@ -701,10 +701,28 @@ def progression_correction(request):
 
 @login_required
 def liste_corrections(request):
-    """Historique des runs de correction (rapports JSON correction_*.json)."""
-    rapports = sorted(CORRECTION_DIR.glob("correction_*.json"), reverse=True)
+    """
+    Historique des runs de correction (rapports JSON correction_*.json).
+
+    Même dossier (Article_commandable/output/) que celui qui avait déjà
+    accumulé des milliers de fichiers jamais purgés et causé des pics CPU sur
+    _list_controle_rapports() (corrigé plus tôt cette session) — ce glob-ci
+    avait été oublié. os.scandir() + tri par nom (timestamp %Y%m%d_%H%M%S
+    donc tri lexicographique = tri chronologique) évite un sorted(Path.glob())
+    qui matérialiserait toute la liste d'un coup avant de la trier.
+    """
+    try:
+        with os.scandir(CORRECTION_DIR) as it:
+            noms = sorted(
+                (e.name for e in it if e.is_file() and e.name.startswith("correction_") and e.name.endswith(".json")),
+                reverse=True,
+            )
+    except FileNotFoundError:
+        noms = []
+
+    rapports = [CORRECTION_DIR / n for n in noms[:30]]
     result = []
-    for p in rapports[:30]:
+    for p in rapports:
         try:
             with open(p, encoding="utf-8") as f:
                 data = json.load(f)
