@@ -3997,111 +3997,143 @@ def rapport_global(request):
     gpv_qs = CommandeGPV.objects.filter(date_creation__date__gte=date_debut, date_creation__date__lte=date_fin)
     legend_qs = CommandeLegend.objects.filter(date_commande__gte=date_debut, date_commande__lte=date_fin)
 
-    cmd_totaux = {
-        'asten': asten_qs.count(),
-        'cyrus': cyrus_qs.count(),
-        'gpv': gpv_qs.count(),
-        'legend': legend_qs.count(),
-    }
-    cmd_total = sum(cmd_totaux.values())
+    # ~20 requêtes agrégées (commandes/BR/factures backup/écarts/versions/tickets)
+    # recalculées à chaque visite de cette page, sans aucun cache — jusqu'à 1 an
+    # de données en mode "annee". Mis en cache 90s par (periode, date_debut,
+    # date_fin) ; les querysets ci-dessus restent toujours recréés hors cache
+    # (paresseux, nécessaires pour l'export CSV plus bas, qui lui reste toujours
+    # recalculé à la demande sans passer par ce cache).
+    from django.core.cache import cache as _cache_rg
+    _ck_rg = f'rapport_global_{periode}_{date_debut}_{date_fin}'
+    _cached_rg = _cache_rg.get(_ck_rg)
 
-    cmd_par_magasin = list(
-        asten_qs.values('code_magasin__code', 'code_magasin__nom')
-        .annotate(total=Count('id')).order_by('-total')[:10]
-    )
-    gpv_par_magasin = list(
-        gpv_qs.values('code_magasin__code', 'code_magasin__nom')
-        .annotate(total=Count('id')).order_by('-total')[:10]
-    )
-    legend_par_depot = list(
-        legend_qs.values('depot_destination')
-        .annotate(total=Count('id')).order_by('-total')[:10]
-    )
+    if _cached_rg is not None:
+        (cmd_totaux, cmd_total, cmd_par_magasin, gpv_par_magasin, legend_par_depot,
+         cmd_par_jour, br_total, br_integrees, br_non_integrees, br_par_magasin,
+         br_par_jour, backup_total, backup_generales, backup_promos, backup_par_magasin,
+         ecart_integre, ecart_non_integre, ecart_ignore, ecart_total,
+         versions_total, versions_ok, versions_warning, versions_error,
+         versions_par_jour, versions_recentes,
+         tickets_total, tickets_ouverts, tickets_resolus, tickets_par_statut,
+         tickets_par_type, tickets_par_urgence, tickets_par_magasin, tickets_par_jour,
+        ) = _cached_rg
+    else:
+        cmd_totaux = {
+            'asten': asten_qs.count(),
+            'cyrus': cyrus_qs.count(),
+            'gpv': gpv_qs.count(),
+            'legend': legend_qs.count(),
+        }
+        cmd_total = sum(cmd_totaux.values())
 
-    cmd_par_jour = list(
-        asten_qs.values('date_commande').annotate(total=Count('id')).order_by('date_commande')
-    )
+        cmd_par_magasin = list(
+            asten_qs.values('code_magasin__code', 'code_magasin__nom')
+            .annotate(total=Count('id')).order_by('-total')[:10]
+        )
+        gpv_par_magasin = list(
+            gpv_qs.values('code_magasin__code', 'code_magasin__nom')
+            .annotate(total=Count('id')).order_by('-total')[:10]
+        )
+        legend_par_depot = list(
+            legend_qs.values('depot_destination')
+            .annotate(total=Count('id')).order_by('-total')[:10]
+        )
 
-    # ---- BR ----
-    br_qs = BRAsten.objects.filter(date_br__gte=date_debut, date_br__lte=date_fin)
-    br_total = br_qs.count()
-    br_integrees = br_qs.filter(ic_integre=True).count()
-    br_non_integrees = br_total - br_integrees
+        cmd_par_jour = list(
+            asten_qs.values('date_commande').annotate(total=Count('id')).order_by('date_commande')
+        )
 
-    br_par_magasin = list(
-        br_qs.values('code_magasin__code', 'code_magasin__nom')
-        .annotate(
+        # ---- BR ----
+        br_qs = BRAsten.objects.filter(date_br__gte=date_debut, date_br__lte=date_fin)
+        br_total = br_qs.count()
+        br_integrees = br_qs.filter(ic_integre=True).count()
+        br_non_integrees = br_total - br_integrees
+
+        br_par_magasin = list(
+            br_qs.values('code_magasin__code', 'code_magasin__nom')
+            .annotate(
+                total=Count('id'),
+                integrees=Count('id', filter=Q(ic_integre=True)),
+                non_integrees=Count('id', filter=Q(ic_integre=False)),
+            ).order_by('-total')[:10]
+        )
+
+        br_par_jour = list(
+            br_qs.values('date_br').annotate(total=Count('id')).order_by('date_br')
+        )
+
+        # ---- FACTURES BACKUP CYRUS ----
+        backup_qs = FactureBackupCyrus.objects.filter(date_modif__date__gte=date_debut, date_modif__date__lte=date_fin)
+        backup_total = backup_qs.count()
+        backup_generales = backup_qs.filter(type_facture='general').count()
+        backup_promos = backup_qs.filter(type_facture='promo').count()
+        backup_par_magasin = list(
+            backup_qs.values('code_magasin')
+            .annotate(total=Count('id')).order_by('-total')[:10]
+        )
+
+        # ---- FACTURES ÉCARTS (statuts) ----
+        fes_agg = FactureEcartStatut.objects.aggregate(
+            integre=Count('id', filter=Q(statut='integre')),
+            non_integre=Count('id', filter=Q(statut='non_integre')),
+            ignore=Count('id', filter=Q(statut='ignore')),
+        )
+        ecart_integre = fes_agg['integre']
+        ecart_non_integre = fes_agg['non_integre']
+        ecart_ignore = fes_agg['ignore']
+        ecart_total = ecart_integre + ecart_non_integre + ecart_ignore
+
+        # ---- VERSIONS ASTEN ----
+        versions_qs = VersionAstenSnap.objects.filter(date__gte=date_debut, date__lte=date_fin)
+        ver_agg = versions_qs.aggregate(
             total=Count('id'),
-            integrees=Count('id', filter=Q(ic_integre=True)),
-            non_integrees=Count('id', filter=Q(ic_integre=False)),
-        ).order_by('-total')[:10]
-    )
+            ok=Count('id', filter=Q(statut='ok')),
+            warning=Count('id', filter=Q(statut='warning')),
+            error=Count('id', filter=Q(statut='error')),
+        )
+        versions_total = ver_agg['total']
+        versions_ok = ver_agg['ok']
+        versions_warning = ver_agg['warning']
+        versions_error = ver_agg['error']
+        versions_par_jour = list(
+            versions_qs.values('date').annotate(total=Count('id')).order_by('date')
+        )
+        versions_recentes = list(versions_qs.order_by('-date', '-heure')[:10])
 
-    br_par_jour = list(
-        br_qs.values('date_br').annotate(total=Count('id')).order_by('date_br')
-    )
+        # ---- REMONTÉES ----
+        tickets_qs = Ticket.objects.filter(
+            date_creation__date__gte=date_debut, date_creation__date__lte=date_fin
+        )
+        tkt_agg = tickets_qs.aggregate(
+            total=Count('id'),
+            ouverts=Count('id', filter=Q(statut__in=['nouveau', 'en_cours', 'en_attente'])),
+            resolus=Count('id', filter=Q(statut__in=['resolu', 'ferme'])),
+        )
+        tickets_total = tkt_agg['total']
+        tickets_ouverts = tkt_agg['ouverts']
+        tickets_resolus = tkt_agg['resolus']
 
-    # ---- FACTURES BACKUP CYRUS ----
-    backup_qs = FactureBackupCyrus.objects.filter(date_modif__date__gte=date_debut, date_modif__date__lte=date_fin)
-    backup_total = backup_qs.count()
-    backup_generales = backup_qs.filter(type_facture='general').count()
-    backup_promos = backup_qs.filter(type_facture='promo').count()
-    backup_par_magasin = list(
-        backup_qs.values('code_magasin')
-        .annotate(total=Count('id')).order_by('-total')[:10]
-    )
+        tickets_par_statut = list(tickets_qs.values('statut').annotate(total=Count('id')).order_by('statut'))
+        tickets_par_type = list(tickets_qs.values('type_demande').annotate(total=Count('id')))
+        tickets_par_urgence = list(tickets_qs.values('urgence').annotate(total=Count('id')).order_by('urgence'))
+        tickets_par_magasin = list(
+            tickets_qs.values('magasin__code', 'magasin__nom')
+            .annotate(total=Count('id')).order_by('-total')[:10]
+        )
+        tickets_par_jour = list(
+            tickets_qs.values('date_creation__date').annotate(total=Count('id')).order_by('date_creation__date')
+        )
 
-    # ---- FACTURES ÉCARTS (statuts) ----
-    fes_agg = FactureEcartStatut.objects.aggregate(
-        integre=Count('id', filter=Q(statut='integre')),
-        non_integre=Count('id', filter=Q(statut='non_integre')),
-        ignore=Count('id', filter=Q(statut='ignore')),
-    )
-    ecart_integre = fes_agg['integre']
-    ecart_non_integre = fes_agg['non_integre']
-    ecart_ignore = fes_agg['ignore']
-    ecart_total = ecart_integre + ecart_non_integre + ecart_ignore
-
-    # ---- VERSIONS ASTEN ----
-    versions_qs = VersionAstenSnap.objects.filter(date__gte=date_debut, date__lte=date_fin)
-    ver_agg = versions_qs.aggregate(
-        total=Count('id'),
-        ok=Count('id', filter=Q(statut='ok')),
-        warning=Count('id', filter=Q(statut='warning')),
-        error=Count('id', filter=Q(statut='error')),
-    )
-    versions_total = ver_agg['total']
-    versions_ok = ver_agg['ok']
-    versions_warning = ver_agg['warning']
-    versions_error = ver_agg['error']
-    versions_par_jour = list(
-        versions_qs.values('date').annotate(total=Count('id')).order_by('date')
-    )
-    versions_recentes = list(versions_qs.order_by('-date', '-heure')[:10])
-
-    # ---- REMONTÉES ----
-    tickets_qs = Ticket.objects.filter(
-        date_creation__date__gte=date_debut, date_creation__date__lte=date_fin
-    )
-    tkt_agg = tickets_qs.aggregate(
-        total=Count('id'),
-        ouverts=Count('id', filter=Q(statut__in=['nouveau', 'en_cours', 'en_attente'])),
-        resolus=Count('id', filter=Q(statut__in=['resolu', 'ferme'])),
-    )
-    tickets_total = tkt_agg['total']
-    tickets_ouverts = tkt_agg['ouverts']
-    tickets_resolus = tkt_agg['resolus']
-
-    tickets_par_statut = list(tickets_qs.values('statut').annotate(total=Count('id')).order_by('statut'))
-    tickets_par_type = list(tickets_qs.values('type_demande').annotate(total=Count('id')))
-    tickets_par_urgence = list(tickets_qs.values('urgence').annotate(total=Count('id')).order_by('urgence'))
-    tickets_par_magasin = list(
-        tickets_qs.values('magasin__code', 'magasin__nom')
-        .annotate(total=Count('id')).order_by('-total')[:10]
-    )
-    tickets_par_jour = list(
-        tickets_qs.values('date_creation__date').annotate(total=Count('id')).order_by('date_creation__date')
-    )
+        _cache_rg.set(_ck_rg, (
+            cmd_totaux, cmd_total, cmd_par_magasin, gpv_par_magasin, legend_par_depot,
+            cmd_par_jour, br_total, br_integrees, br_non_integrees, br_par_magasin,
+            br_par_jour, backup_total, backup_generales, backup_promos, backup_par_magasin,
+            ecart_integre, ecart_non_integre, ecart_ignore, ecart_total,
+            versions_total, versions_ok, versions_warning, versions_error,
+            versions_par_jour, versions_recentes,
+            tickets_total, tickets_ouverts, tickets_resolus, tickets_par_statut,
+            tickets_par_type, tickets_par_urgence, tickets_par_magasin, tickets_par_jour,
+        ), 90)
 
     # ---- EXPORT CSV ----
     export = request.GET.get('export')
