@@ -321,9 +321,23 @@ def get_integration_asten(run_date=None):
     Retourne le rapport d'intégration Asten pour une date donnée.
     run_date = jour de lancement (défaut: aujourd'hui)
     Vérifie la fenêtre : run_date-1 20h00 → run_date 01h40
+
+    Mis en cache par run_date : cette fonction est appelée (souvent plusieurs
+    fois par requête, en boucle sur plusieurs jours) depuis accueil(),
+    integration_asten(), integration_asten_stats(), integration_asten_type_errors()
+    et integration_asten_detail_type() dans dashboard/views.py, sans aucun cache
+    côté appelant — contrairement aux autres sections de ces vues (cache 60s).
+    Un jour passé est figé (TTL long) ; aujourd'hui est encore en cours
+    d'intégration dans la nuit, donc TTL court pour rester à jour.
     """
     if run_date is None:
         run_date = date.today()
+
+    from django.core.cache import cache as _cache
+    _cache_key = f"integration_asten_{run_date.isoformat()}"
+    _cached = _cache.get(_cache_key)
+    if _cached is not None:
+        return _cached
 
     j1  = run_date - timedelta(days=1)
 
@@ -357,9 +371,13 @@ def get_integration_asten(run_date=None):
     # Grouper les entrées par pos_id → shop_reference → type
     # grouped_requis : uniquement les 4+1 types Asten (conformité)
     # grouped_extra  : autres types actifs (delivery, supplier, department...) pour les erreurs
+    entrees_toutes = list(qs)
+    nb_entrees_total = len(entrees_toutes)
+    qs_existe = nb_entrees_total > 0
+
     grouped = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
     grouped_extra = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
-    for e in qs:
+    for e in entrees_toutes:
         if e.entry_type_detail_type in TYPES_REQUIS:
             grouped[e.pos_id][e.shop_reference][e.entry_type_detail_type].append(e)
         else:
@@ -569,8 +587,8 @@ def get_integration_asten(run_date=None):
         for s in pos["shops"].values()
     )
 
-    return {
-        "disponible":      qs.exists(),
+    resultat = {
+        "disponible":      bool(qs_existe),
         "run_date":        str(run_date),
         "date_nuit":       str(j1),
         "fenetre":         f"{j1} 20h00 → {run_date} 01h40",
@@ -584,8 +602,15 @@ def get_integration_asten(run_date=None):
             "conformite_pct":       conformite,
             "nb_erreurs_articles":  total_erreurs_articles,
         },
-        "nb_entrees_total": qs.count(),
+        "nb_entrees_total": nb_entrees_total,
     }
+
+    # TTL : jour révolu (avant aujourd'hui) = figé, longue durée ; aujourd'hui = encore
+    # en cours d'intégration dans la nuit, TTL court pour rafraîchir régulièrement.
+    _ttl = 3600 if run_date < date.today() else 60
+    _cache.set(_cache_key, resultat, _ttl)
+
+    return resultat
 
 
 def get_historique_imports():
