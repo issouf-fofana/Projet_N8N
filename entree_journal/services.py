@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, date
 from pathlib import Path
 
 from django.conf import settings
+from django.db import transaction
 from django.utils.dateparse import parse_datetime
 from django.utils import timezone
 
@@ -222,15 +223,21 @@ def importer_fichiers():
             continue
 
         try:
-            nb = _importer_un_fichier(fpath)
-            FichierImporte.objects.create(
-                nom_fichier=nom,
-                pos_id=nom.split("_")[0],
-                nb_lignes=nb,
-            )
+            # bulk_create() des lignes + marquage "importé" dans une même transaction :
+            # sans cela, un crash entre les deux laissait le fichier marqué importé
+            # sans ses lignes, ou l'inverse (lignes en base mais fichier retraité au
+            # prochain scan — sans gravité réelle grâce au dédoublonnage par entry_id
+            # dans _importer_un_fichier, mais incohérent). Le fichier n'est supprimé
+            # qu'après le commit réussi de la transaction, jamais avant.
+            with transaction.atomic():
+                nb = _importer_un_fichier(fpath)
+                FichierImporte.objects.create(
+                    nom_fichier=nom,
+                    pos_id=nom.split("_")[0],
+                    nb_lignes=nb,
+                )
             nouveaux += 1
             lignes_inserees += nb
-            # Supprimer le fichier brut après import réussi
             try:
                 fpath.unlink()
             except Exception as del_err:

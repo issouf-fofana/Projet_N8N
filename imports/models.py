@@ -127,6 +127,12 @@ class FactureBackupCyrus(models.Model):
         verbose_name = "Facture Backup Cyrus"
         verbose_name_plural = "Factures Backup Cyrus"
         ordering = ['-date_modif', 'nom_fichier']
+        indexes = [
+            # Filtré par date_modif__date__gte/lte et regroupé par code_magasin
+            # dans rapport_global() — aucun index sur ces deux champs jusqu'ici.
+            models.Index(fields=['date_modif']),
+            models.Index(fields=['code_magasin']),
+        ]
 
     def __str__(self):
         return f"Backup - {self.nom_fichier} - {self.code_magasin}"

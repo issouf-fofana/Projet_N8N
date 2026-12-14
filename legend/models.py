@@ -27,6 +27,9 @@ class CommandeLegend(models.Model):
             models.Index(fields=['date_commande', 'numero_commande']),
             models.Index(fields=['date_commande']),
             models.Index(fields=['numero_commande']),
+            # Regroupé fréquemment dans rapport_global()/exports — seul
+            # depot_origine était couvert (via unique_together).
+            models.Index(fields=['depot_destination']),
         ]
         ordering = ['-date_commande', 'numero_commande']
 

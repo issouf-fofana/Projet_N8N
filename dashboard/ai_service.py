@@ -6,7 +6,7 @@ import datetime
 import decimal
 import json
 import re
-from django.db import connection
+from django.db import connection, transaction
 from django.conf import settings
 
 
@@ -415,13 +415,20 @@ def query_with_gemini(question: str, provider: str = None, historique: list = No
             return {'erreur': 'Requête non autorisée (écriture refusée).'}
 
         # Étape 2 : exécuter le SQL
+        # _is_safe_sql() n'est qu'une blocklist de mots-clés (contournable par des
+        # formes que la regex n'anticipe pas, ex. SELECT ... INTO, fonctions avec
+        # effet de bord). Défense en profondeur : la transaction PostgreSQL elle-même
+        # est mise en lecture seule, ce qui fait échouer toute tentative d'écriture
+        # côté serveur quel que soit le SQL généré par le modèle.
         try:
-            with connection.cursor() as cursor:
-                cursor.execute(sql)
-                colonnes = [desc[0] for desc in cursor.description] if cursor.description else []
-                lignes = cursor.fetchmany(200)
-                lignes = [[_json_safe(v) for v in row] for row in lignes]
-                nombre = len(lignes)
+            with transaction.atomic():
+                with connection.cursor() as cursor:
+                    cursor.execute("SET TRANSACTION READ ONLY")
+                    cursor.execute(sql)
+                    colonnes = [desc[0] for desc in cursor.description] if cursor.description else []
+                    lignes = cursor.fetchmany(200)
+                    lignes = [[_json_safe(v) for v in row] for row in lignes]
+                    nombre = len(lignes)
             erreur_precedente = None
             break
         except Exception as e:
