@@ -1379,8 +1379,36 @@ def importer_fichier_cyrus(chemin_fichier):
 def scanner_et_importer_fichiers():
     """
     Scanne les dossiers et importe uniquement les fichiers nouveaux ou modifiés.
-    Un verrou de 60s évite les appels simultanés / trop rapprochés.
+
+    Deux déclencheurs distincts appellent cette fonction toutes les 2 minutes
+    chacun, indépendamment l'un de l'autre : le scheduler APScheduler (dans
+    le process Gunicorn, voir imports/apps.py) et le timer systemd
+    auto_import.timer (process cron séparé, redondant exprès pour continuer
+    à importer même si Gunicorn est down). Sans verrou partagé entre les
+    deux, ils peuvent se chevaucher et traiter les mêmes fichiers en même
+    temps, doublant la charge CPU/DB — observé en production après un
+    rattrapage de fichiers accumulés pendant une panne.
+
+    cache.add() (atomique : échoue si la clé existe déjà) sert de verrou
+    d'exclusion mutuelle entre tous les process, via le cache sur fichiers
+    partagé (voir settings.CACHES) — contrairement à la vérification de
+    signature plus bas (get() puis set() séparés), qui ne protège que contre
+    un retraitement inutile du même état de fichiers, pas contre une
+    exécution simultanée.
     """
+    import hashlib
+    from django.core.cache import cache as _cache
+
+    _lock_key = 'scanner_et_importer_fichiers_lock'
+    if not _cache.add(_lock_key, 1, 300):  # 5 min : largement plus que la durée normale d'un import
+        return []  # un autre process a déjà la main, on ne fait rien
+    try:
+        return _scanner_et_importer_fichiers_verrouille()
+    finally:
+        _cache.delete(_lock_key)
+
+
+def _scanner_et_importer_fichiers_verrouille():
     import hashlib
     from django.core.cache import cache as _cache
 
