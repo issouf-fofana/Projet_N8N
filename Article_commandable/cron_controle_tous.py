@@ -2,10 +2,17 @@
 Contrôle de conformité automatique — tous les magasins.
 Lancé par cron après export_commandable.py.
 
+Chaque worker charge indépendamment tout le cache VG_VERIF
+(_vg_refs_cache.txt, ~200k références, ~900 Mo de RAM par processus) : le
+défaut de 8 workers tenait sur l'ancien serveur mais sature la RAM (11 Go)
+et fait swapper (8+ Go de swap utilisés) sur proservexecut, ralentissant
+tout le run par attente disque. 3 workers reste un bon compromis vitesse/RAM
+tant que le cache n'est pas partagé entre processus.
+
 Usage:
-    python cron_controle_tous.py               # 8 workers par défaut
-    python cron_controle_tous.py --workers 4   # limiter à 4 workers
-    python cron_controle_tous.py --workers 1   # séquentiel (ancien comportement)
+    python cron_controle_tous.py               # 3 workers par défaut
+    python cron_controle_tous.py --workers 8   # parallélisme max (ancien défaut, RAM++)
+    python cron_controle_tous.py --workers 1   # séquentiel
     python cron_controle_tous.py --wait-export # attendre la fin de l'export avant de démarrer
 """
 import json
@@ -157,8 +164,9 @@ def precalculer_vg():
 
 def main():
     parser = argparse.ArgumentParser(description="Contrôle conformité tous magasins")
-    parser.add_argument("--workers", type=int, default=8,
-                        help="Nombre de magasins traités en parallèle (défaut: 8)")
+    parser.add_argument("--workers", type=int, default=3,
+                        help="Nombre de magasins traités en parallèle (défaut: 3, "
+                             "chaque worker charge ~900 Mo pour son propre cache VG_VERIF)")
     parser.add_argument("--backup-dir", default="",
                         help="Forcer un dossier backup spécifique (ex: prdP2A_2026-11-11_23h00m01s)")
     parser.add_argument("--purge-db", action="store_true",
