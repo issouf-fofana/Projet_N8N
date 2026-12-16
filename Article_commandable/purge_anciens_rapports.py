@@ -1,6 +1,14 @@
 """
-Purge des anciens fichiers dans output/ — gardé les 30 derniers jours.
+Purge des anciens fichiers dans output/ — gardé les derniers jours (défaut 3).
 Lancé par cron après le contrôle de conformité.
+
+Rétention réduite de 30 à 3 jours : avec 2 contrôles/jour (04h00 + 08h30) plus
+les relances manuelles, 30 jours représentait des centaines de fichiers par
+magasin et avait fait grossir Article_commandable/output/ à plusieurs dizaines
+de Go sans que la ligne de purge (absente de la crontab installée) ne tourne
+jamais — voir l'incident du déplacement /opt -> /data pour manque d'espace
+disque. L'historique réel reste consultable dans ControleConformite (base),
+ces fichiers ne servent que de traçabilité brute à très court terme.
 """
 import os
 import sys
@@ -10,18 +18,42 @@ from datetime import datetime, timedelta
 BASE      = Path(__file__).parent
 OUTPUT    = Path(os.getenv("EXPORT_DIR", BASE / "output"))
 ARCHIVE   = OUTPUT / "archive"
-RETENTION = int(os.getenv("PURGE_RETENTION_DAYS", "30"))
+RETENTION = int(os.getenv("PURGE_RETENTION_DAYS", "3"))
+
+import re as _re
+_PATTERN_MAGASIN = _re.compile(r'^conformite_(\w+)_\d{8}_\d{6}\.(json|csv)$')
+
 
 def purger(dossier, pattern, label):
+    """
+    Supprime les fichiers plus vieux que RETENTION jours, sauf le plus récent
+    par magasin (même protection que purge_output.py) : un magasin peu actif
+    ne doit jamais se retrouver sans aucun rapport récent.
+    """
     if not dossier.exists():
         return
     limite = datetime.now() - timedelta(days=RETENTION)
+
+    tous = list(dossier.glob(pattern))
+    plus_recent_par_magasin = {}
+    for f in tous:
+        m = _PATTERN_MAGASIN.match(f.name)
+        mag = m.group(1) if m else None
+        if mag is None:
+            continue
+        mtime = f.stat().st_mtime
+        if mag not in plus_recent_par_magasin or mtime > plus_recent_par_magasin[mag][1]:
+            plus_recent_par_magasin[mag] = (f, mtime)
+    proteges = {f for f, _ in plus_recent_par_magasin.values()}
+
     supprimes = 0
-    for f in dossier.glob(pattern):
+    for f in tous:
+        if f in proteges:
+            continue
         if datetime.fromtimestamp(f.stat().st_mtime) < limite:
             f.unlink()
             supprimes += 1
-    print(f"  {label} : {supprimes} fichiers supprimés (>{RETENTION}j)")
+    print(f"  {label} : {supprimes} fichiers supprimés (>{RETENTION}j, {len(proteges)} protégés : dernier par magasin)")
 
 def purger_db():
     """Supprime en base les anciens ControleConformite (garde le dernier par magasin + rétention).
