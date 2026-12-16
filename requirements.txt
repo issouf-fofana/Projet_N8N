@@ -59,3 +59,4 @@ watchfiles==1.1.1
 websockets==16.0
 google-genai==1.75.0
 google-generativeai
+json_repair
