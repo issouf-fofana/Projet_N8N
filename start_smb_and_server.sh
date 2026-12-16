@@ -2,8 +2,12 @@
 set -uo pipefail
 
 # ---- Détection environnement (dev local vs serveur) ----
-if [[ "$(hostname)" == *"prosuma"* ]] || [[ -d /opt/Projet_N8N ]]; then
-  PROJECT_DIR="/opt/Projet_N8N"
+# Projet déplacé de /opt/Projet_N8N vers /data/Projet_N8N (manque d'espace
+# disque sur /opt, cf. l'accumulation de Article_commandable/output/) — l'ancien
+# chemin existe encore (résidus logs/media) donc on ne peut plus s'y fier pour
+# la détection ; on teste directement le nouvel emplacement.
+if [[ "$(hostname)" == *"prosuma"* ]] || [[ -d /data/Projet_N8N ]]; then
+  PROJECT_DIR="/data/Projet_N8N"
   VENV_ACTIVATE="$PROJECT_DIR/venv/bin/activate"
   GUNICORN_CMD="gunicorn verification_commande.wsgi:application --bind 0.0.0.0:1212 --workers 9 --daemon"
   IS_SERVER=1

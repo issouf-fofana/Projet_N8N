@@ -164,7 +164,7 @@ Refresh déclenché automatiquement après chaque import ou changement de statut
 
 ---
 
-## Déploiement production (/opt/Projet_N8N)
+## Déploiement production (/data/Projet_N8N)
 
 ### Services systemd
 
@@ -231,7 +231,7 @@ sudo systemctl list-timers purge_donnees.timer purge_factures.timer
 ### Première installation des services sur le serveur
 
 ```bash
-cd /opt/Projet_N8N
+cd /data/Projet_N8N
 source env/bin/activate
 pip install -r requirements.txt   # inclut gunicorn et watchdog
 
@@ -252,7 +252,7 @@ sudo systemctl status projet_n8n watcher run_auto
 ### Déployer une mise à jour
 
 ```bash
-cd /opt/Projet_N8N
+cd /data/Projet_N8N
 git pull
 
 source env/bin/activate
@@ -288,7 +288,7 @@ journalctl -u run_auto -f
 Si `watcher` ou `run_auto` boucle en "activating (auto-restart)" avec des erreurs `ModuleNotFoundError`, le venv du serveur n'a probablement pas toutes les dépendances :
 
 ```bash
-cd /opt/Projet_N8N
+cd /data/Projet_N8N
 source env/bin/activate
 pip install -r requirements.txt
 sudo systemctl restart watcher run_auto
