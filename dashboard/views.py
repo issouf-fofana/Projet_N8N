@@ -6847,22 +6847,44 @@ def _config_rapport_courante():
 
 @require_http_methods(["POST"])
 def api_enregistrer_destinataires_rapport(request):
-    """Sauvegarde la liste de destinataires du récap quotidien depuis l'UI,
-    utilisée ensuite par le cron de 16h30 et l'envoi manuel. Préserve la
-    sélection de sections déjà enregistrée (nouvelle ligne, mêmes sections)."""
+    """Ajoute un/des destinataire(s) à la liste existante du récap quotidien
+    (ne remplace plus toute la liste), utilisée ensuite par le cron de 16h30
+    et l'envoi manuel. Préserve la sélection de sections déjà enregistrée
+    (nouvelle ligne, mêmes sections)."""
     from dashboard.models import RapportQuotidienConfig
 
     destinataires_raw = request.POST.get('destinataires', '').strip()
-    emails = [e.strip() for e in destinataires_raw.split(',') if e.strip()]
+    nouveaux = [e.strip() for e in destinataires_raw.split(',') if e.strip()]
 
     import re
     email_re = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
-    invalides = [e for e in emails if not email_re.match(e)]
+    invalides = [e for e in nouveaux if not email_re.match(e)]
     if invalides:
         return JsonResponse({'error': f"Email(s) invalide(s) : {', '.join(invalides)}"}, status=400)
 
-    sections_actuelles = _config_rapport_courante().sections
-    RapportQuotidienConfig.objects.create(destinataires=', '.join(emails), sections=sections_actuelles)
+    config_actuelle = _config_rapport_courante()
+    existants = config_actuelle.liste_destinataires()
+    # Fusion sans doublon (insensible à la casse), en gardant l'ordre existant
+    existants_lower = {e.lower() for e in existants}
+    emails = existants + [e for e in nouveaux if e.lower() not in existants_lower]
+
+    RapportQuotidienConfig.objects.create(destinataires=', '.join(emails), sections=config_actuelle.sections)
+    return JsonResponse({'status': 'saved', 'destinataires': emails})
+
+
+@require_http_methods(["POST"])
+def api_retirer_destinataire_rapport(request):
+    """Retire un seul destinataire de la liste du récap quotidien."""
+    from dashboard.models import RapportQuotidienConfig
+
+    email_a_retirer = request.POST.get('email', '').strip().lower()
+    if not email_a_retirer:
+        return JsonResponse({'error': "Email manquant."}, status=400)
+
+    config_actuelle = _config_rapport_courante()
+    emails = [e for e in config_actuelle.liste_destinataires() if e.lower() != email_a_retirer]
+
+    RapportQuotidienConfig.objects.create(destinataires=', '.join(emails), sections=config_actuelle.sections)
     return JsonResponse({'status': 'saved', 'destinataires': emails})
 
 

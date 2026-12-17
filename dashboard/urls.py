@@ -60,6 +60,7 @@ urlpatterns = [
     path('rapport-quotidien/', views.rapport_quotidien, name='rapport_quotidien'),
     path('rapport-quotidien/envoyer/', views.api_envoyer_rapport_quotidien, name='api_envoyer_rapport_quotidien'),
     path('rapport-quotidien/destinataires/', views.api_enregistrer_destinataires_rapport, name='api_enregistrer_destinataires_rapport'),
+    path('rapport-quotidien/destinataires/retirer/', views.api_retirer_destinataire_rapport, name='api_retirer_destinataire_rapport'),
     path('rapport-quotidien/sections/', views.api_enregistrer_sections_rapport, name='api_enregistrer_sections_rapport'),
     path('rapport-quotidien/magasins/', views.rapport_magasin_config, name='rapport_magasin_config'),
     path('rapport-quotidien/magasins/creer/', views.api_creer_abonnement_magasin, name='api_creer_abonnement_magasin'),

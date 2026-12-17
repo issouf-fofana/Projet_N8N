@@ -31,24 +31,25 @@
 
       <div id="listeDestinatairesActuels" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
         {% for email in destinataires_configures %}
-          <span style="display:inline-flex; align-items:center; gap:6px; background-color:var(--accent-lt,#f0e8e0); color:var(--accent,#6b4c35); border:1px solid var(--accent,#6b4c35); border-radius:999px; padding:4px 12px; font-size:12.5px;">
-            {{ email }}
+          <span class="badge-destinataire" data-email="{{ email }}" style="display:inline-flex; align-items:center; gap:6px; background-color:var(--accent-lt,#f0e8e0); color:var(--accent,#6b4c35); border:1px solid var(--accent,#6b4c35); border-radius:999px; padding:4px 8px 4px 12px; font-size:12.5px;">
+            <span>{{ email }}</span>
+            <button type="button" onclick="retirerDestinataire('{{ email|escapejs }}', this)" title="Retirer"
+                    style="background:none; border:none; color:var(--accent,#6b4c35); cursor:pointer; font-weight:bold; font-size:14px; line-height:1; padding:0 2px;">×</button>
           </span>
         {% empty %}
-          <span style="font-size:12px; color:#dc2626;">Aucun destinataire configuré pour l'instant — ajoutez-en ci-dessous.</span>
+          <span id="texteAucunDestinataire" style="font-size:12px; color:#dc2626;">Aucun destinataire configuré pour l'instant — ajoutez-en ci-dessous.</span>
         {% endfor %}
       </div>
 
       <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
         <input type="text" id="inputDestinataires" class="form-control form-control-sm"
                style="flex:1; min-width:280px;"
-               value="{{ destinataires_configures|join:', ' }}"
                placeholder="ex: alice@prosuma.ci, bob@prosuma.ci">
         <button type="button" class="btn btn-sm btn-outline-primary" onclick="enregistrerDestinataires()">
-          Enregistrer
+          Ajouter
         </button>
       </div>
-      <div style="font-size:11.5px; color:#8a8078; margin-top:6px;">Emails séparés par des virgules. Remplace la liste actuelle.</div>
+      <div style="font-size:11.5px; color:#8a8078; margin-top:6px;">Emails séparés par des virgules. S'ajoutent à la liste existante (sans la remplacer).</div>
       <span id="statutDestinataires" style="font-size:12px; margin-left:4px;"></span>
     </div>
   </div>
@@ -137,9 +138,44 @@ function envoyerRapportManuel() {
   });
 }
 
+function rafraichirBadgesDestinataires(destinataires) {
+  const liste = document.getElementById('listeDestinatairesActuels');
+  liste.innerHTML = '';
+  if (destinataires.length) {
+    destinataires.forEach(e => {
+      const span = document.createElement('span');
+      span.className = 'badge-destinataire';
+      span.dataset.email = e;
+      span.style.cssText = 'display:inline-flex; align-items:center; gap:6px; background-color:#f0e8e0; color:#6b4c35; border:1px solid #6b4c35; border-radius:999px; padding:4px 8px 4px 12px; font-size:12.5px;';
+
+      const texte = document.createElement('span');
+      texte.textContent = e;
+      span.appendChild(texte);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = '×';
+      btn.title = 'Retirer';
+      btn.style.cssText = 'background:none; border:none; color:#6b4c35; cursor:pointer; font-weight:bold; font-size:14px; line-height:1; padding:0 2px;';
+      btn.onclick = () => retirerDestinataire(e, btn);
+      span.appendChild(btn);
+
+      liste.appendChild(span);
+    });
+  } else {
+    const span = document.createElement('span');
+    span.id = 'texteAucunDestinataire';
+    span.style.cssText = 'font-size:12px; color:#dc2626;';
+    span.textContent = "Aucun destinataire configuré pour l'instant — ajoutez-en ci-dessous.";
+    liste.appendChild(span);
+  }
+}
+
 function enregistrerDestinataires() {
   const input = document.getElementById('inputDestinataires');
   const statut = document.getElementById('statutDestinataires');
+
+  if (!input.value.trim()) return;
 
   statut.textContent = 'Enregistrement…';
   statut.style.color = '#888';
@@ -158,23 +194,37 @@ function enregistrerDestinataires() {
       statut.textContent = '✗ ' + data.error;
       statut.style.color = '#dc2626';
     } else {
-      statut.textContent = '✓ Enregistré';
+      statut.textContent = '✓ Ajouté';
       statut.style.color = '#10b981';
-      const liste = document.getElementById('listeDestinatairesActuels');
-      liste.innerHTML = '';
-      if (data.destinataires.length) {
-        data.destinataires.forEach(e => {
-          const span = document.createElement('span');
-          span.style.cssText = 'display:inline-flex; align-items:center; gap:6px; background-color:#f0e8e0; color:#6b4c35; border:1px solid #6b4c35; border-radius:999px; padding:4px 12px; font-size:12.5px;';
-          span.textContent = e;
-          liste.appendChild(span);
-        });
-      } else {
-        const span = document.createElement('span');
-        span.style.cssText = 'font-size:12px; color:#dc2626;';
-        span.textContent = "Aucun destinataire configuré pour l'instant — ajoutez-en ci-dessous.";
-        liste.appendChild(span);
-      }
+      input.value = '';
+      rafraichirBadgesDestinataires(data.destinataires);
+    }
+  })
+  .catch(err => {
+    statut.textContent = '✗ Erreur réseau : ' + err;
+    statut.style.color = '#dc2626';
+  });
+}
+
+function retirerDestinataire(email, btnElement) {
+  const statut = document.getElementById('statutDestinataires');
+  const form = new FormData();
+  form.append('email', email);
+
+  fetch("{% url 'dashboard:api_retirer_destinataire_rapport' %}", {
+    method: 'POST',
+    headers: {'X-CSRFToken': getCookie('csrftoken')},
+    body: form,
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.error) {
+      statut.textContent = '✗ ' + data.error;
+      statut.style.color = '#dc2626';
+    } else {
+      statut.textContent = '✓ Retiré';
+      statut.style.color = '#10b981';
+      rafraichirBadgesDestinataires(data.destinataires);
     }
   })
   .catch(err => {
