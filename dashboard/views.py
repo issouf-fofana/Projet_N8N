@@ -6908,17 +6908,48 @@ def rapport_magasin_config(request):
     """Page de configuration des abonnements au récap par magasin : chaque
     destinataire reçoit, par email, uniquement les données de son/ses
     magasin(s), quotidien ou hebdomadaire."""
-    from dashboard.models import AbonnementMagasinRapport
+    from dashboard.models import AbonnementMagasinRapport, SectionsDefautMagasin
     from core.models import Magasin
     from dashboard.services_rapport_quotidien import SECTIONS_DISPONIBLES
 
     abonnements = AbonnementMagasinRapport.objects.all()
     magasins = list(Magasin.objects.order_by('code').values('code', 'nom'))
+    config_defaut = SectionsDefautMagasin.objects.order_by('-date_modification').first()
+    sections_defaut = config_defaut.liste_sections() if config_defaut else []
     return render(request, 'dashboard/rapport_magasin_config.html', {
         'abonnements': abonnements,
         'magasins': magasins,
         'sections_disponibles': SECTIONS_DISPONIBLES,
+        'sections_defaut': sections_defaut,
     })
+
+
+@require_http_methods(["POST"])
+def api_enregistrer_sections_defaut_magasin(request):
+    """Enregistre les sections par défaut pour les abonnements au récap par
+    magasin. Si appliquer_a_tous=1, réapplique aussi ce défaut à tous les
+    abonnements existants qui ne sont pas personnalisés individuellement
+    (sections_personnalisees=False) — jamais à ceux marqués comme
+    personnalisés, pour ne pas écraser un choix volontaire."""
+    from dashboard.models import SectionsDefautMagasin, AbonnementMagasinRapport
+    from dashboard.services_rapport_quotidien import SECTIONS_DISPONIBLES
+
+    ids_valides = {sid for sid, _ in SECTIONS_DISPONIBLES}
+    sections_choisies = [s.strip() for s in request.POST.getlist('sections') if s.strip()]
+    sections_invalides = [s for s in sections_choisies if s not in ids_valides]
+    if sections_invalides:
+        return JsonResponse({'error': f"Section(s) inconnue(s) : {', '.join(sections_invalides)}"}, status=400)
+    sections_str = ', '.join(sections_choisies)
+
+    SectionsDefautMagasin.objects.create(sections=sections_str)
+
+    nb_appliques = 0
+    if request.POST.get('appliquer_a_tous', '').strip() == '1':
+        nb_appliques = AbonnementMagasinRapport.objects.filter(
+            sections_personnalisees=False
+        ).update(sections=sections_str)
+
+    return JsonResponse({'status': 'saved', 'sections': sections_choisies, 'nb_appliques': nb_appliques})
 
 
 @require_http_methods(["POST"])
@@ -6955,16 +6986,27 @@ def api_creer_abonnement_magasin(request):
     if frequence == 'hebdomadaire' and jour_semaine is None:
         return JsonResponse({'error': "Précisez le jour de la semaine pour un envoi hebdomadaire."}, status=400)
 
+    from dashboard.models import SectionsDefautMagasin
     from dashboard.services_rapport_quotidien import SECTIONS_DISPONIBLES
     ids_valides = {sid for sid, _ in SECTIONS_DISPONIBLES}
-    sections_choisies = [s.strip() for s in request.POST.getlist('sections') if s.strip()]
-    sections_invalides = [s for s in sections_choisies if s not in ids_valides]
-    if sections_invalides:
-        return JsonResponse({'error': f"Section(s) inconnue(s) : {', '.join(sections_invalides)}"}, status=400)
-    sections_str = ', '.join(sections_choisies)
+
+    personnalise = request.POST.get('sections_personnalisees', '').strip() == '1'
+    if personnalise:
+        sections_choisies = [s.strip() for s in request.POST.getlist('sections') if s.strip()]
+        sections_invalides = [s for s in sections_choisies if s not in ids_valides]
+        if sections_invalides:
+            return JsonResponse({'error': f"Section(s) inconnue(s) : {', '.join(sections_invalides)}"}, status=400)
+        sections_str = ', '.join(sections_choisies)
+    else:
+        # Pas de personnalisation : utilise le défaut global, qui pourra
+        # changer plus tard sans avoir à retoucher cet abonnement (voir
+        # api_enregistrer_sections_defaut_magasin / "appliquer à tous").
+        config_defaut = SectionsDefautMagasin.objects.order_by('-date_modification').first()
+        sections_str = config_defaut.sections if config_defaut else ''
 
     abo = AbonnementMagasinRapport.objects.create(
         email=email, magasins=magasins_str, sections=sections_str,
+        sections_personnalisees=personnalise,
         frequence=frequence, jour_semaine=jour_semaine,
     )
     return JsonResponse({'status': 'created', 'id': abo.id})

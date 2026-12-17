@@ -80,6 +80,10 @@ class AbonnementMagasinRapport(models.Model):
         blank=True, default='',
         verbose_name="Sections incluses (séparées par des virgules, vide = toutes)",
     )
+    sections_personnalisees = models.BooleanField(
+        default=False,
+        verbose_name="Sections personnalisées (ne pas écraser avec le défaut global)",
+    )
     frequence = models.CharField(max_length=20, choices=FREQUENCE_CHOICES, default='quotidien')
     jour_semaine = models.IntegerField(
         choices=JOUR_CHOICES, null=True, blank=True,
@@ -159,3 +163,28 @@ class HistoriqueRapportEnvoye(models.Model):
 
     def liste_destinataires(self):
         return [e.strip() for e in self.destinataires.split(',') if e.strip()]
+
+
+class SectionsDefautMagasin(models.Model):
+    """
+    Sections par défaut appliquées aux abonnements au récap PAR MAGASIN
+    (distinctes du récap global/admin) — une seule ligne utilisée (la plus
+    récente). Sert à pré-remplir la création d'un nouvel abonnement, et peut
+    être réappliquée en masse aux abonnements existants qui n'ont pas de
+    sections personnalisées (champ personnalise=False sur l'abonnement).
+    """
+    sections = models.TextField(
+        blank=True, default='',
+        verbose_name="Identifiants de sections par défaut (séparés par des virgules, vide = toutes)",
+    )
+    date_modification = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Sections par défaut (récap magasin)"
+        verbose_name_plural = "Sections par défaut (récap magasin)"
+
+    def __str__(self):
+        return f"Sections par défaut magasin ({self.date_modification:%Y-%m-%d %H:%M})"
+
+    def liste_sections(self):
+        return [s.strip() for s in self.sections.split(',') if s.strip()]

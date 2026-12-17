@@ -15,6 +15,27 @@
 
   <div class="card" style="margin-bottom:20px;">
     <div class="card-body" style="padding:16px;">
+      <h5 style="margin:0 0 4px 0; font-size:15px;">Sections par défaut pour les magasins</h5>
+      <p style="font-size:12px; color:#8a8078; margin:0 0 10px 0;">
+        Configurée une seule fois ici, cette sélection s'applique automatiquement à tous les abonnements magasin
+        qui n'ont pas été personnalisés individuellement (pas à « Tous les magasins » / admin).
+      </p>
+      <div id="sectionsDefautMagasin" style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:10px;">
+        {% for sid, titre in sections_disponibles %}
+        <label style="display:flex; align-items:center; gap:6px; font-size:12.5px; cursor:pointer;">
+          <input type="checkbox" class="case-section-defaut" value="{{ sid }}" {% if not sections_defaut or sid in sections_defaut %}checked{% endif %}>
+          {{ titre }}
+        </label>
+        {% endfor %}
+      </div>
+      <button type="button" class="btn btn-sm btn-outline-primary" onclick="enregistrerSectionsDefaut(false)">Enregistrer par défaut</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary" onclick="enregistrerSectionsDefaut(true)">Enregistrer et appliquer à tous les abonnements existants</button>
+      <span id="statutSectionsDefaut" style="font-size:12px; margin-left:8px;"></span>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:20px;">
+    <div class="card-body" style="padding:16px;">
       <h5 style="margin:0 0 12px 0; font-size:15px;">Ajouter un abonnement</h5>
 
       <div style="margin-bottom:10px;">
@@ -40,8 +61,12 @@
       </div>
 
       <div style="margin-bottom:12px;">
-        <label style="font-size:13px; font-weight:600; display:block; margin-bottom:4px;">Sections incluses</label>
-        <div id="nouvellesSections" style="display:flex; gap:12px; flex-wrap:wrap;">
+        <label style="display:flex; align-items:center; gap:6px; font-size:13px; font-weight:600; cursor:pointer;">
+          <input type="checkbox" id="personnaliserSections" onchange="togglePersonnaliserSections()">
+          Personnaliser les sections pour ce destinataire
+        </label>
+        <div style="font-size:11px; color:#8a8078; margin:4px 0 8px;">Par défaut, ce destinataire reçoit les sections définies dans « Sections par défaut pour les magasins » ci-dessus. Cochez pour choisir des sections différentes, propres à ce destinataire.</div>
+        <div id="nouvellesSections" style="display:none; gap:12px; flex-wrap:wrap;">
           {% for sid, titre in sections_disponibles %}
           <label style="display:flex; align-items:center; gap:6px; font-size:12.5px; cursor:pointer;">
             <input type="checkbox" class="case-nouvelle-section" value="{{ sid }}" checked>
@@ -49,7 +74,6 @@
           </label>
           {% endfor %}
         </div>
-        <div style="font-size:11px; color:#8a8078; margin-top:4px;">Décochez ce que ce destinataire n'a pas besoin de recevoir (ex: les magasins n'ont pas forcément besoin des factures).</div>
       </div>
 
       <div style="display:flex; gap:16px; align-items:flex-end; margin-bottom:12px; flex-wrap:wrap;">
@@ -129,6 +153,44 @@ function toggleTousMagasins() {
   document.getElementById('blocMagasinsSelect').style.display = tous ? 'none' : 'block';
 }
 
+function togglePersonnaliserSections() {
+  const personnalise = document.getElementById('personnaliserSections').checked;
+  document.getElementById('nouvellesSections').style.display = personnalise ? 'flex' : 'none';
+}
+
+function enregistrerSectionsDefaut(appliquerATous) {
+  const sections = Array.from(document.querySelectorAll('.case-section-defaut:checked')).map(c => c.value);
+  const statut = document.getElementById('statutSectionsDefaut');
+  const form = new FormData();
+  sections.forEach(s => form.append('sections', s));
+  form.append('appliquer_a_tous', appliquerATous ? '1' : '0');
+
+  statut.textContent = 'Enregistrement…';
+  statut.style.color = '#888';
+
+  fetch("{% url 'dashboard:api_enregistrer_sections_defaut_magasin' %}", {
+    method: 'POST',
+    headers: {'X-CSRFToken': getCookie('csrftoken')},
+    body: form,
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.error) {
+      statut.textContent = '✗ ' + data.error;
+      statut.style.color = '#dc2626';
+    } else {
+      statut.textContent = appliquerATous
+        ? `✓ Enregistré et appliqué à ${data.nb_appliques} abonnement(s)`
+        : '✓ Enregistré par défaut';
+      statut.style.color = '#10b981';
+    }
+  })
+  .catch(err => {
+    statut.textContent = '✗ Erreur réseau : ' + err;
+    statut.style.color = '#dc2626';
+  });
+}
+
 function creerAbonnement() {
   const email = document.getElementById('nouvelEmail').value.trim();
   const tousMagasins = document.getElementById('nouveauTousMagasins').checked;
@@ -148,8 +210,12 @@ function creerAbonnement() {
   form.append('frequence', frequence);
   if (frequence === 'hebdomadaire') form.append('jour_semaine', jourSemaine);
 
-  const sectionsCochees = Array.from(document.querySelectorAll('.case-nouvelle-section:checked')).map(c => c.value);
-  sectionsCochees.forEach(s => form.append('sections', s));
+  const personnalise = document.getElementById('personnaliserSections').checked;
+  if (personnalise) {
+    form.append('sections_personnalisees', '1');
+    const sectionsCochees = Array.from(document.querySelectorAll('.case-nouvelle-section:checked')).map(c => c.value);
+    sectionsCochees.forEach(s => form.append('sections', s));
+  }
 
   statut.textContent = 'Création…';
   statut.style.color = '#888';
