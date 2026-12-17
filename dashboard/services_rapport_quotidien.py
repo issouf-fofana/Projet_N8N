@@ -10,27 +10,29 @@ from django.db.models import Count, Q
 from django.template.loader import render_to_string
 
 
-def _par_magasin_commande(commande_model, ecart_model, ecart_fk, jour, champ_date='date_commande'):
+def _par_magasin_commande(commande_model, ecart_model, ecart_fk, periode, champ_date='date_commande'):
     """
     Regroupe par magasin (code_magasin -> Magasin.nom) le total de commandes
-    du jour et le nombre non intégré (écart statut='ouvert'), pour un modèle
-    de commande qui a un FK code_magasin direct (Asten, GPV) — pas Legend,
-    qui n'a pas de code_magasin (voir _par_depot_legend).
+    sur la période et le nombre non intégré (écart statut='ouvert'), pour un
+    modèle de commande qui a un FK code_magasin direct (Asten, GPV) — pas
+    Legend, qui n'a pas de code_magasin (voir _par_depot_legend).
     """
+    debut, fin = periode
+    filtre = {f'{champ_date}__range': (debut, fin)}
     totaux = dict(
-        commande_model.objects.filter(**{f'{champ_date}': jour})
+        commande_model.objects.filter(**filtre)
         .values('code_magasin', 'code_magasin__nom')
         .annotate(n=Count('id'))
         .values_list('code_magasin', 'n')
     )
     noms = dict(
-        commande_model.objects.filter(**{f'{champ_date}': jour})
+        commande_model.objects.filter(**filtre)
         .values_list('code_magasin', 'code_magasin__nom')
         .distinct()
     )
     non_integrees = dict(
         ecart_model.objects.filter(
-            statut='ouvert', **{f'{ecart_fk}__{champ_date}': jour}
+            statut='ouvert', **{f'{ecart_fk}__{champ_date}__range': (debut, fin)}
         )
         .values(f'{ecart_fk}__code_magasin')
         .annotate(n=Count('id'))
@@ -48,18 +50,19 @@ def _par_magasin_commande(commande_model, ecart_model, ecart_fk, jour, champ_dat
     return lignes
 
 
-def _par_depot_legend(jour):
+def _par_depot_legend(periode):
     """Legend n'a pas de code_magasin (voir legend/models.py) : regroupé par
     depot_origine à la place."""
     from legend.models import CommandeLegend
     from ecarts.models import EcartLegend
 
+    debut, fin = periode
     totaux = dict(
-        CommandeLegend.objects.filter(date_commande=jour, exportee=True)
+        CommandeLegend.objects.filter(date_commande__range=(debut, fin), exportee=True)
         .values('depot_origine').annotate(n=Count('id')).values_list('depot_origine', 'n')
     )
     non_integrees = dict(
-        EcartLegend.objects.filter(statut='ouvert', commande_legend__date_commande=jour)
+        EcartLegend.objects.filter(statut='ouvert', commande_legend__date_commande__range=(debut, fin))
         .values('commande_legend__depot_origine').annotate(n=Count('id'))
         .values_list('commande_legend__depot_origine', 'n')
     )
@@ -75,11 +78,12 @@ def _par_depot_legend(jour):
     return lignes
 
 
-def _par_magasin_br(jour):
+def _par_magasin_br(periode):
     from br.models import BRAsten
 
+    debut, fin = periode
     q0 = Q(statut_ic__icontains='Quantité 0') | Q(statut_ic__icontains='quantite_0') | Q(statut_ic__icontains='Quantite 0')
-    qs = BRAsten.objects.filter(date_br=jour).exclude(q0)
+    qs = BRAsten.objects.filter(date_br__range=(debut, fin)).exclude(q0)
     totaux = dict(
         qs.values('code_magasin', 'code_magasin__nom').annotate(n=Count('id')).values_list('code_magasin', 'n')
     )
@@ -99,12 +103,13 @@ def _par_magasin_br(jour):
     return lignes
 
 
-def _par_magasin_factures_asten(jour):
+def _par_magasin_factures_asten(periode):
     """mv_factures_joined (vue matérialisée) : cidc = code magasin,
     statut_effectif in (integre, integre_vide, non_integre)."""
     from django.db import connection
     from core.models import Magasin
 
+    debut, fin = periode
     noms_magasins = dict(Magasin.objects.values_list('code', 'nom'))
     lignes = []
     with connection.cursor() as cur:
@@ -114,10 +119,10 @@ def _par_magasin_factures_asten(jour):
                    SUM(CASE WHEN statut_effectif IN ('integre', 'integre_vide') THEN 1 ELSE 0 END) AS integrees,
                    SUM(CASE WHEN statut_effectif = 'non_integre' THEN 1 ELSE 0 END) AS non_integrees
             FROM mv_factures_joined
-            WHERE dfac_date = %s
+            WHERE dfac_date BETWEEN %s AND %s
             GROUP BY cidc
             ORDER BY total DESC
-        """, [jour])
+        """, [debut, fin])
         for code, total, integrees, non_integrees in cur.fetchall():
             lignes.append({
                 'nom': noms_magasins.get(code, code) or 'Magasin inconnu',
@@ -164,20 +169,24 @@ def _total_ni_int(lignes):
     return total, max(0, total - ni), ni
 
 
-def construire_sections(jour):
-    """Calcule toutes les sections (Commandes/Factures/Suivi) pour une date
-    donnée. Retourne la liste `sections` utilisée par le template email et
-    par la page web de prévisualisation."""
+def construire_sections(date_debut, date_fin=None):
+    """Calcule toutes les sections (Commandes/Factures/Suivi) sur la période
+    [date_debut, date_fin] (date_fin=None -> un seul jour). Retourne la liste
+    `sections` utilisée par le template email et par la page web de
+    prévisualisation."""
     from asten.models import CommandeAsten
     from gpv.models import CommandeGPV
     from ecarts.models import EcartCommande, EcartGPV
     from imports.models import FactureSage
 
-    par_mag_asten = _par_magasin_commande(CommandeAsten, EcartCommande, 'commande_asten', jour)
-    par_mag_gpv = _par_magasin_commande(CommandeGPV, EcartGPV, 'commande_gpv', jour, champ_date='date_creation__date')
-    par_depot_legend = _par_depot_legend(jour)
-    par_mag_br = _par_magasin_br(jour)
-    par_mag_factures = _par_magasin_factures_asten(jour)
+    date_fin = date_fin or date_debut
+    periode = (date_debut, date_fin)
+
+    par_mag_asten = _par_magasin_commande(CommandeAsten, EcartCommande, 'commande_asten', periode)
+    par_mag_gpv = _par_magasin_commande(CommandeGPV, EcartGPV, 'commande_gpv', periode, champ_date='date_creation__date')
+    par_depot_legend = _par_depot_legend(periode)
+    par_mag_br = _par_magasin_br(periode)
+    par_mag_factures = _par_magasin_factures_asten(periode)
 
     t_asten, i_asten, ni_asten = _total_ni_int(par_mag_asten)
     t_gpv, i_gpv, ni_gpv = _total_ni_int(par_mag_gpv)
@@ -185,12 +194,12 @@ def construire_sections(jour):
     t_br, i_br, ni_br = _total_ni_int(par_mag_br)
     t_fa, i_fa, ni_fa = _total_ni_int(par_mag_factures)
 
-    sage_qs = FactureSage.objects.filter(date_depot=jour)
+    sage_qs = FactureSage.objects.filter(date_depot__range=(date_debut, date_fin))
     nb_fichiers_sage = sage_qs.count()
 
     try:
         from imports.services import get_versions_asten
-        data_versions = (get_versions_asten(date_debut=jour, date_fin=jour) or {}).get('stats', {}) or {}
+        data_versions = (get_versions_asten(date_debut=date_debut, date_fin=date_fin) or {}).get('stats', {}) or {}
     except Exception:
         data_versions = {}
 
@@ -235,12 +244,18 @@ def construire_sections(jour):
     ]
 
 
-def construire_html(jour):
-    """Rend le template email pour cette date — réutilisé par la commande
-    cron et par la page de prévisualisation web."""
-    sections = construire_sections(jour)
+def construire_html(date_debut, date_fin=None):
+    """Rend le template email pour cette période — réutilisé par la commande
+    cron (un seul jour) et par la page de prévisualisation web (jour ou
+    plage)."""
+    date_fin = date_fin or date_debut
+    sections = construire_sections(date_debut, date_fin)
+    if date_debut == date_fin:
+        periode_affichee = date_debut.strftime('%A %d/%m/%Y')
+    else:
+        periode_affichee = f"du {date_debut.strftime('%d/%m/%Y')} au {date_fin.strftime('%d/%m/%Y')}"
     contexte = {
-        'jour_affiche': jour.strftime('%A %d/%m/%Y'),
+        'jour_affiche': periode_affichee,
         'sections': sections,
         'dashboard_url': settings.SITE_URL,
     }
@@ -248,7 +263,7 @@ def construire_html(jour):
 
 
 def construire_texte(jour_str, sections):
-    lignes_txt = [f"Récap quotidien — {jour_str}", "=" * 50, ""]
+    lignes_txt = [f"Récap — {jour_str}", "=" * 50, ""]
     for s in sections:
         lignes_txt.append(f"{s['titre']} : {s['total']} total | {s['integrees']} intégrée(s) | {s['non_integrees']} non intégrée(s)")
         for m in s['par_magasin']:
@@ -269,17 +284,19 @@ def destinataires_configures():
     return list(settings.RAPPORT_QUOTIDIEN_DESTINATAIRES)
 
 
-def envoyer_rapport(jour, destinataires):
-    """Construit et envoie le mail pour cette date à ces destinataires.
-    Lève une exception si l'envoi échoue (laissée à l'appelant de gérer)."""
+def envoyer_rapport(date_debut, destinataires, date_fin=None):
+    """Construit et envoie le mail pour ce jour (ou cette période si
+    date_fin est donné) à ces destinataires. Lève une exception si l'envoi
+    échoue (laissée à l'appelant de gérer)."""
     from django.core.mail import EmailMultiAlternatives
 
-    jour_str = jour.isoformat()
-    html, sections = construire_html(jour)
-    texte = construire_texte(jour_str, sections)
+    date_fin = date_fin or date_debut
+    periode_str = date_debut.isoformat() if date_debut == date_fin else f"{date_debut.isoformat()}_au_{date_fin.isoformat()}"
+    html, sections = construire_html(date_debut, date_fin)
+    texte = construire_texte(periode_str, sections)
 
     email = EmailMultiAlternatives(
-        subject=f"[Projet N8N] Récap quotidien {jour_str}",
+        subject=f"[Projet N8N] Récap {periode_str}",
         body=texte,
         from_email=settings.DEFAULT_FROM_EMAIL,
         to=destinataires,

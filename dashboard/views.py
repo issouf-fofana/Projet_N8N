@@ -6757,21 +6757,30 @@ def api_presentation_hebdo_data(request):
 
 
 def rapport_quotidien(request):
-    """Prévisualisation web du récap quotidien (même contenu/HTML que le
-    mail envoyé par cron) — permet de voir le récap du jour depuis l'UI même
-    si le mail automatique n'est pas passé, et de renvoyer manuellement."""
+    """Prévisualisation web du récap (même contenu/HTML que le mail envoyé
+    par cron) sur un jour ou une période — permet de voir le récap depuis
+    l'UI même si le mail automatique n'est pas passé, et de renvoyer
+    manuellement."""
     from datetime import date as _date
     from dashboard.services_rapport_quotidien import construire_html, destinataires_configures
 
-    jour_str = request.GET.get('date', '').strip()
-    try:
-        jour = _date.fromisoformat(jour_str) if jour_str else _date.today()
-    except ValueError:
-        jour = _date.today()
+    def _parse_date(valeur, defaut):
+        valeur = (valeur or '').strip()
+        try:
+            return _date.fromisoformat(valeur) if valeur else defaut
+        except ValueError:
+            return defaut
 
-    html, _sections = construire_html(jour)
+    aujourdhui = _date.today()
+    date_debut = _parse_date(request.GET.get('date_debut') or request.GET.get('date'), aujourdhui)
+    date_fin = _parse_date(request.GET.get('date_fin'), date_debut)
+    if date_fin < date_debut:
+        date_debut, date_fin = date_fin, date_debut
+
+    html, _sections = construire_html(date_debut, date_fin)
     return render(request, 'dashboard/rapport_quotidien_preview.html', {
-        'jour': jour.isoformat(),
+        'date_debut': date_debut.isoformat(),
+        'date_fin': date_fin.isoformat(),
         'rapport_html': html,
         'destinataires_configures': destinataires_configures(),
     })
@@ -6779,16 +6788,23 @@ def rapport_quotidien(request):
 
 @require_http_methods(["POST"])
 def api_envoyer_rapport_quotidien(request):
-    """Envoi manuel du récap quotidien (bouton de secours si le cron de
-    16h30 n'est pas passé, ou pour renvoyer une date précise)."""
+    """Envoi manuel du récap (bouton de secours si le cron de 16h30 n'est
+    pas passé, ou pour renvoyer un jour/une période précise)."""
     from datetime import date as _date
     from dashboard.services_rapport_quotidien import destinataires_configures, envoyer_rapport
 
-    jour_str = request.POST.get('date', '').strip()
+    def _parse_date(valeur, defaut):
+        valeur = (valeur or '').strip()
+        return _date.fromisoformat(valeur) if valeur else defaut
+
     try:
-        jour = _date.fromisoformat(jour_str) if jour_str else _date.today()
+        aujourdhui = _date.today()
+        date_debut = _parse_date(request.POST.get('date_debut') or request.POST.get('date'), aujourdhui)
+        date_fin = _parse_date(request.POST.get('date_fin'), date_debut)
     except ValueError:
         return JsonResponse({'error': "Date invalide (attendu AAAA-MM-JJ)."}, status=400)
+    if date_fin < date_debut:
+        date_debut, date_fin = date_fin, date_debut
 
     destinataires_raw = request.POST.get('destinataires', '').strip()
     destinataires = [e.strip() for e in destinataires_raw.split(',') if e.strip()] \
@@ -6800,11 +6816,14 @@ def api_envoyer_rapport_quotidien(request):
         }, status=400)
 
     try:
-        envoyer_rapport(jour, destinataires)
+        envoyer_rapport(date_debut, destinataires, date_fin=date_fin)
     except Exception as e:
         return JsonResponse({'error': f"Échec de l'envoi : {e}"}, status=500)
 
-    return JsonResponse({'status': 'sent', 'destinataires': destinataires, 'date': jour.isoformat()})
+    return JsonResponse({
+        'status': 'sent', 'destinataires': destinataires,
+        'date_debut': date_debut.isoformat(), 'date_fin': date_fin.isoformat(),
+    })
 
 
 @require_http_methods(["POST"])
