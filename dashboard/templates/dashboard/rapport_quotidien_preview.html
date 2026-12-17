@@ -3,8 +3,12 @@
 {% block content %}
 <div style="max-width: 680px; margin: 0 auto; padding: 20px 0;">
 
-  <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+  <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:8px;">
     <h3 style="margin:0;">Récap</h3>
+    <a href="{% url 'dashboard:rapport_magasin_config' %}" class="btn btn-sm btn-outline-secondary">Récap par magasin →</a>
+  </div>
+
+  <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
     <form method="get" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
       <label style="font-size:12px; color:#888; margin:0;">Du</label>
       <input type="date" name="date_debut" value="{{ date_debut }}" class="form-control form-control-sm">

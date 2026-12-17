@@ -54,3 +54,65 @@ class RapportQuotidienConfig(models.Model):
 
     def liste_destinataires(self):
         return [e.strip() for e in self.destinataires.split(',') if e.strip()]
+
+
+class AbonnementMagasinRapport(models.Model):
+    """
+    Un destinataire reçoit, par email, le récap d'un ou plusieurs magasins
+    précis (pas le récap global) — quotidien ou hebdomadaire selon sa
+    préférence. Configuré depuis l'UI (/dashboard/rapport-quotidien/magasins/),
+    envoyé par la commande rapport_magasin_email, lancée en cron toutes les
+    15 min : elle ne déclenche réellement un envoi pour un abonnement que
+    s'il est dû (cf. doit_envoyer_aujourdhui()).
+    """
+    FREQUENCE_CHOICES = [
+        ('quotidien', 'Quotidien'),
+        ('hebdomadaire', 'Hebdomadaire'),
+    ]
+    JOUR_CHOICES = [
+        (0, 'Lundi'), (1, 'Mardi'), (2, 'Mercredi'), (3, 'Jeudi'),
+        (4, 'Vendredi'), (5, 'Samedi'), (6, 'Dimanche'),
+    ]
+
+    email = models.EmailField(verbose_name="Destinataire")
+    magasins = models.TextField(verbose_name="Codes magasin (séparés par des virgules)")
+    sections = models.TextField(
+        blank=True, default='',
+        verbose_name="Sections incluses (séparées par des virgules, vide = toutes)",
+    )
+    frequence = models.CharField(max_length=20, choices=FREQUENCE_CHOICES, default='quotidien')
+    jour_semaine = models.IntegerField(
+        choices=JOUR_CHOICES, null=True, blank=True,
+        verbose_name="Jour d'envoi (si hebdomadaire)",
+    )
+    actif = models.BooleanField(default=True)
+    derniere_envoi = models.DateField(null=True, blank=True)
+    date_creation = models.DateTimeField(auto_now_add=True)
+    date_modification = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Abonnement récap par magasin"
+        verbose_name_plural = "Abonnements récap par magasin"
+        ordering = ['email']
+
+    def __str__(self):
+        return f"{self.email} — {self.magasins} ({self.get_frequence_display()})"
+
+    def liste_magasins(self):
+        return [m.strip() for m in self.magasins.split(',') if m.strip()]
+
+    def liste_sections(self):
+        return [s.strip() for s in self.sections.split(',') if s.strip()]
+
+    def doit_envoyer(self, jour):
+        """True si cet abonnement doit être envoyé pour ce jour (date), en
+        tenant compte de la fréquence et de ce qui a déjà été envoyé —
+        évite un double envoi si le cron tourne plusieurs fois le même
+        jour."""
+        if not self.actif:
+            return False
+        if self.derniere_envoi == jour:
+            return False
+        if self.frequence == 'quotidien':
+            return True
+        return self.jour_semaine is not None and jour.weekday() == self.jour_semaine

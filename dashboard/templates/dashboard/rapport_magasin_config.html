@@ -1,0 +1,170 @@
+{% extends "core/base.html" %}
+{% block title %}Récap par magasin{% endblock %}
+{% block content %}
+<div style="max-width: 760px; margin: 0 auto; padding: 20px 0;">
+
+  <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+    <h3 style="margin:0;">Récap par magasin</h3>
+    <a href="{% url 'dashboard:rapport_quotidien' %}" class="btn btn-sm btn-outline-secondary">← Récap global</a>
+  </div>
+
+  <div class="alert alert-info" style="font-size:13px;">
+    Chaque destinataire ci-dessous reçoit, par email, uniquement les données de son/ses magasin(s) —
+    quotidiennement (la veille) ou une fois par semaine (les 7 derniers jours), selon sa préférence.
+  </div>
+
+  <div class="card" style="margin-bottom:20px;">
+    <div class="card-body" style="padding:16px;">
+      <h5 style="margin:0 0 12px 0; font-size:15px;">Ajouter un abonnement</h5>
+
+      <div style="margin-bottom:10px;">
+        <label style="font-size:13px; font-weight:600; display:block; margin-bottom:4px;">Email destinataire</label>
+        <input type="email" id="nouvelEmail" class="form-control form-control-sm" placeholder="ex: issouf.fofana@prosuma.ci" style="max-width:360px;">
+      </div>
+
+      <div style="margin-bottom:10px;">
+        <label style="font-size:13px; font-weight:600; display:block; margin-bottom:4px;">Magasin(s)</label>
+        <select id="nouveauxMagasins" multiple class="form-control form-control-sm" style="max-width:360px; height:140px;">
+          {% for m in magasins %}
+          <option value="{{ m.code }}">{{ m.code }} — {{ m.nom }}</option>
+          {% endfor %}
+        </select>
+        <div style="font-size:11px; color:#8a8078; margin-top:4px;">Ctrl/Cmd + clic pour sélectionner plusieurs magasins.</div>
+      </div>
+
+      <div style="display:flex; gap:16px; align-items:flex-end; margin-bottom:12px; flex-wrap:wrap;">
+        <div>
+          <label style="font-size:13px; font-weight:600; display:block; margin-bottom:4px;">Fréquence</label>
+          <select id="nouvelleFrequence" class="form-control form-control-sm" onchange="toggleJourSemaine()">
+            <option value="quotidien">Quotidien</option>
+            <option value="hebdomadaire">Hebdomadaire</option>
+          </select>
+        </div>
+        <div id="blocJourSemaine" style="display:none;">
+          <label style="font-size:13px; font-weight:600; display:block; margin-bottom:4px;">Jour d'envoi</label>
+          <select id="nouveauJourSemaine" class="form-control form-control-sm">
+            <option value="0">Lundi</option>
+            <option value="1">Mardi</option>
+            <option value="2">Mercredi</option>
+            <option value="3">Jeudi</option>
+            <option value="4" selected>Vendredi</option>
+            <option value="5">Samedi</option>
+            <option value="6">Dimanche</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-sm btn-primary" onclick="creerAbonnement()">Ajouter l'abonnement</button>
+      <span id="statutCreation" style="font-size:12px; margin-left:8px;"></span>
+    </div>
+  </div>
+
+  <h5 style="margin:0 0 10px 0; font-size:15px;">Abonnements actifs</h5>
+  <table class="table table-sm" id="tableAbonnements">
+    <thead>
+      <tr>
+        <th>Email</th>
+        <th>Magasins</th>
+        <th>Fréquence</th>
+        <th>Jour</th>
+        <th>Dernier envoi</th>
+        <th>Actif</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for abo in abonnements %}
+      <tr id="ligne-abo-{{ abo.id }}">
+        <td>{{ abo.email }}</td>
+        <td>{{ abo.magasins }}</td>
+        <td>{{ abo.get_frequence_display }}</td>
+        <td>{{ abo.get_jour_semaine_display|default:"—" }}</td>
+        <td>{{ abo.derniere_envoi|default:"jamais" }}</td>
+        <td>
+          <input type="checkbox" {% if abo.actif %}checked{% endif %} onchange="basculerAbonnement({{ abo.id }})">
+        </td>
+        <td>
+          <button type="button" class="btn btn-sm btn-outline-danger" onclick="supprimerAbonnement({{ abo.id }})">Supprimer</button>
+        </td>
+      </tr>
+      {% empty %}
+      <tr id="ligne-vide"><td colspan="7" style="color:#8a8078;">Aucun abonnement configuré pour l'instant.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+</div>
+
+<script>
+function toggleJourSemaine() {
+  const freq = document.getElementById('nouvelleFrequence').value;
+  document.getElementById('blocJourSemaine').style.display = freq === 'hebdomadaire' ? 'block' : 'none';
+}
+
+function creerAbonnement() {
+  const email = document.getElementById('nouvelEmail').value.trim();
+  const select = document.getElementById('nouveauxMagasins');
+  const codes = Array.from(select.selectedOptions).map(o => o.value);
+  const frequence = document.getElementById('nouvelleFrequence').value;
+  const jourSemaine = document.getElementById('nouveauJourSemaine').value;
+  const statut = document.getElementById('statutCreation');
+
+  const form = new FormData();
+  form.append('email', email);
+  codes.forEach(c => form.append('magasins', c));
+  form.append('frequence', frequence);
+  if (frequence === 'hebdomadaire') form.append('jour_semaine', jourSemaine);
+
+  statut.textContent = 'Création…';
+  statut.style.color = '#888';
+
+  fetch("{% url 'dashboard:api_creer_abonnement_magasin' %}", {
+    method: 'POST',
+    headers: {'X-CSRFToken': getCookie('csrftoken')},
+    body: form,
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.error) {
+      statut.textContent = '✗ ' + data.error;
+      statut.style.color = '#dc2626';
+    } else {
+      statut.textContent = '✓ Ajouté';
+      statut.style.color = '#10b981';
+      setTimeout(() => window.location.reload(), 500);
+    }
+  })
+  .catch(err => {
+    statut.textContent = '✗ Erreur réseau : ' + err;
+    statut.style.color = '#dc2626';
+  });
+}
+
+function supprimerAbonnement(id) {
+  if (!confirm("Supprimer cet abonnement ?")) return;
+  fetch(`/rapport-quotidien/magasins/${id}/supprimer/`, {
+    method: 'POST',
+    headers: {'X-CSRFToken': getCookie('csrftoken')},
+  })
+  .then(r => r.json())
+  .then(() => {
+    const ligne = document.getElementById(`ligne-abo-${id}`);
+    if (ligne) ligne.remove();
+  });
+}
+
+function basculerAbonnement(id) {
+  fetch(`/rapport-quotidien/magasins/${id}/basculer/`, {
+    method: 'POST',
+    headers: {'X-CSRFToken': getCookie('csrftoken')},
+  });
+}
+
+function getCookie(name) {
+  const value = `; ${document.cookie}`;
+  const parts = value.split(`; ${name}=`);
+  if (parts.length === 2) return parts.pop().split(';').shift();
+  return '';
+}
+</script>
+{% endblock %}

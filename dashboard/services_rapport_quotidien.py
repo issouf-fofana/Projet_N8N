@@ -455,6 +455,90 @@ def destinataires_configures():
     return list(settings.RAPPORT_QUOTIDIEN_DESTINATAIRES)
 
 
+# Sections qui n'ont pas de détail par magasin exploitable pour un filtrage
+# par code magasin (Legend est regroupé par dépôt, Factures Sage n'a aucun
+# détail par magasin) — exclues automatiquement du récap par magasin.
+_SECTIONS_SANS_FILTRE_MAGASIN = {'legend', 'factures_sage'}
+
+
+def filtrer_sections_par_magasin(sections, codes_magasins):
+    """Restreint chaque section à ces codes magasin (filtre sur 'par_magasin'
+    par nom résolu via core.models.Magasin, donc on matche sur le nom) et
+    recalcule les totaux. Les sections sans détail par magasin exploitable
+    (Legend, Factures Sage) sont retirées plutôt que montrées non filtrées,
+    pour ne pas donner une fausse impression de filtrage."""
+    from core.models import Magasin
+
+    noms_voulus = set(
+        Magasin.objects.filter(code__in=codes_magasins).values_list('nom', flat=True)
+    )
+
+    resultat = []
+    for section in sections:
+        if not section['par_magasin']:
+            continue
+        lignes_filtrees = [m for m in section['par_magasin'] if m['nom'] in noms_voulus]
+        if not lignes_filtrees:
+            continue
+        nouvelle = dict(section)
+        nouvelle['par_magasin'] = lignes_filtrees
+        nouvelle['total'] = sum(m['total'] for m in lignes_filtrees)
+        nouvelle['integrees'] = sum(m['integrees'] for m in lignes_filtrees)
+        nouvelle['non_integrees'] = sum(m['non_integrees'] for m in lignes_filtrees)
+        if section.get('avec_statuts'):
+            nouvelle['statuts_total'] = {
+                s: sum(m['statuts_ko'][s] for m in lignes_filtrees) for s in _STATUTS_PRODUCT
+            }
+        resultat.append(nouvelle)
+    return resultat
+
+
+def construire_html_magasin(date_debut, date_fin, codes_magasins, actives=None):
+    """Variante filtrée par magasin du récap — même template/style, mais
+    seules les lignes des magasins demandés apparaissent, et les sections
+    sans détail exploitable par magasin (Legend, Factures Sage) sont
+    retirées plutôt que montrées non filtrées."""
+    sections_completes = construire_sections(date_debut, date_fin, actives=actives)
+    sections = filtrer_sections_par_magasin(sections_completes, codes_magasins)
+
+    if date_debut == date_fin:
+        periode_affichee = date_debut.strftime('%A %d/%m/%Y')
+    else:
+        periode_affichee = f"du {date_debut.strftime('%d/%m/%Y')} au {date_fin.strftime('%d/%m/%Y')}"
+
+    from core.models import Magasin
+    noms_magasins = ', '.join(
+        Magasin.objects.filter(code__in=codes_magasins).values_list('nom', flat=True)
+    ) or ', '.join(codes_magasins)
+
+    contexte = {
+        'jour_affiche': periode_affichee,
+        'sections': sections,
+        'dashboard_url': settings.SITE_URL,
+        'noms_magasins': noms_magasins,
+    }
+    return render_to_string('dashboard/emails/rapport_magasin.html', contexte), sections
+
+
+def envoyer_rapport_magasin(date_debut, date_fin, codes_magasins, destinataire, actives=None):
+    """Construit et envoie le mail filtré par magasin à un seul destinataire.
+    Lève une exception si l'envoi échoue (laissée à l'appelant de gérer)."""
+    from django.core.mail import EmailMultiAlternatives
+
+    periode_str = date_debut.isoformat() if date_debut == date_fin else f"{date_debut.isoformat()}_au_{date_fin.isoformat()}"
+    html, sections = construire_html_magasin(date_debut, date_fin, codes_magasins, actives=actives)
+    texte = construire_texte(periode_str, sections)
+
+    email = EmailMultiAlternatives(
+        subject=f"[Projet N8N] Récap magasin {periode_str}",
+        body=texte,
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        to=[destinataire],
+    )
+    email.attach_alternative(html, "text/html")
+    email.send(fail_silently=False)
+
+
 def envoyer_rapport(date_debut, destinataires, date_fin=None, actives=None):
     """Construit et envoie le mail pour ce jour (ou cette période si
     date_fin est donné) à ces destinataires. `actives` : voir
