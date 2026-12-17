@@ -1385,7 +1385,24 @@ def supervision_imports(request):
 @login_required
 def api_supervision_imports_scan(request):
     """Force un scan immédiat du dossier (sans attendre le prochain cycle
-    auto_import), pour un rafraîchissement manuel depuis l'UI."""
+    auto_import), pour un rafraîchissement manuel depuis l'UI.
+
+    scanner_imports_reussis() liste par SMB un dossier qui accumule plus de
+    80 000 fichiers depuis 2022 (le filtre par date s'applique après le
+    listing réseau, pas pendant) : c'est un appel lourd qui bloque le worker
+    Gunicorn le temps du listing. Un verrou cache (comme celui de
+    scanner_et_importer_fichiers) empêche plusieurs clics rapprochés —
+    ou plusieurs utilisateurs à la fois — de déclencher ce scan en parallèle
+    sur plusieurs workers simultanément.
+    """
+    from django.core.cache import cache as _cache
     from imports.services import scanner_imports_reussis
-    resultats = scanner_imports_reussis()
+
+    _lock_key = 'api_supervision_imports_scan_lock'
+    if not _cache.add(_lock_key, 1, 30):
+        return JsonResponse({'error': "Scan déjà en cours, réessayez dans quelques secondes."}, status=429)
+    try:
+        resultats = scanner_imports_reussis()
+    finally:
+        _cache.delete(_lock_key)
     return JsonResponse(resultats)
