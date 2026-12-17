@@ -28,6 +28,10 @@ def _par_magasin_commande(commande_model, ecart_model, ecart_fk, periode, champ_
     sur la période et le nombre non intégré (écart statut='ouvert'), pour un
     modèle de commande qui a un FK code_magasin direct (Asten, GPV) — pas
     Legend, qui n'a pas de code_magasin (voir _par_depot_legend).
+
+    Inclut aussi, par magasin, le détail des commandes non intégrées
+    (numéro, date de commande, date/heure de validation) pour investigation
+    rapide sans devoir aller chercher ailleurs.
     """
     debut, fin = periode
     filtre = {f'{champ_date}__range': (debut, fin)}
@@ -42,14 +46,23 @@ def _par_magasin_commande(commande_model, ecart_model, ecart_fk, periode, champ_
         .values_list('code_magasin', 'code_magasin__nom')
         .distinct()
     )
-    non_integrees = dict(
-        ecart_model.objects.filter(
-            statut='ouvert', **{f'{ecart_fk}__{champ_date}__range': (debut, fin)}
-        )
-        .values(f'{ecart_fk}__code_magasin')
-        .annotate(n=Count('id'))
-        .values_list(f'{ecart_fk}__code_magasin', 'n')
-    )
+    ecarts_ouverts = ecart_model.objects.filter(
+        statut='ouvert', **{f'{ecart_fk}__{champ_date}__range': (debut, fin)}
+    ).select_related(ecart_fk)
+
+    non_integrees = {}
+    detail_non_integrees = {}
+    for ecart in ecarts_ouverts:
+        commande = getattr(ecart, ecart_fk)
+        code = commande.code_magasin_id
+        non_integrees[code] = non_integrees.get(code, 0) + 1
+        detail_non_integrees.setdefault(code, []).append({
+            'numero': commande.numero_commande,
+            'date_commande': getattr(commande, champ_date.split('__')[0], None),
+            'date_validation': getattr(commande, 'date_validation', None),
+            'heure_validation': getattr(commande, 'heure_validation', None),
+        })
+
     lignes = []
     for code, total in sorted(totaux.items(), key=lambda x: -x[1]):
         ni = non_integrees.get(code, 0)
@@ -58,6 +71,7 @@ def _par_magasin_commande(commande_model, ecart_model, ecart_fk, periode, champ_
             'total': total,
             'non_integrees': ni,
             'integrees': max(0, total - ni),
+            'detail_non_integrees': detail_non_integrees.get(code, []),
         })
     return lignes
 
@@ -103,6 +117,16 @@ def _par_magasin_br(periode):
     non_integrees = dict(
         qs.filter(ic_integre=False).values('code_magasin').annotate(n=Count('id')).values_list('code_magasin', 'n')
     )
+
+    detail_non_integrees = {}
+    for br in qs.filter(ic_integre=False):
+        detail_non_integrees.setdefault(br.code_magasin_id, []).append({
+            'numero': br.numero_br,
+            'date_commande': br.date_br,
+            'date_validation': br.date_validation,
+            'heure_validation': None,
+        })
+
     lignes = []
     for code, total in sorted(totaux.items(), key=lambda x: -x[1]):
         ni = non_integrees.get(code, 0)
@@ -111,6 +135,7 @@ def _par_magasin_br(periode):
             'total': total,
             'non_integrees': ni,
             'integrees': max(0, total - ni),
+            'detail_non_integrees': detail_non_integrees.get(code, []),
         })
     return lignes
 

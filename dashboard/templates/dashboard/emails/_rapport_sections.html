@@ -91,6 +91,23 @@
               <td style="font-size:12px; padding:6px 6px; text-align:center; border-bottom:1px solid #e4d9cd;{% if forloop.last %} border-bottom:none;{% endif %} color:{% if m.non_integrees > 0 %}#b5451f{% else %}#8a8078{% endif %};">{{ m.non_integrees }}</td>
               {% endif %}
             </tr>
+            {% if m.detail_non_integrees %}
+            <tr>
+              <td colspan="{% if section.avec_statuts %}7{% else %}4{% endif %}" style="padding:2px 6px 8px 6px; border-bottom:1px solid #e4d9cd;{% if forloop.last %} border-bottom:none;{% endif %} background-color:#fbf3ef;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                  {% for d in m.detail_non_integrees %}
+                  <tr>
+                    <td style="font-size:11px; color:#b5451f; padding:2px 4px;">N° {{ d.numero }}</td>
+                    <td style="font-size:11px; color:#6b5f54; padding:2px 4px;">Créée le {{ d.date_commande|date:"d/m/Y" }}</td>
+                    <td style="font-size:11px; color:#6b5f54; padding:2px 4px;">
+                      {% if d.date_validation %}Validée le {{ d.date_validation|date:"d/m/Y" }}{% if d.heure_validation %} à {{ d.heure_validation|time:"H:i" }}{% endif %}{% else %}Non validée{% endif %}
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </table>
+              </td>
+            </tr>
+            {% endif %}
             {% endfor %}
           </table>
           {% endif %}
