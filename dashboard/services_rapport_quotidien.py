@@ -631,17 +631,25 @@ def envoyer_rapport_magasin(date_debut, date_fin, codes_magasins, destinataire, 
     from django.core.mail import EmailMultiAlternatives
 
     periode_str = date_debut.isoformat() if date_debut == date_fin else f"{date_debut.isoformat()}_au_{date_fin.isoformat()}"
+    sujet = f"[Vérification Prosuma] Récap magasin {periode_str}"
     html, sections = construire_html_magasin(date_debut, date_fin, codes_magasins, actives=actives)
     texte = construire_texte(periode_str, sections)
 
     email = EmailMultiAlternatives(
-        subject=f"[Vérification Prosuma] Récap magasin {periode_str}",
+        subject=sujet,
         body=texte,
         from_email=settings.DEFAULT_FROM_EMAIL,
         to=[destinataire],
     )
     email.attach_alternative(html, "text/html")
     email.send(fail_silently=False)
+
+    from dashboard.models import HistoriqueRapportEnvoye
+    HistoriqueRapportEnvoye.objects.create(
+        type_rapport='magasin', date_debut=date_debut, date_fin=date_fin,
+        destinataires=destinataire, magasins=', '.join(codes_magasins),
+        sujet=sujet, html=html,
+    )
 
 
 def envoyer_rapport(date_debut, destinataires, date_fin=None, actives=None):
@@ -653,14 +661,21 @@ def envoyer_rapport(date_debut, destinataires, date_fin=None, actives=None):
 
     date_fin = date_fin or date_debut
     periode_str = date_debut.isoformat() if date_debut == date_fin else f"{date_debut.isoformat()}_au_{date_fin.isoformat()}"
+    sujet = f"[Vérification Prosuma] Récap {periode_str}"
     html, sections = construire_html(date_debut, date_fin, actives=actives)
     texte = construire_texte(periode_str, sections)
 
     email = EmailMultiAlternatives(
-        subject=f"[Vérification Prosuma] Récap {periode_str}",
+        subject=sujet,
         body=texte,
         from_email=settings.DEFAULT_FROM_EMAIL,
         to=destinataires,
     )
     email.attach_alternative(html, "text/html")
     email.send(fail_silently=False)
+
+    from dashboard.models import HistoriqueRapportEnvoye
+    HistoriqueRapportEnvoye.objects.create(
+        type_rapport='global', date_debut=date_debut, date_fin=date_fin,
+        destinataires=', '.join(destinataires), sujet=sujet, html=html,
+    )

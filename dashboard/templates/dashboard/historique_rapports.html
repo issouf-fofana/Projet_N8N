@@ -1,0 +1,44 @@
+{% extends "core/base.html" %}
+{% block title %}Historique des récaps{% endblock %}
+{% block content %}
+<div style="max-width: 900px; margin: 0 auto; padding: 20px 0;">
+
+  <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; flex-wrap:wrap; gap:12px;">
+    <h3 style="margin:0;">Historique des récaps envoyés</h3>
+    <a href="{% url 'dashboard:rapport_quotidien' %}" class="btn btn-sm btn-outline-secondary">← Récap global</a>
+  </div>
+
+  <div class="alert alert-info" style="font-size:13px;">
+    Trace de chaque récap réellement envoyé (200 derniers), tel qu'il est parti — le contenu affiché ne change pas
+    même si les données sous-jacentes évoluent depuis.
+  </div>
+
+  <table class="table table-sm" id="tableHistorique">
+    <thead>
+      <tr>
+        <th>Envoyé le</th>
+        <th>Type</th>
+        <th>Période</th>
+        <th>Destinataire(s)</th>
+        <th>Magasin(s)</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for e in entrees %}
+      <tr>
+        <td>{{ e.date_envoi|date:"d/m/Y H:i" }}</td>
+        <td>{{ e.get_type_rapport_display }}</td>
+        <td>{% if e.date_debut == e.date_fin %}{{ e.date_debut|date:"d/m/Y" }}{% else %}du {{ e.date_debut|date:"d/m/Y" }} au {{ e.date_fin|date:"d/m/Y" }}{% endif %}</td>
+        <td style="max-width:280px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="{{ e.destinataires }}">{{ e.destinataires }}</td>
+        <td>{{ e.magasins|default:"—" }}</td>
+        <td><a href="{% url 'dashboard:historique_rapport_detail' e.id %}" class="btn btn-sm btn-outline-primary" target="_blank">Voir</a></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" style="color:#8a8078;">Aucun récap envoyé pour l'instant.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+</div>
+{% endblock %}

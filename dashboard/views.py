@@ -7007,3 +7007,27 @@ def api_envoyer_abonnement_magasin_maintenant(request, abonnement_id):
         return JsonResponse({'error': f"Échec de l'envoi : {e}"}, status=500)
 
     return JsonResponse({'status': 'envoye'})
+
+
+def historique_rapports(request):
+    """Liste des récaps réellement envoyés (global et par magasin), les plus
+    récents d'abord — pour retrouver facilement ce qui a été envoyé à une
+    date donnée sans fouiller les boîtes mail."""
+    from dashboard.models import HistoriqueRapportEnvoye
+
+    entrees = HistoriqueRapportEnvoye.objects.all()[:200]
+    return render(request, 'dashboard/historique_rapports.html', {'entrees': entrees})
+
+
+def historique_rapport_detail(request, entree_id):
+    """Affiche le HTML exact d'un récap déjà envoyé, tel qu'il est parti à
+    l'époque (snapshot figé, ne change pas même si les données sous-jacentes
+    changent depuis)."""
+    from django.http import Http404
+    from dashboard.models import HistoriqueRapportEnvoye
+
+    try:
+        entree = HistoriqueRapportEnvoye.objects.get(id=entree_id)
+    except HistoriqueRapportEnvoye.DoesNotExist:
+        raise Http404("Récap introuvable dans l'historique.")
+    return render(request, 'dashboard/historique_rapport_detail.html', {'entree': entree})

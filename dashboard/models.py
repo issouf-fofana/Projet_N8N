@@ -121,3 +121,41 @@ class AbonnementMagasinRapport(models.Model):
         if self.frequence == 'quotidien':
             return True
         return self.jour_semaine is not None and jour.weekday() == self.jour_semaine
+
+
+class HistoriqueRapportEnvoye(models.Model):
+    """
+    Trace chaque récap réellement envoyé (global ou par magasin) : qui,
+    quand, pour quelle période, et le HTML exact envoyé — pour retrouver
+    facilement « qu'est-ce qu'on avait envoyé le 10 décembre » sans fouiller
+    les boîtes mail de chacun. Écrit par envoyer_rapport/envoyer_rapport_magasin
+    juste après un envoi réussi (jamais sur un échec).
+    """
+    TYPE_CHOICES = [
+        ('global', 'Récap global'),
+        ('magasin', 'Récap par magasin'),
+    ]
+
+    type_rapport = models.CharField(max_length=20, choices=TYPE_CHOICES)
+    date_debut = models.DateField(verbose_name="Début de la période couverte")
+    date_fin = models.DateField(verbose_name="Fin de la période couverte")
+    destinataires = models.TextField(verbose_name="Destinataires (séparés par des virgules)")
+    magasins = models.TextField(blank=True, default='', verbose_name="Codes magasin (récap par magasin uniquement)")
+    sujet = models.CharField(max_length=255)
+    html = models.TextField(verbose_name="Contenu HTML exact envoyé")
+    date_envoi = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Historique de récap envoyé"
+        verbose_name_plural = "Historique des récaps envoyés"
+        ordering = ['-date_envoi']
+        indexes = [
+            models.Index(fields=['-date_envoi']),
+            models.Index(fields=['date_debut', 'date_fin']),
+        ]
+
+    def __str__(self):
+        return f"{self.get_type_rapport_display()} — {self.date_debut} au {self.date_fin} — {self.date_envoi:%d/%m/%Y %H:%M}"
+
+    def liste_destinataires(self):
+        return [e.strip() for e in self.destinataires.split(',') if e.strip()]
