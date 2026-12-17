@@ -29,6 +29,14 @@
             </td>
           </tr>
 
+          <!-- Formule de politesse -->
+          <tr>
+            <td style="padding:18px 32px 0 32px; background-color:#ffffff;">
+              <p style="margin:0; font-size:14px; color:#1c1917;">Bonjour à tous et à toutes,</p>
+              <p style="margin:6px 0 0 0; font-size:14px; color:#44403c;">Veuillez trouver ci-dessous le récapitulatif demandé.</p>
+            </td>
+          </tr>
+
           {% regroup sections by groupe as groupes_list %}
           {% for groupe in groupes_list %}
 
@@ -126,6 +134,13 @@
           </tr>
           {% endfor %}
           {% endfor %}
+
+          <!-- Formule de clôture -->
+          <tr>
+            <td style="padding:18px 32px 0 32px; background-color:#ffffff;">
+              <p style="margin:0; font-size:13px; color:#44403c;">Bonne journée à tous.</p>
+            </td>
+          </tr>
 
           <!-- Bouton -->
           <tr>
