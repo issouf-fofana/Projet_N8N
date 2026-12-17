@@ -1,7 +1,7 @@
 {% extends "core/base.html" %}
 {% block title %}Récap quotidien{% endblock %}
 {% block content %}
-<div style="max-width: 680px; margin: 0 auto; padding: 20px 0;">
+<div style="max-width: 820px; margin: 0 auto; padding: 20px 0;">
 
   <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:8px;">
     <h3 style="margin:0;">Récap</h3>
@@ -84,12 +84,21 @@
   </div>
 
   <div style="border:1px solid #333; border-radius:10px; overflow:hidden;">
-    <iframe id="apercuRapport" srcdoc="{{ rapport_html|force_escape }}" style="width:100%; height:1400px; border:0;"></iframe>
+    <iframe id="apercuRapport" srcdoc="{{ rapport_html|force_escape }}" style="width:100%; height:2200px; border:0;" onload="ajusterHauteurApercu(this)"></iframe>
   </div>
 
 </div>
 
 <script>
+function ajusterHauteurApercu(iframe) {
+  try {
+    const hauteur = iframe.contentWindow.document.documentElement.scrollHeight;
+    if (hauteur > 0) iframe.style.height = (hauteur + 20) + 'px';
+  } catch (e) {
+    // srcdoc same-origin : ne devrait pas échouer, mais on garde la hauteur fixe en secours
+  }
+}
+
 function envoyerRapportManuel() {
   const btn = document.getElementById('btnEnvoyerRapport');
   const statut = document.getElementById('statutEnvoiRapport');
