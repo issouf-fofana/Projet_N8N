@@ -625,6 +625,25 @@ def construire_html_magasin(date_debut, date_fin, codes_magasins, actives=None):
     return render_to_string('dashboard/emails/rapport_magasin.html', contexte), sections
 
 
+def _joindre_logo(email_msg):
+    """Attache le favicon en pièce jointe inline (Content-ID), pour que
+    l'en-tête du mail puisse l'afficher via <img src="cid:logo_prosuma">
+    sans dépendre d'un hébergement public de /static/ (non garanti en prod)."""
+    import os
+    import email.message as email_message
+
+    chemin = os.path.join(settings.BASE_DIR, 'core', 'static', 'core', 'favicon.png')
+    try:
+        with open(chemin, 'rb') as f:
+            contenu = f.read()
+    except OSError:
+        return
+
+    logo = email_message.MIMEPart()
+    logo.set_content(contenu, maintype='image', subtype='png', disposition='inline', cid='<logo_prosuma>')
+    email_msg.attach(logo)
+
+
 def envoyer_rapport_magasin(date_debut, date_fin, codes_magasins, destinataire, actives=None):
     """Construit et envoie le mail filtré par magasin à un seul destinataire.
     Lève une exception si l'envoi échoue (laissée à l'appelant de gérer)."""
@@ -642,6 +661,7 @@ def envoyer_rapport_magasin(date_debut, date_fin, codes_magasins, destinataire, 
         to=[destinataire],
     )
     email.attach_alternative(html, "text/html")
+    _joindre_logo(email)
     email.send(fail_silently=False)
 
     from dashboard.models import HistoriqueRapportEnvoye
@@ -672,6 +692,7 @@ def envoyer_rapport(date_debut, destinataires, date_fin=None, actives=None):
         to=destinataires,
     )
     email.attach_alternative(html, "text/html")
+    _joindre_logo(email)
     email.send(fail_silently=False)
 
     from dashboard.models import HistoriqueRapportEnvoye
