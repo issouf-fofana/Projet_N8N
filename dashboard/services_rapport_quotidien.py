@@ -258,6 +258,17 @@ def construire_texte(jour_str, sections):
     return "\n".join(lignes_txt)
 
 
+def destinataires_configures():
+    """Liste des destinataires actifs : la config en base si elle existe et
+    n'est pas vide, sinon RAPPORT_QUOTIDIEN_DESTINATAIRES (.env)."""
+    from dashboard.models import RapportQuotidienConfig
+
+    config = RapportQuotidienConfig.objects.order_by('-date_modification').first()
+    if config and config.liste_destinataires():
+        return config.liste_destinataires()
+    return list(settings.RAPPORT_QUOTIDIEN_DESTINATAIRES)
+
+
 def envoyer_rapport(jour, destinataires):
     """Construit et envoie le mail pour cette date à ces destinataires.
     Lève une exception si l'envoi échoue (laissée à l'appelant de gérer)."""

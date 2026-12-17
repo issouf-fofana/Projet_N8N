@@ -6761,7 +6761,7 @@ def rapport_quotidien(request):
     mail envoyé par cron) — permet de voir le récap du jour depuis l'UI même
     si le mail automatique n'est pas passé, et de renvoyer manuellement."""
     from datetime import date as _date
-    from dashboard.services_rapport_quotidien import construire_html
+    from dashboard.services_rapport_quotidien import construire_html, destinataires_configures
 
     jour_str = request.GET.get('date', '').strip()
     try:
@@ -6773,7 +6773,7 @@ def rapport_quotidien(request):
     return render(request, 'dashboard/rapport_quotidien_preview.html', {
         'jour': jour.isoformat(),
         'rapport_html': html,
-        'destinataires_configures': settings.RAPPORT_QUOTIDIEN_DESTINATAIRES,
+        'destinataires_configures': destinataires_configures(),
     })
 
 
@@ -6782,7 +6782,7 @@ def api_envoyer_rapport_quotidien(request):
     """Envoi manuel du récap quotidien (bouton de secours si le cron de
     16h30 n'est pas passé, ou pour renvoyer une date précise)."""
     from datetime import date as _date
-    from dashboard.services_rapport_quotidien import envoyer_rapport
+    from dashboard.services_rapport_quotidien import destinataires_configures, envoyer_rapport
 
     jour_str = request.POST.get('date', '').strip()
     try:
@@ -6792,10 +6792,11 @@ def api_envoyer_rapport_quotidien(request):
 
     destinataires_raw = request.POST.get('destinataires', '').strip()
     destinataires = [e.strip() for e in destinataires_raw.split(',') if e.strip()] \
-        or settings.RAPPORT_QUOTIDIEN_DESTINATAIRES
+        or destinataires_configures()
     if not destinataires:
         return JsonResponse({
-            'error': "Aucun destinataire configuré (RAPPORT_QUOTIDIEN_DESTINATAIRES dans .env)."
+            'error': "Aucun destinataire configuré. Ajoutez-en depuis cette page, "
+                     "ou via RAPPORT_QUOTIDIEN_DESTINATAIRES dans .env."
         }, status=400)
 
     try:
@@ -6804,3 +6805,22 @@ def api_envoyer_rapport_quotidien(request):
         return JsonResponse({'error': f"Échec de l'envoi : {e}"}, status=500)
 
     return JsonResponse({'status': 'sent', 'destinataires': destinataires, 'date': jour.isoformat()})
+
+
+@require_http_methods(["POST"])
+def api_enregistrer_destinataires_rapport(request):
+    """Sauvegarde la liste de destinataires du récap quotidien depuis l'UI,
+    utilisée ensuite par le cron de 16h30 et l'envoi manuel."""
+    from dashboard.models import RapportQuotidienConfig
+
+    destinataires_raw = request.POST.get('destinataires', '').strip()
+    emails = [e.strip() for e in destinataires_raw.split(',') if e.strip()]
+
+    import re
+    email_re = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+    invalides = [e for e in emails if not email_re.match(e)]
+    if invalides:
+        return JsonResponse({'error': f"Email(s) invalide(s) : {', '.join(invalides)}"}, status=400)
+
+    RapportQuotidienConfig.objects.create(destinataires=', '.join(emails))
+    return JsonResponse({'status': 'saved', 'destinataires': emails})

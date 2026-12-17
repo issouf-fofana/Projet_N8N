@@ -9,10 +9,9 @@ dashboard/services_rapport_quotidien.py et dashboard/views.py::rapport_quotidien
 """
 from datetime import date
 
-from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
-from dashboard.services_rapport_quotidien import envoyer_rapport
+from dashboard.services_rapport_quotidien import destinataires_configures, envoyer_rapport
 
 
 class Command(BaseCommand):
@@ -25,7 +24,7 @@ class Command(BaseCommand):
         )
         parser.add_argument(
             '--destinataires', default='',
-            help="Liste d'emails séparés par virgule (défaut : settings.RAPPORT_QUOTIDIEN_DESTINATAIRES)"
+            help="Liste d'emails séparés par virgule (défaut : config UI, sinon settings.RAPPORT_QUOTIDIEN_DESTINATAIRES)"
         )
 
     def handle(self, *args, **options):
@@ -33,11 +32,11 @@ class Command(BaseCommand):
         jour = date.fromisoformat(jour_str)
 
         destinataires = [e.strip() for e in options['destinataires'].split(',') if e.strip()] \
-            or settings.RAPPORT_QUOTIDIEN_DESTINATAIRES
+            or destinataires_configures()
         if not destinataires:
             raise CommandError(
-                "Aucun destinataire : configurez RAPPORT_QUOTIDIEN_DESTINATAIRES "
-                "dans .env (adresses séparées par des virgules), ou passez --destinataires."
+                "Aucun destinataire : configurez-les depuis /dashboard/rapport-quotidien/, "
+                "ou RAPPORT_QUOTIDIEN_DESTINATAIRES dans .env, ou passez --destinataires."
             )
 
         envoyer_rapport(jour, destinataires)

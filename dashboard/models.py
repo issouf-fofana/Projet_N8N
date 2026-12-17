@@ -24,3 +24,27 @@ class AIKnowledgeEntry(models.Model):
 
     def __str__(self):
         return self.question[:80]
+
+
+class RapportQuotidienConfig(models.Model):
+    """
+    Configuration du récap quotidien par email (destinataires), modifiable
+    depuis l'UI (/dashboard/rapport-quotidien/). Une seule ligne utilisée
+    (la plus récente). Si vide/absente, on retombe sur la variable
+    d'environnement RAPPORT_QUOTIDIEN_DESTINATAIRES (settings.py).
+    """
+    destinataires = models.TextField(
+        blank=True, default='',
+        verbose_name="Destinataires (emails séparés par des virgules)",
+    )
+    date_modification = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Configuration récap quotidien"
+        verbose_name_plural = "Configuration récap quotidien"
+
+    def __str__(self):
+        return f"Config récap quotidien ({self.date_modification:%Y-%m-%d %H:%M})"
+
+    def liste_destinataires(self):
+        return [e.strip() for e in self.destinataires.split(',') if e.strip()]

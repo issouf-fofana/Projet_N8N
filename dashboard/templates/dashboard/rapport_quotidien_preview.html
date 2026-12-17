@@ -12,13 +12,29 @@
   </div>
 
   <div class="alert alert-info" style="font-size:13px;">
-    Ce récap est envoyé automatiquement chaque jour à 16h30 par email
-    {% if destinataires_configures %}
-      (<strong>{{ destinataires_configures|join:", " }}</strong>).
-    {% else %}
-      — <strong>aucun destinataire n'est configuré</strong> (RAPPORT_QUOTIDIEN_DESTINATAIRES dans .env).
-    {% endif %}
+    Ce récap est envoyé automatiquement chaque jour à 16h30 par email.
     Si l'envoi automatique n'est pas passé, utilisez le bouton ci-dessous pour l'envoyer manuellement.
+  </div>
+
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-body" style="padding:14px;">
+      <label for="inputDestinataires" style="font-size:13px; font-weight:600; display:block; margin-bottom:6px;">
+        Destinataires du récap (emails séparés par des virgules)
+      </label>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <input type="text" id="inputDestinataires" class="form-control form-control-sm"
+               style="flex:1; min-width:280px;"
+               value="{{ destinataires_configures|join:', ' }}"
+               placeholder="ex: alice@prosuma.ci, bob@prosuma.ci">
+        <button type="button" class="btn btn-sm btn-outline-primary" onclick="enregistrerDestinataires()">
+          Enregistrer
+        </button>
+      </div>
+      {% if not destinataires_configures %}
+        <div style="font-size:12px; color:#dc2626; margin-top:6px;">Aucun destinataire configuré pour l'instant.</div>
+      {% endif %}
+      <span id="statutDestinataires" style="font-size:12px; margin-left:4px;"></span>
+    </div>
   </div>
 
   <div style="margin-bottom:16px;">
@@ -65,6 +81,37 @@ function envoyerRapportManuel() {
   })
   .catch(err => {
     btn.disabled = false;
+    statut.textContent = '✗ Erreur réseau : ' + err;
+    statut.style.color = '#dc2626';
+  });
+}
+
+function enregistrerDestinataires() {
+  const input = document.getElementById('inputDestinataires');
+  const statut = document.getElementById('statutDestinataires');
+
+  statut.textContent = 'Enregistrement…';
+  statut.style.color = '#888';
+
+  const form = new FormData();
+  form.append('destinataires', input.value);
+
+  fetch("{% url 'dashboard:api_enregistrer_destinataires_rapport' %}", {
+    method: 'POST',
+    headers: {'X-CSRFToken': getCookie('csrftoken')},
+    body: form,
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.error) {
+      statut.textContent = '✗ ' + data.error;
+      statut.style.color = '#dc2626';
+    } else {
+      statut.textContent = '✓ Enregistré';
+      statut.style.color = '#10b981';
+    }
+  })
+  .catch(err => {
     statut.textContent = '✗ Erreur réseau : ' + err;
     statut.style.color = '#dc2626';
   });
