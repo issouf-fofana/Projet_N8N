@@ -487,6 +487,27 @@ def calculer_resume_executif(sections):
     return points_attention
 
 
+def calculer_synthese_globale(sections):
+    """Tableau de synthèse une-ligne-par-section (total / intégré / non
+    intégré / %), affiché systématiquement en tête du mail — pas seulement
+    les sections en alerte — pour voir d'un coup d'œil l'état de chaque
+    système (Asten, GPV, Legend, BR, Factures...), même quand tout va bien."""
+    lignes = []
+    for s in sections:
+        total = s.get('total', 0)
+        ni = s.get('non_integrees', 0)
+        integrees = s.get('integrees', 0)
+        taux_pct = round((ni / total) * 100, 1) if total > 0 else 0
+        lignes.append({
+            'titre': s['titre'],
+            'total': total,
+            'integrees': integrees,
+            'non_integrees': ni,
+            'taux_pct': taux_pct,
+        })
+    return lignes
+
+
 def construire_html(date_debut, date_fin=None, actives=None):
     """Rend le template email pour cette période — réutilisé par la commande
     cron (un seul jour) et par la page de prévisualisation web (jour ou
@@ -502,6 +523,7 @@ def construire_html(date_debut, date_fin=None, actives=None):
         'sections': sections,
         'dashboard_url': settings.SITE_URL,
         'points_attention': calculer_resume_executif(sections),
+        'synthese_globale': calculer_synthese_globale(sections),
     }
     return render_to_string('dashboard/emails/rapport_quotidien.html', contexte), sections
 
@@ -598,6 +620,7 @@ def construire_html_magasin(date_debut, date_fin, codes_magasins, actives=None):
         'dashboard_url': settings.SITE_URL,
         'noms_magasins': noms_magasins,
         'points_attention': calculer_resume_executif(sections),
+        'synthese_globale': calculer_synthese_globale(sections),
     }
     return render_to_string('dashboard/emails/rapport_magasin.html', contexte), sections
 
