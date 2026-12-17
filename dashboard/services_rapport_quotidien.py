@@ -631,7 +631,7 @@ def envoyer_rapport_magasin(date_debut, date_fin, codes_magasins, destinataire, 
     from django.core.mail import EmailMultiAlternatives
 
     periode_str = date_debut.isoformat() if date_debut == date_fin else f"{date_debut.isoformat()}_au_{date_fin.isoformat()}"
-    sujet = f"[Vérification Prosuma] Récap magasin {periode_str}"
+    sujet = f"[Vérification des Flux Asten] Récap magasin {periode_str}"
     html, sections = construire_html_magasin(date_debut, date_fin, codes_magasins, actives=actives)
     texte = construire_texte(periode_str, sections)
 
@@ -661,7 +661,7 @@ def envoyer_rapport(date_debut, destinataires, date_fin=None, actives=None):
 
     date_fin = date_fin or date_debut
     periode_str = date_debut.isoformat() if date_debut == date_fin else f"{date_debut.isoformat()}_au_{date_fin.isoformat()}"
-    sujet = f"[Vérification Prosuma] Récap {periode_str}"
+    sujet = f"[Vérification des Flux Asten] Récap {periode_str}"
     html, sections = construire_html(date_debut, date_fin, actives=actives)
     texte = construire_texte(periode_str, sections)
 

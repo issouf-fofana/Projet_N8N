@@ -276,7 +276,7 @@ EMAIL_PORT = config('EMAIL_PORT', default=25, cast=int)
 EMAIL_USE_TLS = config('EMAIL_USE_TLS', default=False, cast=bool)
 EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='')
 EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
-DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default='Vérification Prosuma <projet-n8n@proservexecut.prosuma.lan>')
+DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default='Vérification des Flux Asten <projet-n8n@proservexecut.prosuma.lan>')
 
 # Destinataires du rapport quotidien, liste modifiable sans toucher au code :
 # variable d'environnement RAPPORT_QUOTIDIEN_DESTINATAIRES, adresses séparées
