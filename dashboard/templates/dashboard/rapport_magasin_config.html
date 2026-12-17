@@ -1,6 +1,50 @@
 {% extends "core/base.html" %}
 {% block title %}Récap par magasin{% endblock %}
 {% block content %}
+<style>
+.menu-select-wrap { position: relative; }
+.menu-select-trigger {
+  width: 100%;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  padding: 8px 12px;
+  background: #fff;
+  border: 1px solid #d8d0c8;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: left;
+  color: #3a332c;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.menu-select-trigger:hover { border-color: #b8ac9e; }
+.menu-select-trigger.ouvert { border-color: #6b4c35; box-shadow: 0 0 0 3px rgba(107,76,53,.12); }
+.menu-select-chevron { font-size: 11px; color: #8a8078; transition: transform .15s ease; }
+.menu-select-trigger.ouvert .menu-select-chevron { transform: rotate(180deg); }
+.menu-select-panel {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  background: #fff;
+  border: 1px solid #d8d0c8;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.12);
+  padding: 10px 12px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.menu-select-option {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12.5px;
+  padding: 6px 4px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color .1s ease;
+}
+.menu-select-option:hover { background: #f5efe8; }
+</style>
 <div style="max-width: 900px; margin: 0 auto; padding: 20px 0;">
 
   <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
@@ -20,17 +64,25 @@
         Configurée une seule fois ici, cette sélection s'applique automatiquement à tous les abonnements magasin
         qui n'ont pas été personnalisés individuellement (pas à « Tous les magasins » / admin).
       </p>
-      <div id="sectionsDefautMagasin" style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:10px;">
-        {% for sid, titre in sections_disponibles %}
-        <label style="display:flex; align-items:center; gap:6px; font-size:12.5px; cursor:pointer;">
-          <input type="checkbox" class="case-section-defaut" value="{{ sid }}" {% if not sections_defaut or sid in sections_defaut %}checked{% endif %}>
-          {{ titre }}
-        </label>
-        {% endfor %}
+      <div class="menu-select-wrap" style="margin-bottom:12px; max-width:420px;">
+        <button type="button" class="menu-select-trigger" id="triggerSectionsDefaut" onclick="toggleMenuSelect('sectionsDefautMagasin', 'triggerSectionsDefaut')">
+          <span id="labelSectionsDefaut">Chargement…</span>
+          <span class="menu-select-chevron">▾</span>
+        </button>
+        <div id="sectionsDefautMagasin" class="menu-select-panel" style="display:none;">
+          {% for sid, titre in sections_disponibles %}
+          <label class="menu-select-option">
+            <input type="checkbox" class="case-section-defaut" value="{{ sid }}" {% if not sections_defaut or sid in sections_defaut %}checked{% endif %} onchange="majLabelMenuSelect('sectionsDefautMagasin', 'labelSectionsDefaut', 'section(s) par défaut')">
+            {{ titre }}
+          </label>
+          {% endfor %}
+        </div>
       </div>
-      <button type="button" class="btn btn-sm btn-outline-primary" onclick="enregistrerSectionsDefaut(false)">Enregistrer par défaut</button>
-      <button type="button" class="btn btn-sm btn-outline-secondary" onclick="enregistrerSectionsDefaut(true)">Enregistrer et appliquer à tous les abonnements existants</button>
-      <span id="statutSectionsDefaut" style="font-size:12px; margin-left:8px;"></span>
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <button type="button" class="btn btn-sm btn-outline-primary" onclick="enregistrerSectionsDefaut(false)">Enregistrer par défaut</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="enregistrerSectionsDefaut(true)">Enregistrer et appliquer à tous les abonnements existants</button>
+        <span id="statutSectionsDefaut" style="font-size:12px;"></span>
+      </div>
     </div>
   </div>
 
@@ -66,13 +118,19 @@
           Personnaliser les sections pour ce destinataire
         </label>
         <div style="font-size:11px; color:#8a8078; margin:4px 0 8px;">Par défaut, ce destinataire reçoit les sections définies dans « Sections par défaut pour les magasins » ci-dessus. Cochez pour choisir des sections différentes, propres à ce destinataire.</div>
-        <div id="nouvellesSections" style="display:none; gap:12px; flex-wrap:wrap;">
-          {% for sid, titre in sections_disponibles %}
-          <label style="display:flex; align-items:center; gap:6px; font-size:12.5px; cursor:pointer;">
-            <input type="checkbox" class="case-nouvelle-section" value="{{ sid }}" checked>
-            {{ titre }}
-          </label>
-          {% endfor %}
+        <div id="blocNouvellesSections" class="menu-select-wrap" style="display:none; max-width:420px;">
+          <button type="button" class="menu-select-trigger" id="triggerNouvellesSections" onclick="toggleMenuSelect('nouvellesSections', 'triggerNouvellesSections')">
+            <span id="labelNouvellesSections">Toutes les sections</span>
+            <span class="menu-select-chevron">▾</span>
+          </button>
+          <div id="nouvellesSections" class="menu-select-panel" style="display:none;">
+            {% for sid, titre in sections_disponibles %}
+            <label class="menu-select-option">
+              <input type="checkbox" class="case-nouvelle-section" value="{{ sid }}" checked onchange="majLabelMenuSelect('nouvellesSections', 'labelNouvellesSections', 'section(s) sélectionnée(s)')">
+              {{ titre }}
+            </label>
+            {% endfor %}
+          </div>
         </div>
       </div>
 
@@ -155,8 +213,43 @@ function toggleTousMagasins() {
 
 function togglePersonnaliserSections() {
   const personnalise = document.getElementById('personnaliserSections').checked;
-  document.getElementById('nouvellesSections').style.display = personnalise ? 'flex' : 'none';
+  document.getElementById('blocNouvellesSections').style.display = personnalise ? 'block' : 'none';
 }
+
+function toggleMenuSelect(panelId, triggerId) {
+  const panel = document.getElementById(panelId);
+  const trigger = document.getElementById(triggerId);
+  const ouvert = panel.style.display === 'block';
+  document.querySelectorAll('.menu-select-panel').forEach(p => { if (p.id !== panelId) p.style.display = 'none'; });
+  document.querySelectorAll('.menu-select-trigger').forEach(t => { if (t.id !== triggerId) t.classList.remove('ouvert'); });
+  panel.style.display = ouvert ? 'none' : 'block';
+  trigger.classList.toggle('ouvert', !ouvert);
+}
+
+document.addEventListener('click', function (e) {
+  if (!e.target.closest('.menu-select-wrap')) {
+    document.querySelectorAll('.menu-select-panel').forEach(p => p.style.display = 'none');
+    document.querySelectorAll('.menu-select-trigger').forEach(t => t.classList.remove('ouvert'));
+  }
+});
+
+function majLabelMenuSelect(panelId, labelId, suffixe) {
+  const total = document.querySelectorAll(`#${panelId} input[type=checkbox]`).length;
+  const cochees = document.querySelectorAll(`#${panelId} input[type=checkbox]:checked`).length;
+  const label = document.getElementById(labelId);
+  if (cochees === total) {
+    label.textContent = 'Toutes les sections';
+  } else if (cochees === 0) {
+    label.textContent = 'Aucune section sélectionnée';
+  } else {
+    label.textContent = `${cochees} ${suffixe}`;
+  }
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  majLabelMenuSelect('sectionsDefautMagasin', 'labelSectionsDefaut', 'section(s) par défaut');
+  majLabelMenuSelect('nouvellesSections', 'labelNouvellesSections', 'section(s) sélectionnée(s)');
+});
 
 function enregistrerSectionsDefaut(appliquerATous) {
   const sections = Array.from(document.querySelectorAll('.case-section-defaut:checked')).map(c => c.value);
