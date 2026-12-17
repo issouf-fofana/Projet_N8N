@@ -538,7 +538,7 @@ def envoyer_rapport_magasin(date_debut, date_fin, codes_magasins, destinataire, 
     texte = construire_texte(periode_str, sections)
 
     email = EmailMultiAlternatives(
-        subject=f"[Projet N8N] Récap magasin {periode_str}",
+        subject=f"[Vérification Prosuma] Récap magasin {periode_str}",
         body=texte,
         from_email=settings.DEFAULT_FROM_EMAIL,
         to=[destinataire],
@@ -560,7 +560,7 @@ def envoyer_rapport(date_debut, destinataires, date_fin=None, actives=None):
     texte = construire_texte(periode_str, sections)
 
     email = EmailMultiAlternatives(
-        subject=f"[Projet N8N] Récap {periode_str}",
+        subject=f"[Vérification Prosuma] Récap {periode_str}",
         body=texte,
         from_email=settings.DEFAULT_FROM_EMAIL,
         to=destinataires,
