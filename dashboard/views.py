@@ -6821,8 +6821,8 @@ def api_envoyer_rapport_quotidien(request):
                      "ou via RAPPORT_QUOTIDIEN_DESTINATAIRES dans .env."
         }, status=400)
 
-    sections_raw = request.POST.get('sections', '').strip()
-    actives = set(s.strip() for s in sections_raw.split(',') if s.strip()) if sections_raw else None
+    sections_list = request.POST.getlist('sections')
+    actives = set(sections_list) if sections_list else None
 
     try:
         envoyer_rapport(date_debut, destinataires, date_fin=date_fin, actives=actives)
