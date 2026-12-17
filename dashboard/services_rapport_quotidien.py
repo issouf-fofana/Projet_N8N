@@ -187,8 +187,8 @@ SECTIONS_DISPONIBLES = [
 # qu'une personne qui ne connaît pas le système comprenne ce que représentent
 # les chiffres (demande explicite : le mail doit être compréhensible seul).
 DESCRIPTIONS_SECTIONS = {
-    'asten': "Commandes passées via Asten pour les magasins ci-dessous. « Intégrée » = commande bien remontée et traitée ; « non intégrée » = en attente ou en anomalie, à vérifier.",
-    'gpv': "Commandes passées via le système GPV. Mêmes notions qu'Asten : intégrée = traitée, non intégrée = à vérifier.",
+    'asten': "Commandes passées via Asten pour les magasins ci-dessous. « Intégrée » = commande bien remontée dans le système (arrivée à l'entrepôt) — elle peut ne pas être encore traitée derrière ; « non intégrée » = pas encore remontée ou en anomalie, à vérifier.",
+    'gpv': "Commandes passées via le système GPV. Mêmes notions qu'Asten : intégrée = bien remontée (pas forcément traitée), non intégrée = à vérifier.",
     'legend': "Commandes passées via Legend, regroupées par dépôt d'origine (ce système ne rattache pas directement à un magasin).",
     'br': "Bons de Réception Asten : confirmation de réception de marchandise en magasin. Non intégré = le BR n'a pas encore été rapproché de la commande correspondante.",
     'factures_asten': "Factures fournisseurs Asten rapprochées avec les commandes. Non intégrée = facture reçue mais pas encore validée/rapprochée.",
