@@ -1,4 +1,5 @@
 from django.shortcuts import render, redirect
+from django.templatetags.static import static
 from django.contrib import messages
 from django.http import JsonResponse, HttpResponse
 from django.views.decorators.http import require_http_methods
@@ -6781,6 +6782,9 @@ def rapport_quotidien(request):
 
     actives = sections_actives()
     html, _sections = construire_html(date_debut, date_fin, actives=actives)
+    # Dans l'aperçu web, "cid:logo_prosuma" (réservé à la pièce jointe inline
+    # du vrai mail) ne résout rien : on le remplace par l'URL statique.
+    html = html.replace('cid:logo_prosuma', static('core/favicon.png'))
     return render(request, 'dashboard/rapport_quotidien_preview.html', {
         'date_debut': date_debut.isoformat(),
         'date_fin': date_fin.isoformat(),
@@ -7082,4 +7086,7 @@ def historique_rapport_detail(request, entree_id):
         entree = HistoriqueRapportEnvoye.objects.get(id=entree_id)
     except HistoriqueRapportEnvoye.DoesNotExist:
         raise Http404("Récap introuvable dans l'historique.")
+    # "cid:logo_prosuma" n'est résolu que dans le vrai mail (pièce jointe
+    # inline) : dans cet aperçu web, on le remplace par l'URL statique.
+    entree.html = entree.html.replace('cid:logo_prosuma', static('core/favicon.png'))
     return render(request, 'dashboard/historique_rapport_detail.html', {'entree': entree})
