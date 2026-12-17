@@ -28,14 +28,20 @@ class AIKnowledgeEntry(models.Model):
 
 class RapportQuotidienConfig(models.Model):
     """
-    Configuration du récap quotidien par email (destinataires), modifiable
-    depuis l'UI (/dashboard/rapport-quotidien/). Une seule ligne utilisée
-    (la plus récente). Si vide/absente, on retombe sur la variable
-    d'environnement RAPPORT_QUOTIDIEN_DESTINATAIRES (settings.py).
+    Configuration du récap quotidien par email (destinataires + sections
+    incluses), modifiable depuis l'UI (/dashboard/rapport-quotidien/). Une
+    seule ligne utilisée (la plus récente). Si destinataires est vide/absent,
+    on retombe sur RAPPORT_QUOTIDIEN_DESTINATAIRES (settings.py) ; si
+    sections est vide/absent, toutes les sections sont actives (voir
+    dashboard/services_rapport_quotidien.py::sections_actives).
     """
     destinataires = models.TextField(
         blank=True, default='',
         verbose_name="Destinataires (emails séparés par des virgules)",
+    )
+    sections = models.TextField(
+        blank=True, default='',
+        verbose_name="Identifiants de sections actives (séparés par des virgules)",
     )
     date_modification = models.DateTimeField(auto_now=True)
 

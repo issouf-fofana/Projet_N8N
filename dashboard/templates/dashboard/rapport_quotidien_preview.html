@@ -49,6 +49,29 @@
     </div>
   </div>
 
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-body" style="padding:14px;">
+      <label style="font-size:13px; font-weight:600; display:block; margin-bottom:8px;">
+        Sections incluses dans le récap
+      </label>
+      <div id="listeSections" style="display:flex; gap:14px; flex-wrap:wrap; margin-bottom:10px;">
+        {% for s in sections_disponibles %}
+          <label style="display:flex; align-items:center; gap:6px; font-size:13px; cursor:pointer;">
+            <input type="checkbox" class="case-section" value="{{ s.id }}" {% if s.actif %}checked{% endif %}>
+            {{ s.titre }}
+          </label>
+        {% endfor %}
+      </div>
+      <button type="button" class="btn btn-sm btn-outline-primary" onclick="enregistrerSections()">
+        Enregistrer la sélection
+      </button>
+      <span id="statutSections" style="font-size:12px; margin-left:8px;"></span>
+      <div style="font-size:11.5px; color:#8a8078; margin-top:6px;">
+        Utilisé par l'envoi automatique de 16h30 et l'envoi manuel ci-dessous.
+      </div>
+    </div>
+  </div>
+
   <div style="margin-bottom:16px;">
     <button id="btnEnvoyerRapport" class="btn btn-primary" onclick="envoyerRapportManuel()">
       Envoyer ce récap par email maintenant
@@ -76,6 +99,7 @@ function envoyerRapportManuel() {
   const form = new FormData();
   form.append('date_debut', dateDebut);
   form.append('date_fin', dateFin);
+  document.querySelectorAll('.case-section:checked').forEach(c => form.append('sections', c.value));
 
   fetch("{% url 'dashboard:api_envoyer_rapport_quotidien' %}", {
     method: 'POST',
@@ -138,6 +162,35 @@ function enregistrerDestinataires() {
         span.textContent = "Aucun destinataire configuré pour l'instant — ajoutez-en ci-dessous.";
         liste.appendChild(span);
       }
+    }
+  })
+  .catch(err => {
+    statut.textContent = '✗ Erreur réseau : ' + err;
+    statut.style.color = '#dc2626';
+  });
+}
+
+function enregistrerSections() {
+  const statut = document.getElementById('statutSections');
+  statut.textContent = 'Enregistrement…';
+  statut.style.color = '#888';
+
+  const form = new FormData();
+  document.querySelectorAll('.case-section:checked').forEach(c => form.append('sections', c.value));
+
+  fetch("{% url 'dashboard:api_enregistrer_sections_rapport' %}", {
+    method: 'POST',
+    headers: {'X-CSRFToken': getCookie('csrftoken')},
+    body: form,
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.error) {
+      statut.textContent = '✗ ' + data.error;
+      statut.style.color = '#dc2626';
+    } else {
+      statut.textContent = '✓ Enregistré';
+      statut.style.color = '#10b981';
     }
   })
   .catch(err => {

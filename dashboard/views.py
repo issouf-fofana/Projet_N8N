@@ -6762,7 +6762,9 @@ def rapport_quotidien(request):
     l'UI même si le mail automatique n'est pas passé, et de renvoyer
     manuellement."""
     from datetime import date as _date
-    from dashboard.services_rapport_quotidien import construire_html, destinataires_configures
+    from dashboard.services_rapport_quotidien import (
+        construire_html, destinataires_configures, sections_actives, SECTIONS_DISPONIBLES,
+    )
 
     def _parse_date(valeur, defaut):
         valeur = (valeur or '').strip()
@@ -6777,12 +6779,16 @@ def rapport_quotidien(request):
     if date_fin < date_debut:
         date_debut, date_fin = date_fin, date_debut
 
-    html, _sections = construire_html(date_debut, date_fin)
+    actives = sections_actives()
+    html, _sections = construire_html(date_debut, date_fin, actives=actives)
     return render(request, 'dashboard/rapport_quotidien_preview.html', {
         'date_debut': date_debut.isoformat(),
         'date_fin': date_fin.isoformat(),
         'rapport_html': html,
         'destinataires_configures': destinataires_configures(),
+        'sections_disponibles': [
+            {'id': sid, 'titre': titre, 'actif': sid in actives} for sid, titre in SECTIONS_DISPONIBLES
+        ],
     })
 
 
@@ -6815,8 +6821,11 @@ def api_envoyer_rapport_quotidien(request):
                      "ou via RAPPORT_QUOTIDIEN_DESTINATAIRES dans .env."
         }, status=400)
 
+    sections_raw = request.POST.get('sections', '').strip()
+    actives = set(s.strip() for s in sections_raw.split(',') if s.strip()) if sections_raw else None
+
     try:
-        envoyer_rapport(date_debut, destinataires, date_fin=date_fin)
+        envoyer_rapport(date_debut, destinataires, date_fin=date_fin, actives=actives)
     except Exception as e:
         return JsonResponse({'error': f"Échec de l'envoi : {e}"}, status=500)
 
@@ -6826,10 +6835,21 @@ def api_envoyer_rapport_quotidien(request):
     })
 
 
+def _config_rapport_courante():
+    """Config actuelle du récap (dernière ligne), ou une instance vide si
+    aucune n'existe encore — jamais sauvegardée telle quelle, juste un
+    point de départ pour ne modifier qu'un seul champ à la fois."""
+    from dashboard.models import RapportQuotidienConfig
+
+    return RapportQuotidienConfig.objects.order_by('-date_modification').first() \
+        or RapportQuotidienConfig()
+
+
 @require_http_methods(["POST"])
 def api_enregistrer_destinataires_rapport(request):
     """Sauvegarde la liste de destinataires du récap quotidien depuis l'UI,
-    utilisée ensuite par le cron de 16h30 et l'envoi manuel."""
+    utilisée ensuite par le cron de 16h30 et l'envoi manuel. Préserve la
+    sélection de sections déjà enregistrée (nouvelle ligne, mêmes sections)."""
     from dashboard.models import RapportQuotidienConfig
 
     destinataires_raw = request.POST.get('destinataires', '').strip()
@@ -6841,5 +6861,22 @@ def api_enregistrer_destinataires_rapport(request):
     if invalides:
         return JsonResponse({'error': f"Email(s) invalide(s) : {', '.join(invalides)}"}, status=400)
 
-    RapportQuotidienConfig.objects.create(destinataires=', '.join(emails))
+    sections_actuelles = _config_rapport_courante().sections
+    RapportQuotidienConfig.objects.create(destinataires=', '.join(emails), sections=sections_actuelles)
     return JsonResponse({'status': 'saved', 'destinataires': emails})
+
+
+@require_http_methods(["POST"])
+def api_enregistrer_sections_rapport(request):
+    """Sauvegarde la sélection de sections à inclure dans le récap (cases à
+    cocher de l'UI), utilisée ensuite par le cron de 16h30 et l'envoi
+    manuel. Préserve les destinataires déjà enregistrés."""
+    from dashboard.models import RapportQuotidienConfig
+    from dashboard.services_rapport_quotidien import SECTIONS_DISPONIBLES
+
+    ids_valides = {sid for sid, _ in SECTIONS_DISPONIBLES}
+    sections = [s for s in request.POST.getlist('sections') if s in ids_valides]
+
+    destinataires_actuels = _config_rapport_courante().destinataires
+    RapportQuotidienConfig.objects.create(destinataires=destinataires_actuels, sections=', '.join(sections))
+    return JsonResponse({'status': 'saved', 'sections': sections})

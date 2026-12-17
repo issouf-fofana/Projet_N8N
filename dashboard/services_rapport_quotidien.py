@@ -5,6 +5,10 @@ magasin. Partagé entre la commande cron (rapport_quotidien_email) et la
 vue web (rapport_quotidien / api_envoyer_rapport_quotidien) pour n'avoir
 qu'une seule logique de calcul.
 """
+import json
+import os
+from datetime import date as _date
+
 from django.conf import settings
 from django.db.models import Count, Q
 from django.template.loader import render_to_string
@@ -160,7 +164,96 @@ ICONES = {
     'factures': _svg(f'<path d="M6 3h9l4 4v14H6V3z" {_ICONE_COMMUN}/><path d="M15 3v4h4" {_ICONE_COMMUN}/>'
                      f'<path d="M9 13h6M9 17h6" {_ICONE_COMMUN}/>'),
     'version': _svg(f'<path d="M20 11A8 8 0 1 0 18.5 16" {_ICONE_COMMUN}/><path d="M20 5v6h-6" {_ICONE_COMMUN}/>'),
+    'statut_articles': _svg(f'<path d="M9 3h6v4H9z" {_ICONE_COMMUN}/><path d="M6 7h12v14H6V7z" {_ICONE_COMMUN}/>'
+                            f'<path d="M9.5 13.5l2 2 4-4.5" {_ICONE_COMMUN}/>'),
+    'points_fidelite': _svg(f'<path d="M12 3l2.6 5.3 5.9.9-4.2 4.1 1 5.8L12 16.3 6.7 19l1-5.8-4.2-4.1 5.9-.9L12 3z" {_ICONE_COMMUN}/>'),
 }
+
+# Toutes les sections possibles du récap, avec un identifiant stable utilisé
+# pour la sélection activé/désactivé depuis l'UI (RapportQuotidienConfig).
+SECTIONS_DISPONIBLES = [
+    ('asten', 'Commandes Asten'),
+    ('gpv', 'Commandes GPV'),
+    ('legend', 'Commandes Legend (par dépôt)'),
+    ('br', 'Bons de Réception (BR)'),
+    ('factures_asten', 'Factures Asten'),
+    ('factures_sage', 'Factures Sage'),
+    ('version', 'Version Asten'),
+    ('statut_articles', 'Statut Articles Asten'),
+    ('points_fidelite', 'Points Fidélité'),
+]
+
+
+def _statut_articles_resume(periode):
+    """Dernier contrôle de conformité par magasin sur la période (table
+    ControleConformite — alimentée par cron_controle_tous.py), pas un scan
+    du dossier de rapports sur disque (cf. _list_controle_rapports dans
+    entree_journal/views.py, qui a le même souci de volume)."""
+    from entree_journal.models import ControleConformite
+    from core.models import Magasin
+
+    debut, fin = periode
+    qs = ControleConformite.objects.filter(date_controle__date__range=(debut, fin))
+    noms_magasins = dict(Magasin.objects.values_list('code', 'nom'))
+
+    lignes = []
+    for c in _derniers_par_magasin(qs):
+        lignes.append({
+            'nom': noms_magasins.get(c.magasin, c.magasin),
+            'total': c.total,
+            'integrees': c.ok,
+            'non_integrees': c.ko,
+        })
+    lignes.sort(key=lambda l: -l['total'])
+    return lignes
+
+
+def _derniers_par_magasin(qs):
+    """Un seul contrôle (le plus récent) par magasin dans le queryset donné
+    — distinct('magasin') nécessite Postgres avec le bon ordering, on évite
+    la dépendance et on le fait en Python (volume faible : ~30 magasins)."""
+    vus = set()
+    derniers = []
+    for c in qs.order_by('magasin', '-date_controle'):
+        if c.magasin not in vus:
+            vus.add(c.magasin)
+            derniers.append(c)
+    return derniers
+
+
+def _points_fidelite_resume(periode):
+    """Dernier rapport verif_points (fichier JSON, cf. entree_journal/views.py
+    _list_rapports) dont la date de lancement tombe dans la période."""
+    from entree_journal.views import LOGS_DIR
+
+    debut, fin = periode
+    if not LOGS_DIR.exists():
+        return {'total': 0, 'ok': 0, 'erreurs': 0, 'date': None}
+    try:
+        with os.scandir(LOGS_DIR) as it:
+            noms = sorted(
+                (e.name for e in it if e.is_file() and e.name.startswith('verif_points_') and e.name.endswith('.json')),
+                reverse=True,
+            )
+    except FileNotFoundError:
+        noms = []
+
+    for nom in noms:
+        try:
+            with open(LOGS_DIR / nom, encoding='utf-8') as f:
+                data = json.load(f)
+            started_at = data.get('started_at', '')
+            jour_rapport = _date.fromisoformat(started_at[:10]) if started_at else None
+        except Exception:
+            continue
+        if jour_rapport and debut <= jour_rapport <= fin:
+            return {
+                'total': data.get('total', 0),
+                'ok': data.get('ok', 0),
+                'erreurs': data.get('ecart', 0) + data.get('absent', 0),
+                'date': started_at,
+            }
+    return {'total': 0, 'ok': 0, 'erreurs': 0, 'date': None}
 
 
 def _total_ni_int(lignes):
@@ -169,87 +262,122 @@ def _total_ni_int(lignes):
     return total, max(0, total - ni), ni
 
 
-def construire_sections(date_debut, date_fin=None):
-    """Calcule toutes les sections (Commandes/Factures/Suivi) sur la période
-    [date_debut, date_fin] (date_fin=None -> un seul jour). Retourne la liste
-    `sections` utilisée par le template email et par la page web de
-    prévisualisation."""
-    from asten.models import CommandeAsten
-    from gpv.models import CommandeGPV
-    from ecarts.models import EcartCommande, EcartGPV
-    from imports.models import FactureSage
+def sections_actives():
+    """Identifiants des sections à inclure dans le récap (RapportQuotidienConfig
+    en base, modifiable depuis l'UI). Si aucune config n'existe encore, toutes
+    les sections sont actives par défaut (comportement historique)."""
+    from dashboard.models import RapportQuotidienConfig
 
+    config = RapportQuotidienConfig.objects.order_by('-date_modification').first()
+    if config and config.sections:
+        return set(s.strip() for s in config.sections.split(',') if s.strip())
+    return {sid for sid, _ in SECTIONS_DISPONIBLES}
+
+
+def construire_sections(date_debut, date_fin=None, actives=None):
+    """Calcule les sections actives (Commandes/Factures/Suivi) sur la période
+    [date_debut, date_fin] (date_fin=None -> un seul jour). `actives` est
+    l'ensemble des identifiants de SECTIONS_DISPONIBLES à inclure (défaut :
+    sections_actives(), la config sauvegardée depuis l'UI). Retourne la
+    liste `sections` utilisée par le template email et par la page web de
+    prévisualisation."""
     date_fin = date_fin or date_debut
     periode = (date_debut, date_fin)
+    actives = sections_actives() if actives is None else actives
 
-    par_mag_asten = _par_magasin_commande(CommandeAsten, EcartCommande, 'commande_asten', periode)
-    par_mag_gpv = _par_magasin_commande(CommandeGPV, EcartGPV, 'commande_gpv', periode, champ_date='date_creation__date')
-    par_depot_legend = _par_depot_legend(periode)
-    par_mag_br = _par_magasin_br(periode)
-    par_mag_factures = _par_magasin_factures_asten(periode)
+    toutes = {}
 
-    t_asten, i_asten, ni_asten = _total_ni_int(par_mag_asten)
-    t_gpv, i_gpv, ni_gpv = _total_ni_int(par_mag_gpv)
-    t_legend, i_legend, ni_legend = _total_ni_int(par_depot_legend)
-    t_br, i_br, ni_br = _total_ni_int(par_mag_br)
-    t_fa, i_fa, ni_fa = _total_ni_int(par_mag_factures)
-
-    sage_qs = FactureSage.objects.filter(date_depot__range=(date_debut, date_fin))
-    nb_fichiers_sage = sage_qs.count()
-
-    try:
-        from imports.services import get_versions_asten
-        data_versions = (get_versions_asten(date_debut=date_debut, date_fin=date_fin) or {}).get('stats', {}) or {}
-    except Exception:
-        data_versions = {}
-
-    return [
-        {
+    if 'asten' in actives:
+        from asten.models import CommandeAsten
+        from ecarts.models import EcartCommande
+        par_mag = _par_magasin_commande(CommandeAsten, EcartCommande, 'commande_asten', periode)
+        t, i, ni = _total_ni_int(par_mag)
+        toutes['asten'] = {
             'titre': 'Commandes Asten', 'groupe': 'Commandes', 'icone': ICONES['asten'], 'bg': '#f0f7f0',
-            'total': t_asten, 'integrees': i_asten, 'non_integrees': ni_asten,
-            'par_magasin': par_mag_asten,
-        },
-        {
+            'total': t, 'integrees': i, 'non_integrees': ni, 'par_magasin': par_mag,
+        }
+
+    if 'gpv' in actives:
+        from gpv.models import CommandeGPV
+        from ecarts.models import EcartGPV
+        par_mag = _par_magasin_commande(CommandeGPV, EcartGPV, 'commande_gpv', periode, champ_date='date_creation__date')
+        t, i, ni = _total_ni_int(par_mag)
+        toutes['gpv'] = {
             'titre': 'Commandes GPV', 'groupe': 'Commandes', 'icone': ICONES['gpv'], 'bg': '#f0f4fa',
-            'total': t_gpv, 'integrees': i_gpv, 'non_integrees': ni_gpv,
-            'par_magasin': par_mag_gpv,
-        },
-        {
+            'total': t, 'integrees': i, 'non_integrees': ni, 'par_magasin': par_mag,
+        }
+
+    if 'legend' in actives:
+        par_depot = _par_depot_legend(periode)
+        t, i, ni = _total_ni_int(par_depot)
+        toutes['legend'] = {
             'titre': 'Commandes Legend (par dépôt)', 'groupe': 'Commandes', 'icone': ICONES['legend'], 'bg': '#faf5ec',
-            'total': t_legend, 'integrees': i_legend, 'non_integrees': ni_legend,
-            'par_magasin': par_depot_legend,
-        },
-        {
+            'total': t, 'integrees': i, 'non_integrees': ni, 'par_magasin': par_depot,
+        }
+
+    if 'br' in actives:
+        par_mag = _par_magasin_br(periode)
+        t, i, ni = _total_ni_int(par_mag)
+        toutes['br'] = {
             'titre': 'Bons de Réception (BR)', 'groupe': 'Commandes', 'icone': ICONES['br'], 'bg': '#f5f0fa',
-            'total': t_br, 'integrees': i_br, 'non_integrees': ni_br,
-            'par_magasin': par_mag_br,
-        },
-        {
+            'total': t, 'integrees': i, 'non_integrees': ni, 'par_magasin': par_mag,
+        }
+
+    if 'factures_asten' in actives:
+        par_mag = _par_magasin_factures_asten(periode)
+        t, i, ni = _total_ni_int(par_mag)
+        toutes['factures_asten'] = {
             'titre': 'Factures Asten', 'groupe': 'Factures', 'icone': ICONES['factures'], 'bg': '#fcefe9',
-            'total': t_fa, 'integrees': i_fa, 'non_integrees': ni_fa,
-            'par_magasin': par_mag_factures,
-        },
-        {
+            'total': t, 'integrees': i, 'non_integrees': ni, 'par_magasin': par_mag,
+        }
+
+    if 'factures_sage' in actives:
+        from imports.models import FactureSage
+        nb = FactureSage.objects.filter(date_depot__range=(date_debut, date_fin)).count()
+        toutes['factures_sage'] = {
             'titre': 'Factures Sage', 'groupe': 'Factures', 'icone': ICONES['factures'], 'bg': '#fcefe9',
-            'total': nb_fichiers_sage, 'integrees': nb_fichiers_sage, 'non_integrees': 0,
-            'par_magasin': [],
-        },
-        {
+            'total': nb, 'integrees': nb, 'non_integrees': 0, 'par_magasin': [],
+        }
+
+    if 'version' in actives:
+        try:
+            from imports.services import get_versions_asten
+            data_versions = (get_versions_asten(date_debut=date_debut, date_fin=date_fin) or {}).get('stats', {}) or {}
+        except Exception:
+            data_versions = {}
+        toutes['version'] = {
             'titre': 'Version Asten', 'groupe': 'Suivi', 'icone': ICONES['version'], 'bg': '#eef6fb',
             'total': data_versions.get('total', 0),
             'integrees': data_versions.get('nb_ok', 0),
             'non_integrees': data_versions.get('nb_error', 0),
             'par_magasin': [],
-        },
-    ]
+        }
+
+    if 'statut_articles' in actives:
+        par_mag = _statut_articles_resume(periode)
+        t, i, ni = _total_ni_int(par_mag)
+        toutes['statut_articles'] = {
+            'titre': 'Statut Articles Asten', 'groupe': 'Suivi', 'icone': ICONES['statut_articles'], 'bg': '#eef6fb',
+            'total': t, 'integrees': i, 'non_integrees': ni, 'par_magasin': par_mag,
+        }
+
+    if 'points_fidelite' in actives:
+        pf = _points_fidelite_resume(periode)
+        toutes['points_fidelite'] = {
+            'titre': 'Points Fidélité', 'groupe': 'Suivi', 'icone': ICONES['points_fidelite'], 'bg': '#eef6fb',
+            'total': pf['total'], 'integrees': pf['ok'], 'non_integrees': pf['erreurs'], 'par_magasin': [],
+        }
+
+    # Ordre stable, celui de SECTIONS_DISPONIBLES, parmi celles effectivement actives
+    return [toutes[sid] for sid, _ in SECTIONS_DISPONIBLES if sid in toutes]
 
 
-def construire_html(date_debut, date_fin=None):
+def construire_html(date_debut, date_fin=None, actives=None):
     """Rend le template email pour cette période — réutilisé par la commande
     cron (un seul jour) et par la page de prévisualisation web (jour ou
-    plage)."""
+    plage). `actives` : voir construire_sections (défaut : config UI)."""
     date_fin = date_fin or date_debut
-    sections = construire_sections(date_debut, date_fin)
+    sections = construire_sections(date_debut, date_fin, actives=actives)
     if date_debut == date_fin:
         periode_affichee = date_debut.strftime('%A %d/%m/%Y')
     else:
@@ -284,15 +412,16 @@ def destinataires_configures():
     return list(settings.RAPPORT_QUOTIDIEN_DESTINATAIRES)
 
 
-def envoyer_rapport(date_debut, destinataires, date_fin=None):
+def envoyer_rapport(date_debut, destinataires, date_fin=None, actives=None):
     """Construit et envoie le mail pour ce jour (ou cette période si
-    date_fin est donné) à ces destinataires. Lève une exception si l'envoi
+    date_fin est donné) à ces destinataires. `actives` : voir
+    construire_sections (défaut : config UI). Lève une exception si l'envoi
     échoue (laissée à l'appelant de gérer)."""
     from django.core.mail import EmailMultiAlternatives
 
     date_fin = date_fin or date_debut
     periode_str = date_debut.isoformat() if date_debut == date_fin else f"{date_debut.isoformat()}_au_{date_fin.isoformat()}"
-    html, sections = construire_html(date_debut, date_fin)
+    html, sections = construire_html(date_debut, date_fin, actives=actives)
     texte = construire_texte(periode_str, sections)
 
     email = EmailMultiAlternatives(
