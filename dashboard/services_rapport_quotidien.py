@@ -193,7 +193,7 @@ DESCRIPTIONS_SECTIONS = {
     'br': "Bons de Réception Asten : confirmation de réception de marchandise en magasin. Non intégré = le BR n'a pas encore été rapproché de la commande correspondante.",
     'factures_asten': "Factures fournisseurs Asten rapprochées avec les commandes. Non intégrée = facture reçue mais pas encore validée/rapprochée.",
     'factures_sage': "Nombre de fichiers de factures déposés dans Sage (comptabilité) sur la période.",
-    'version': "Suivi des exports de versions Asten (mises à jour de référentiel article envoyées). Erreur = export qui n'est pas passé correctement.",
+    'version': "Suivi de l'export quotidien de versions Asten (généré chaque soir à 23h, donc toujours celui de la veille au plus tôt). Intégrée = export réussi, non intégrée = export en erreur.",
     'statut_articles': "Contrôle de conformité entre le référentiel articles CEGID et ce qui est réellement commandable dans Asten, magasin par magasin. Une ligne « non intégrée » (KO) signale un article mal configuré à corriger.",
     'points_fidelite': "Dernière vérification des points de fidélité clients sur la période : total de points contrôlés, combien sont corrects (OK) et combien présentent un écart à régulariser.",
 }
@@ -378,17 +378,30 @@ def construire_sections(date_debut, date_fin=None, actives=None):
         }
 
     if 'version' in actives:
+        # L'export Asten est généré chaque soir à 23h : au moment de l'envoi
+        # du récap (16h30), celui du jour même n'existe jamais encore. On
+        # affiche donc toujours la dernière version disponible (peu importe
+        # la période du récap), pas un filtre strict sur date_debut/date_fin.
         try:
             from imports.services import get_versions_asten
-            data_versions = (get_versions_asten(date_debut=date_debut, date_fin=date_fin) or {}).get('stats', {}) or {}
+            resultat_versions = get_versions_asten(filtre_jours=7) or {}
+            stats_versions = resultat_versions.get('stats', {}) or {}
+            versions_liste = resultat_versions.get('versions', []) or []
         except Exception:
-            data_versions = {}
+            stats_versions = {}
+            versions_liste = []
+
+        derniere = versions_liste[0] if versions_liste else None
         toutes['version'] = {
             'titre': 'Version Asten', 'groupe': 'Suivi', 'icone': ICONES['version'], 'bg': '#eef6fb',
-            'total': data_versions.get('total', 0),
-            'integrees': data_versions.get('nb_ok', 0),
-            'non_integrees': data_versions.get('nb_error', 0),
+            'total': 1 if derniere else 0,
+            'integrees': 1 if derniere and derniere.get('statut') == 'ok' else 0,
+            'non_integrees': 1 if derniere and derniere.get('statut') != 'ok' else 0,
             'par_magasin': [],
+            'info_derniere': (
+                f"Dernière version : {stats_versions.get('derniere').strftime('%d/%m/%Y')} à {derniere.get('heure')} — statut {derniere.get('statut', '?').upper()}"
+                if derniere and stats_versions.get('derniere') else "Aucune version récente trouvée (7 derniers jours)."
+            ),
         }
 
     if 'statut_articles' in actives:
