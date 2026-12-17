@@ -21,9 +21,20 @@
 
   <div class="card" style="margin-bottom:16px;">
     <div class="card-body" style="padding:14px;">
-      <label for="inputDestinataires" style="font-size:13px; font-weight:600; display:block; margin-bottom:6px;">
-        Destinataires du récap (emails séparés par des virgules)
+      <label for="inputDestinataires" style="font-size:13px; font-weight:600; display:block; margin-bottom:8px;">
+        Destinataires du récap
       </label>
+
+      <div id="listeDestinatairesActuels" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+        {% for email in destinataires_configures %}
+          <span style="display:inline-flex; align-items:center; gap:6px; background-color:var(--accent-lt,#f0e8e0); color:var(--accent,#6b4c35); border:1px solid var(--accent,#6b4c35); border-radius:999px; padding:4px 12px; font-size:12.5px;">
+            {{ email }}
+          </span>
+        {% empty %}
+          <span style="font-size:12px; color:#dc2626;">Aucun destinataire configuré pour l'instant — ajoutez-en ci-dessous.</span>
+        {% endfor %}
+      </div>
+
       <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
         <input type="text" id="inputDestinataires" class="form-control form-control-sm"
                style="flex:1; min-width:280px;"
@@ -33,9 +44,7 @@
           Enregistrer
         </button>
       </div>
-      {% if not destinataires_configures %}
-        <div style="font-size:12px; color:#dc2626; margin-top:6px;">Aucun destinataire configuré pour l'instant.</div>
-      {% endif %}
+      <div style="font-size:11.5px; color:#8a8078; margin-top:6px;">Emails séparés par des virgules. Remplace la liste actuelle.</div>
       <span id="statutDestinataires" style="font-size:12px; margin-left:4px;"></span>
     </div>
   </div>
@@ -114,6 +123,21 @@ function enregistrerDestinataires() {
     } else {
       statut.textContent = '✓ Enregistré';
       statut.style.color = '#10b981';
+      const liste = document.getElementById('listeDestinatairesActuels');
+      liste.innerHTML = '';
+      if (data.destinataires.length) {
+        data.destinataires.forEach(e => {
+          const span = document.createElement('span');
+          span.style.cssText = 'display:inline-flex; align-items:center; gap:6px; background-color:#f0e8e0; color:#6b4c35; border:1px solid #6b4c35; border-radius:999px; padding:4px 12px; font-size:12.5px;';
+          span.textContent = e;
+          liste.appendChild(span);
+        });
+      } else {
+        const span = document.createElement('span');
+        span.style.cssText = 'font-size:12px; color:#dc2626;';
+        span.textContent = "Aucun destinataire configuré pour l'instant — ajoutez-en ci-dessous.";
+        liste.appendChild(span);
+      }
     }
   })
   .catch(err => {

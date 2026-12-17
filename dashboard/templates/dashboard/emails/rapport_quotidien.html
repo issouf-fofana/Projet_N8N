@@ -5,18 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Récap quotidien</title>
 </head>
-<body style="margin:0; padding:0; background-color:#1a1a1a; font-family: Arial, Helvetica, sans-serif;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#1a1a1a; padding:32px 16px;">
+<body style="margin:0; padding:0; background-color:#1c1917; font-family: Arial, Helvetica, sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#1c1917; padding:32px 16px;">
     <tr>
       <td align="center">
         <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="background-color:#ffffff; border-radius:10px; overflow:hidden; max-width:600px;">
 
           <!-- En-tête -->
           <tr>
-            <td style="padding:28px 32px 12px 32px;">
-              <table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:10px;">
+            <td style="padding:28px 32px 12px 32px; background-color:#1c1917;">
+              <table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:14px;">
                 <tr>
-                  <td style="width:36px; height:36px; background-color:#1a1a1a; border-radius:8px; text-align:center; vertical-align:middle;">
+                  <td style="width:36px; height:36px; background-color:#6b4c35; border-radius:8px; text-align:center; vertical-align:middle;">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="vertical-align:middle;">
                       <path d="M3 3v18h18" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                       <path d="M7 15l4-4 3 3 5-6" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -24,8 +24,8 @@
                   </td>
                 </tr>
               </table>
-              <h1 style="margin:0; font-size:22px; color:#1a1a1a;">Récap quotidien — {{ jour_affiche }}</h1>
-              <p style="margin:6px 0 0 0; color:#666666; font-size:14px;">Bonjour, voici la synthèse des commandes et factures du jour.</p>
+              <h1 style="margin:0; font-size:22px; color:#ffffff;">Récap — {{ jour_affiche }}</h1>
+              <p style="margin:6px 0 0 0; color:#d6cfc7; font-size:14px;">Synthèse des commandes et factures.</p>
             </td>
           </tr>
 
@@ -34,11 +34,11 @@
 
           <!-- Séparateur de catégorie -->
           <tr>
-            <td style="padding:{% if forloop.first %}4px{% else %}24px{% endif %} 32px 10px 32px;">
+            <td style="padding:{% if forloop.first %}24px{% else %}24px{% endif %} 32px 10px 32px; background-color:#ffffff;">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                 <tr>
-                  <td style="border-bottom:2px solid #1a1a1a; padding-bottom:6px;">
-                    <span style="font-size:12px; font-weight:bold; letter-spacing:1.5px; color:#1a1a1a; text-transform:uppercase;">{{ groupe.grouper }}</span>
+                  <td style="border-bottom:2px solid #6b4c35; padding-bottom:6px;">
+                    <span style="font-size:12px; font-weight:bold; letter-spacing:1.5px; color:#6b4c35; text-transform:uppercase;">{{ groupe.grouper }}</span>
                   </td>
                 </tr>
               </table>
@@ -47,42 +47,42 @@
 
           {% for section in groupe.list %}
           <tr>
-            <td style="padding:8px 32px;">
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:{{ section.bg }}; border-radius:8px; margin-bottom:4px;">
+            <td style="padding:8px 32px; background-color:#ffffff;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f0e8e0; border-radius:8px; margin-bottom:4px; border:1px solid #e4d9cd;">
                 <tr>
                   <td style="padding:16px 18px;">
                     <table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:10px;">
                       <tr>
                         <td style="width:26px; vertical-align:middle;">{{ section.icone|safe }}</td>
                         <td style="vertical-align:middle;">
-                          <h2 style="margin:0; font-size:16px; color:#1a1a1a;">{{ section.titre }}</h2>
+                          <h2 style="margin:0; font-size:16px; color:#1c1917;">{{ section.titre }}</h2>
                         </td>
                       </tr>
                     </table>
                     <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                       <tr>
-                        <td style="font-size:13px; color:#444444; padding:2px 0;">
-                          <strong style="font-size:18px; color:#1a1a1a;">{{ section.total }}</strong> total&nbsp;&nbsp;|&nbsp;&nbsp;
-                          <strong style="color:#10b981;">{{ section.integrees }}</strong> intégrée(s)&nbsp;&nbsp;|&nbsp;&nbsp;
-                          <strong style="color:{% if section.non_integrees > 0 %}#dc2626{% else %}#10b981{% endif %};">{{ section.non_integrees }}</strong> non intégrée(s)
+                        <td style="font-size:13px; color:#44403c; padding:2px 0;">
+                          <strong style="font-size:18px; color:#1c1917;">{{ section.total }}</strong> total&nbsp;&nbsp;|&nbsp;&nbsp;
+                          <strong style="color:#2f6b3a;">{{ section.integrees }}</strong> intégrée(s)&nbsp;&nbsp;|&nbsp;&nbsp;
+                          <strong style="color:{% if section.non_integrees > 0 %}#b5451f{% else %}#2f6b3a{% endif %};">{{ section.non_integrees }}</strong> non intégrée(s)
                         </td>
                       </tr>
                     </table>
 
                     {% if section.par_magasin %}
-                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:10px; border-top:1px solid rgba(0,0,0,0.08); padding-top:8px;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:10px; border-top:1px solid #e4d9cd; padding-top:8px;">
                       <tr>
-                        <td style="font-size:11px; color:#888888; text-transform:uppercase; padding:4px 0;">Magasin</td>
-                        <td style="font-size:11px; color:#888888; text-transform:uppercase; padding:4px 0; text-align:center;">Total</td>
-                        <td style="font-size:11px; color:#888888; text-transform:uppercase; padding:4px 0; text-align:center;">Intégrées</td>
-                        <td style="font-size:11px; color:#888888; text-transform:uppercase; padding:4px 0; text-align:center;">Non intég.</td>
+                        <td style="font-size:11px; color:#8a8078; text-transform:uppercase; padding:4px 0;">Magasin</td>
+                        <td style="font-size:11px; color:#8a8078; text-transform:uppercase; padding:4px 0; text-align:center;">Total</td>
+                        <td style="font-size:11px; color:#8a8078; text-transform:uppercase; padding:4px 0; text-align:center;">Intégrées</td>
+                        <td style="font-size:11px; color:#8a8078; text-transform:uppercase; padding:4px 0; text-align:center;">Non intég.</td>
                       </tr>
                       {% for m in section.par_magasin %}
                       <tr>
-                        <td style="font-size:12px; color:#333333; padding:3px 0;">{{ m.nom }}</td>
-                        <td style="font-size:12px; color:#333333; padding:3px 0; text-align:center;">{{ m.total }}</td>
-                        <td style="font-size:12px; color:#10b981; padding:3px 0; text-align:center;">{{ m.integrees }}</td>
-                        <td style="font-size:12px; padding:3px 0; text-align:center; color:{% if m.non_integrees > 0 %}#dc2626{% else %}#888888{% endif %};">{{ m.non_integrees }}</td>
+                        <td style="font-size:12px; color:#1c1917; padding:3px 0;">{{ m.nom }}</td>
+                        <td style="font-size:12px; color:#1c1917; padding:3px 0; text-align:center;">{{ m.total }}</td>
+                        <td style="font-size:12px; color:#2f6b3a; padding:3px 0; text-align:center;">{{ m.integrees }}</td>
+                        <td style="font-size:12px; padding:3px 0; text-align:center; color:{% if m.non_integrees > 0 %}#b5451f{% else %}#8a8078{% endif %};">{{ m.non_integrees }}</td>
                       </tr>
                       {% endfor %}
                     </table>
@@ -97,19 +97,19 @@
 
           <!-- Bouton -->
           <tr>
-            <td style="padding:20px 32px 8px 32px;" align="left">
+            <td style="padding:20px 32px 8px 32px; background-color:#ffffff;" align="left">
               <a href="{{ dashboard_url }}" target="_blank"
-                 style="display:inline-block; background-color:#b5451f; color:#ffffff; text-decoration:none;
+                 style="display:inline-block; background-color:#6b4c35; color:#ffffff; text-decoration:none;
                         font-weight:bold; font-size:14px; letter-spacing:0.5px; padding:14px 28px; border-radius:6px;">
                 VOIR LE DASHBOARD
               </a>
             </td>
           </tr>
           <tr>
-            <td style="padding:4px 32px 28px 32px;">
-              <p style="margin:0; font-size:12px; color:#999999;">
+            <td style="padding:4px 32px 28px 32px; background-color:#ffffff;">
+              <p style="margin:0; font-size:12px; color:#8a8078;">
                 Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :<br>
-                <a href="{{ dashboard_url }}" style="color:#6b7cff;">{{ dashboard_url }}</a>
+                <a href="{{ dashboard_url }}" style="color:#6b4c35;">{{ dashboard_url }}</a>
               </p>
             </td>
           </tr>
