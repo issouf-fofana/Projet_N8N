@@ -170,36 +170,30 @@ def _par_magasin_factures_asten(periode):
     return lignes
 
 
-def _svg(path_content, viewbox="0 0 24 24"):
-    """Icône SVG inline monochrome (style stroke), pour remplacer les emoji
-    dans le mail — rendu incohérent des emoji selon le client mail
-    (Gmail/Outlook/mobile), contrairement à un SVG inline qui s'affiche à
-    l'identique partout."""
+def _badge(lettre):
+    """Icône de section en HTML/CSS pur (pastille + lettre), pour remplacer
+    les anciens SVG inline qui ne s'affichent pas dans Outlook (moteur de
+    rendu Word, sans support SVG) — un <div>/<table> avec bordure arrondie
+    s'affiche à l'identique partout, y compris Outlook."""
     return (
-        f'<svg width="20" height="20" viewBox="{viewbox}" fill="none">'
-        f'{path_content}'
-        f'</svg>'
+        '<table role="presentation" cellpadding="0" cellspacing="0" style="width:26px; height:26px;">'
+        '<tr><td align="center" valign="middle" style="width:26px; height:26px; border-radius:50%; '
+        'background-color:#6b4c35; color:#ffffff; font-size:13px; font-weight:bold; font-family:Arial, sans-serif; '
+        'text-align:center; line-height:26px;">'
+        f'{lettre}'
+        '</td></tr></table>'
     )
 
 
-_ICONE_COMMUN = 'stroke="#1a1a1a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'
-
 ICONES = {
-    'asten': _svg(f'<path d="M3 6h18l-2 10H5L3 6z" {_ICONE_COMMUN}/><path d="M3 6L2 3H1" {_ICONE_COMMUN}/>'
-                  f'<circle cx="8" cy="20" r="1.5" {_ICONE_COMMUN}/><circle cx="17" cy="20" r="1.5" {_ICONE_COMMUN}/>'),
-    'gpv': _svg(f'<path d="M3 7l9-4 9 4-9 4-9-4z" {_ICONE_COMMUN}/><path d="M3 7v10l9 4 9-4V7" {_ICONE_COMMUN}/>'
-                f'<path d="M12 11v10" {_ICONE_COMMUN}/>'),
-    'legend': _svg(f'<rect x="2" y="9" width="13" height="8" rx="1" {_ICONE_COMMUN}/>'
-                   f'<path d="M15 12h4l3 3v2h-7v-5z" {_ICONE_COMMUN}/>'
-                   f'<circle cx="6.5" cy="19" r="1.6" {_ICONE_COMMUN}/><circle cx="17.5" cy="19" r="1.6" {_ICONE_COMMUN}/>'),
-    'br': _svg(f'<path d="M7 3h7l4 4v14H7V3z" {_ICONE_COMMUN}/><path d="M14 3v4h4" {_ICONE_COMMUN}/>'
-               f'<path d="M9.5 12l2 2 4-4" {_ICONE_COMMUN}/>'),
-    'factures': _svg(f'<path d="M6 3h9l4 4v14H6V3z" {_ICONE_COMMUN}/><path d="M15 3v4h4" {_ICONE_COMMUN}/>'
-                     f'<path d="M9 13h6M9 17h6" {_ICONE_COMMUN}/>'),
-    'version': _svg(f'<path d="M20 11A8 8 0 1 0 18.5 16" {_ICONE_COMMUN}/><path d="M20 5v6h-6" {_ICONE_COMMUN}/>'),
-    'statut_articles': _svg(f'<path d="M9 3h6v4H9z" {_ICONE_COMMUN}/><path d="M6 7h12v14H6V7z" {_ICONE_COMMUN}/>'
-                            f'<path d="M9.5 13.5l2 2 4-4.5" {_ICONE_COMMUN}/>'),
-    'points_fidelite': _svg(f'<path d="M12 3l2.6 5.3 5.9.9-4.2 4.1 1 5.8L12 16.3 6.7 19l1-5.8-4.2-4.1 5.9-.9L12 3z" {_ICONE_COMMUN}/>'),
+    'asten': _badge('A'),
+    'gpv': _badge('G'),
+    'legend': _badge('L'),
+    'br': _badge('R'),
+    'factures': _badge('F'),
+    'version': _badge('V'),
+    'statut_articles': _badge('S'),
+    'points_fidelite': _badge('P'),
 }
 
 # Toutes les sections possibles du récap, avec un identifiant stable utilisé
