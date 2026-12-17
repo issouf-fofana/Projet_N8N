@@ -176,10 +176,10 @@ def _badge(lettre):
     rendu Word, sans support SVG) — un <div>/<table> avec bordure arrondie
     s'affiche à l'identique partout, y compris Outlook."""
     return (
-        '<table role="presentation" cellpadding="0" cellspacing="0" style="width:26px; height:26px;">'
-        '<tr><td align="center" valign="middle" style="width:26px; height:26px; border-radius:50%; '
+        '<table role="presentation" cellpadding="0" cellspacing="0" style="width:30px; height:30px;">'
+        '<tr><td align="center" valign="middle" style="width:30px; height:30px; border-radius:50%; '
         'background-color:#6b4c35; color:#ffffff; font-size:13px; font-weight:bold; font-family:Arial, sans-serif; '
-        'text-align:center; line-height:26px;">'
+        'letter-spacing:.3px; text-align:center; line-height:30px;">'
         f'{lettre}'
         '</td></tr></table>'
     )
