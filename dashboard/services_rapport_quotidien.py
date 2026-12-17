@@ -461,6 +461,32 @@ def construire_sections(date_debut, date_fin=None, actives=None):
     return [toutes[sid] for sid, _ in SECTIONS_DISPONIBLES if sid in toutes]
 
 
+SEUIL_ALERTE_NON_INTEGREES_PCT = 10
+
+
+def calculer_resume_executif(sections):
+    """Repère les sections où le taux de non-intégration dépasse le seuil
+    d'alerte (10% par défaut) — permet un résumé en tête du mail indiquant
+    en un coup d'œil s'il y a un point d'attention urgent ou si tout va
+    bien, sans avoir à lire tout le détail."""
+    points_attention = []
+    for s in sections:
+        total = s.get('total', 0)
+        ni = s.get('non_integrees', 0)
+        if total <= 0:
+            continue
+        taux_pct = (ni / total) * 100
+        if taux_pct > SEUIL_ALERTE_NON_INTEGREES_PCT:
+            points_attention.append({
+                'titre': s['titre'],
+                'non_integrees': ni,
+                'total': total,
+                'taux_pct': round(taux_pct, 1),
+            })
+    points_attention.sort(key=lambda p: -p['taux_pct'])
+    return points_attention
+
+
 def construire_html(date_debut, date_fin=None, actives=None):
     """Rend le template email pour cette période — réutilisé par la commande
     cron (un seul jour) et par la page de prévisualisation web (jour ou
@@ -475,6 +501,7 @@ def construire_html(date_debut, date_fin=None, actives=None):
         'jour_affiche': periode_affichee,
         'sections': sections,
         'dashboard_url': settings.SITE_URL,
+        'points_attention': calculer_resume_executif(sections),
     }
     return render_to_string('dashboard/emails/rapport_quotidien.html', contexte), sections
 
@@ -570,6 +597,7 @@ def construire_html_magasin(date_debut, date_fin, codes_magasins, actives=None):
         'sections': sections,
         'dashboard_url': settings.SITE_URL,
         'noms_magasins': noms_magasins,
+        'points_attention': calculer_resume_executif(sections),
     }
     return render_to_string('dashboard/emails/rapport_magasin.html', contexte), sections
 
