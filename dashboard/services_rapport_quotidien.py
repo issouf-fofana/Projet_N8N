@@ -224,7 +224,7 @@ DESCRIPTIONS_SECTIONS = {
     'gpv': "Commandes passées via le système GPV. Mêmes notions qu'Asten : intégrée = bien remontée (pas forcément traitée), non intégrée = à vérifier.",
     'legend': "Commandes passées via Legend, regroupées par dépôt d'origine (ce système ne rattache pas directement à un magasin).",
     'br': "Bons de Réception Asten : confirmation de réception de marchandise en magasin. Non intégré = le BR n'a pas encore été rapproché de la commande correspondante.",
-    'factures_asten': "Factures fournisseurs Asten rapprochées avec les commandes. Non intégrée = facture reçue mais pas encore validée/rapprochée.",
+    'factures_asten': "Factures fournisseurs Asten rapprochées avec les commandes. Non intégrée = facture reçue mais pas encore validée/rapprochée. L'intégration des factures se fait à heures fixes, deux fois par jour (12h et 17h) : une facture déposée juste après peut donc apparaître en \"non intégrée\" jusqu'au prochain passage.",
     'factures_sage': "Nombre de fichiers de factures déposés dans Sage (comptabilité) sur la période.",
     'version': "Suivi de l'export quotidien de versions Asten (généré chaque soir à 23h, donc toujours celui de la veille au plus tôt). Intégrée = export réussi, non intégrée = export en erreur.",
     'statut_articles': "Contrôle de conformité entre le référentiel articles CEGID et ce qui est réellement commandable dans Asten, magasin par magasin. Une ligne « non intégrée » (KO) signale un article mal configuré à corriger.",
@@ -400,6 +400,7 @@ def construire_sections(date_debut, date_fin=None, actives=None):
         toutes['factures_asten'] = {
             'titre': 'Factures Asten', 'groupe': 'Factures', 'icone': ICONES['factures'], 'bg': '#fcefe9',
             'total': t, 'integrees': i, 'non_integrees': ni, 'par_magasin': par_mag,
+            'info_derniere': "Intégration automatique à heures fixes : 12h00 et 17h00.",
         }
 
     if 'factures_sage' in actives:
