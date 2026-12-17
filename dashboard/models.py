@@ -98,7 +98,12 @@ class AbonnementMagasinRapport(models.Model):
     def __str__(self):
         return f"{self.email} — {self.magasins} ({self.get_frequence_display()})"
 
+    def est_tous_magasins(self):
+        return self.magasins.strip() == '*'
+
     def liste_magasins(self):
+        if self.est_tous_magasins():
+            return ['*']
         return [m.strip() for m in self.magasins.split(',') if m.strip()]
 
     def liste_sections(self):

@@ -23,6 +23,13 @@
       </div>
 
       <div style="margin-bottom:10px;">
+        <label style="font-size:13px; display:flex; align-items:center; gap:6px; cursor:pointer;">
+          <input type="checkbox" id="nouveauTousMagasins" onchange="toggleTousMagasins()">
+          <span style="font-weight:600;">Tous les magasins (admin — équivalent au récap global)</span>
+        </label>
+      </div>
+
+      <div id="blocMagasinsSelect" style="margin-bottom:10px;">
         <label style="font-size:13px; font-weight:600; display:block; margin-bottom:4px;">Magasin(s)</label>
         <select id="nouveauxMagasins" multiple class="form-control form-control-sm" style="max-width:360px; height:140px;">
           {% for m in magasins %}
@@ -76,7 +83,7 @@
       {% for abo in abonnements %}
       <tr id="ligne-abo-{{ abo.id }}">
         <td>{{ abo.email }}</td>
-        <td>{{ abo.magasins }}</td>
+        <td>{% if abo.est_tous_magasins %}Tous les magasins{% else %}{{ abo.magasins }}{% endif %}</td>
         <td>{{ abo.get_frequence_display }}</td>
         <td>{{ abo.get_jour_semaine_display|default:"—" }}</td>
         <td>{{ abo.derniere_envoi|default:"jamais" }}</td>
@@ -101,8 +108,14 @@ function toggleJourSemaine() {
   document.getElementById('blocJourSemaine').style.display = freq === 'hebdomadaire' ? 'block' : 'none';
 }
 
+function toggleTousMagasins() {
+  const tous = document.getElementById('nouveauTousMagasins').checked;
+  document.getElementById('blocMagasinsSelect').style.display = tous ? 'none' : 'block';
+}
+
 function creerAbonnement() {
   const email = document.getElementById('nouvelEmail').value.trim();
+  const tousMagasins = document.getElementById('nouveauTousMagasins').checked;
   const select = document.getElementById('nouveauxMagasins');
   const codes = Array.from(select.selectedOptions).map(o => o.value);
   const frequence = document.getElementById('nouvelleFrequence').value;
@@ -111,7 +124,11 @@ function creerAbonnement() {
 
   const form = new FormData();
   form.append('email', email);
-  codes.forEach(c => form.append('magasins', c));
+  if (tousMagasins) {
+    form.append('tous_magasins', '1');
+  } else {
+    codes.forEach(c => form.append('magasins', c));
+  }
   form.append('frequence', frequence);
   if (frequence === 'hebdomadaire') form.append('jour_semaine', jourSemaine);
 

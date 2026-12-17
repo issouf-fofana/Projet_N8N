@@ -499,17 +499,25 @@ def construire_html_magasin(date_debut, date_fin, codes_magasins, actives=None):
     sans détail exploitable par magasin (Legend, Factures Sage) sont
     retirées plutôt que montrées non filtrées."""
     sections_completes = construire_sections(date_debut, date_fin, actives=actives)
-    sections = filtrer_sections_par_magasin(sections_completes, codes_magasins)
+    tous_magasins = codes_magasins == ['*']
+
+    if tous_magasins:
+        sections = sections_completes
+    else:
+        sections = filtrer_sections_par_magasin(sections_completes, codes_magasins)
 
     if date_debut == date_fin:
         periode_affichee = date_debut.strftime('%A %d/%m/%Y')
     else:
         periode_affichee = f"du {date_debut.strftime('%d/%m/%Y')} au {date_fin.strftime('%d/%m/%Y')}"
 
-    from core.models import Magasin
-    noms_magasins = ', '.join(
-        Magasin.objects.filter(code__in=codes_magasins).values_list('nom', flat=True)
-    ) or ', '.join(codes_magasins)
+    if tous_magasins:
+        noms_magasins = "tous les magasins"
+    else:
+        from core.models import Magasin
+        noms_magasins = ', '.join(
+            Magasin.objects.filter(code__in=codes_magasins).values_list('nom', flat=True)
+        ) or ', '.join(codes_magasins)
 
     contexte = {
         'jour_affiche': periode_affichee,

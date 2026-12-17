@@ -6908,14 +6908,19 @@ def api_creer_abonnement_magasin(request):
     if not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', email):
         return JsonResponse({'error': f"Email invalide : {email}"}, status=400)
 
-    codes_magasins = [c.strip() for c in request.POST.getlist('magasins') if c.strip()]
-    if not codes_magasins:
-        return JsonResponse({'error': "Sélectionnez au moins un magasin."}, status=400)
+    tous_magasins = request.POST.get('tous_magasins', '').strip() == '1'
+    if tous_magasins:
+        magasins_str = '*'
+    else:
+        codes_magasins = [c.strip() for c in request.POST.getlist('magasins') if c.strip()]
+        if not codes_magasins:
+            return JsonResponse({'error': "Sélectionnez au moins un magasin, ou cochez « Tous les magasins »."}, status=400)
 
-    codes_valides = set(Magasin.objects.filter(code__in=codes_magasins).values_list('code', flat=True))
-    codes_invalides = [c for c in codes_magasins if c not in codes_valides]
-    if codes_invalides:
-        return JsonResponse({'error': f"Code(s) magasin inconnu(s) : {', '.join(codes_invalides)}"}, status=400)
+        codes_valides = set(Magasin.objects.filter(code__in=codes_magasins).values_list('code', flat=True))
+        codes_invalides = [c for c in codes_magasins if c not in codes_valides]
+        if codes_invalides:
+            return JsonResponse({'error': f"Code(s) magasin inconnu(s) : {', '.join(codes_invalides)}"}, status=400)
+        magasins_str = ', '.join(codes_magasins)
 
     frequence = request.POST.get('frequence', 'quotidien')
     if frequence not in dict(AbonnementMagasinRapport.FREQUENCE_CHOICES):
@@ -6927,7 +6932,7 @@ def api_creer_abonnement_magasin(request):
         return JsonResponse({'error': "Précisez le jour de la semaine pour un envoi hebdomadaire."}, status=400)
 
     abo = AbonnementMagasinRapport.objects.create(
-        email=email, magasins=', '.join(codes_magasins),
+        email=email, magasins=magasins_str,
         frequence=frequence, jour_semaine=jour_semaine,
     )
     return JsonResponse({'status': 'created', 'id': abo.id})
