@@ -72,6 +72,9 @@
                     {% if section.avec_statuts %}
                     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;">
                       <tr>
+                        <td style="font-size:11px; color:#8a8078; text-transform:uppercase; letter-spacing:0.5px; padding:0 0 4px 0;">Détail des anomalies (KO) par statut CEGID</td>
+                      </tr>
+                      <tr>
                         <td style="font-size:12px; color:#44403c; padding:2px 0;">
                           <span style="color:#2f6b3a; font-weight:bold;">{{ section.statuts_total.AC }}</span> AC (Actif)&nbsp;&nbsp;|&nbsp;&nbsp;
                           <span style="color:#b5451f; font-weight:bold;">{{ section.statuts_total.NC }}</span> NC (Non conforme)&nbsp;&nbsp;|&nbsp;&nbsp;
@@ -88,10 +91,11 @@
                         <td style="font-size:11px; color:#8a8078; text-transform:uppercase; padding:6px 6px; border-bottom:1px solid #d6c7b8;">Magasin</td>
                         <td style="font-size:11px; color:#8a8078; text-transform:uppercase; padding:6px 6px; text-align:center; border-bottom:1px solid #d6c7b8;">Total</td>
                         {% if section.avec_statuts %}
-                        <td style="font-size:11px; color:#8a8078; text-transform:uppercase; padding:6px 6px; text-align:center; border-bottom:1px solid #d6c7b8;">AC</td>
-                        <td style="font-size:11px; color:#8a8078; text-transform:uppercase; padding:6px 6px; text-align:center; border-bottom:1px solid #d6c7b8;">NC</td>
-                        <td style="font-size:11px; color:#8a8078; text-transform:uppercase; padding:6px 6px; text-align:center; border-bottom:1px solid #d6c7b8;">NA</td>
-                        <td style="font-size:11px; color:#8a8078; text-transform:uppercase; padding:6px 6px; text-align:center; border-bottom:1px solid #d6c7b8;">ES</td>
+                        <td style="font-size:11px; color:#8a8078; text-transform:uppercase; padding:6px 6px; text-align:center; border-bottom:1px solid #d6c7b8;">Non intég.</td>
+                        <td style="font-size:11px; color:#8a8078; text-transform:uppercase; padding:6px 6px; text-align:center; border-bottom:1px solid #d6c7b8;">↳ AC</td>
+                        <td style="font-size:11px; color:#8a8078; text-transform:uppercase; padding:6px 6px; text-align:center; border-bottom:1px solid #d6c7b8;">↳ NC</td>
+                        <td style="font-size:11px; color:#8a8078; text-transform:uppercase; padding:6px 6px; text-align:center; border-bottom:1px solid #d6c7b8;">↳ NA</td>
+                        <td style="font-size:11px; color:#8a8078; text-transform:uppercase; padding:6px 6px; text-align:center; border-bottom:1px solid #d6c7b8;">↳ ES</td>
                         {% else %}
                         <td style="font-size:11px; color:#8a8078; text-transform:uppercase; padding:6px 6px; text-align:center; border-bottom:1px solid #d6c7b8;">Intégrées</td>
                         <td style="font-size:11px; color:#8a8078; text-transform:uppercase; padding:6px 6px; text-align:center; border-bottom:1px solid #d6c7b8;">Non intég.</td>
@@ -102,10 +106,11 @@
                         <td style="font-size:12px; color:#1c1917; padding:6px 6px; border-bottom:1px solid #e4d9cd;{% if forloop.last %} border-bottom:none;{% endif %}">{{ m.nom }}</td>
                         <td style="font-size:12px; color:#1c1917; padding:6px 6px; text-align:center; border-bottom:1px solid #e4d9cd;{% if forloop.last %} border-bottom:none;{% endif %}">{{ m.total }}</td>
                         {% if section.avec_statuts %}
-                        <td style="font-size:12px; color:#2f6b3a; padding:6px 6px; text-align:center; border-bottom:1px solid #e4d9cd;{% if forloop.last %} border-bottom:none;{% endif %}">{{ m.statuts.AC }}</td>
-                        <td style="font-size:12px; color:#b5451f; padding:6px 6px; text-align:center; border-bottom:1px solid #e4d9cd;{% if forloop.last %} border-bottom:none;{% endif %}">{{ m.statuts.NC }}</td>
-                        <td style="font-size:12px; color:#7c5cbf; padding:6px 6px; text-align:center; border-bottom:1px solid #e4d9cd;{% if forloop.last %} border-bottom:none;{% endif %}">{{ m.statuts.NA }}</td>
-                        <td style="font-size:12px; color:#8a8078; padding:6px 6px; text-align:center; border-bottom:1px solid #e4d9cd;{% if forloop.last %} border-bottom:none;{% endif %}">{{ m.statuts.ES }}</td>
+                        <td style="font-size:12px; padding:6px 6px; text-align:center; border-bottom:1px solid #e4d9cd;{% if forloop.last %} border-bottom:none;{% endif %} color:{% if m.non_integrees > 0 %}#b5451f{% else %}#8a8078{% endif %};">{{ m.non_integrees }}</td>
+                        <td style="font-size:12px; color:#2f6b3a; padding:6px 6px; text-align:center; border-bottom:1px solid #e4d9cd;{% if forloop.last %} border-bottom:none;{% endif %}">{{ m.statuts_ko.AC }}</td>
+                        <td style="font-size:12px; color:#b5451f; padding:6px 6px; text-align:center; border-bottom:1px solid #e4d9cd;{% if forloop.last %} border-bottom:none;{% endif %}">{{ m.statuts_ko.NC }}</td>
+                        <td style="font-size:12px; color:#7c5cbf; padding:6px 6px; text-align:center; border-bottom:1px solid #e4d9cd;{% if forloop.last %} border-bottom:none;{% endif %}">{{ m.statuts_ko.NA }}</td>
+                        <td style="font-size:12px; color:#8a8078; padding:6px 6px; text-align:center; border-bottom:1px solid #e4d9cd;{% if forloop.last %} border-bottom:none;{% endif %}">{{ m.statuts_ko.ES }}</td>
                         {% else %}
                         <td style="font-size:12px; color:#2f6b3a; padding:6px 6px; text-align:center; border-bottom:1px solid #e4d9cd;{% if forloop.last %} border-bottom:none;{% endif %}">{{ m.integrees }}</td>
                         <td style="font-size:12px; padding:6px 6px; text-align:center; border-bottom:1px solid #e4d9cd;{% if forloop.last %} border-bottom:none;{% endif %} color:{% if m.non_integrees > 0 %}#b5451f{% else %}#8a8078{% endif %};">{{ m.non_integrees }}</td>

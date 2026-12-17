@@ -192,8 +192,12 @@ def _statut_articles_resume(periode):
     ControleConformite — alimentée par cron_controle_tous.py), pas un scan
     du dossier de rapports sur disque (cf. _list_controle_rapports dans
     entree_journal/views.py, qui a le même souci de volume). Chaque ligne
-    inclut aussi la répartition par status_product (AC/NC/NA/ES, les codes
-    affichés ailleurs dans l'app — cf. article_commandable.html)."""
+    inclut aussi la répartition par status_product (AC/NC/NA/ES) des seuls
+    articles en anomalie (resultat='KO') — status_product est un attribut
+    CEGID indépendant du verdict OK/KO (cf. règles dans
+    Article_commandable/controler_conformite.py::_calculer_resultat : un
+    article NA/ES peut très bien être OK), donc compter tous les articles
+    mélangerait des statuts sans rapport avec les anomalies réelles."""
     from entree_journal.models import ControleConformite, ArticleConformite
     from core.models import Magasin
 
@@ -204,24 +208,24 @@ def _statut_articles_resume(periode):
     derniers = _derniers_par_magasin(qs)
     controle_ids = [c.id for c in derniers]
 
-    # (controle_id, status_product) -> nombre d'articles, en une seule requête
-    repartition = {}
+    # (controle_id, status_product) -> nombre d'articles KO, en une seule requête
+    repartition_ko = {}
     for controle_id, statut, n in (
-        ArticleConformite.objects.filter(controle_id__in=controle_ids)
+        ArticleConformite.objects.filter(controle_id__in=controle_ids, resultat='KO')
         .values('controle_id', 'status_product').annotate(n=Count('id'))
         .values_list('controle_id', 'status_product', 'n')
     ):
-        repartition.setdefault(controle_id, {})[statut] = n
+        repartition_ko.setdefault(controle_id, {})[statut] = n
 
     lignes = []
     for c in derniers:
-        statuts_controle = repartition.get(c.id, {})
+        ko_controle = repartition_ko.get(c.id, {})
         lignes.append({
             'nom': noms_magasins.get(c.magasin, c.magasin),
             'total': c.total,
             'integrees': c.ok,
             'non_integrees': c.ko,
-            'statuts': {s: statuts_controle.get(s, 0) for s in _STATUTS_PRODUCT},
+            'statuts_ko': {s: ko_controle.get(s, 0) for s in _STATUTS_PRODUCT},
         })
     lignes.sort(key=lambda l: -l['total'])
     return lignes
@@ -375,7 +379,7 @@ def construire_sections(date_debut, date_fin=None, actives=None):
     if 'statut_articles' in actives:
         par_mag = _statut_articles_resume(periode)
         t, i, ni = _total_ni_int(par_mag)
-        statuts_total = {s: sum(l['statuts'][s] for l in par_mag) for s in _STATUTS_PRODUCT}
+        statuts_total = {s: sum(l['statuts_ko'][s] for l in par_mag) for s in _STATUTS_PRODUCT}
         toutes['statut_articles'] = {
             'titre': 'Statut Articles Asten', 'groupe': 'Suivi', 'icone': ICONES['statut_articles'], 'bg': '#eef6fb',
             'total': t, 'integrees': i, 'non_integrees': ni, 'par_magasin': par_mag,
