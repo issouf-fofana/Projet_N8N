@@ -6754,3 +6754,53 @@ def api_presentation_hebdo_data(request):
         'version_asten': version_asten_data,
         'statut_articles': statut_articles,
     })
+
+
+def rapport_quotidien(request):
+    """Prévisualisation web du récap quotidien (même contenu/HTML que le
+    mail envoyé par cron) — permet de voir le récap du jour depuis l'UI même
+    si le mail automatique n'est pas passé, et de renvoyer manuellement."""
+    from datetime import date as _date
+    from dashboard.services_rapport_quotidien import construire_html
+
+    jour_str = request.GET.get('date', '').strip()
+    try:
+        jour = _date.fromisoformat(jour_str) if jour_str else _date.today()
+    except ValueError:
+        jour = _date.today()
+
+    html, _sections = construire_html(jour)
+    return render(request, 'dashboard/rapport_quotidien_preview.html', {
+        'jour': jour.isoformat(),
+        'rapport_html': html,
+        'destinataires_configures': settings.RAPPORT_QUOTIDIEN_DESTINATAIRES,
+    })
+
+
+@require_http_methods(["POST"])
+def api_envoyer_rapport_quotidien(request):
+    """Envoi manuel du récap quotidien (bouton de secours si le cron de
+    16h30 n'est pas passé, ou pour renvoyer une date précise)."""
+    from datetime import date as _date
+    from dashboard.services_rapport_quotidien import envoyer_rapport
+
+    jour_str = request.POST.get('date', '').strip()
+    try:
+        jour = _date.fromisoformat(jour_str) if jour_str else _date.today()
+    except ValueError:
+        return JsonResponse({'error': "Date invalide (attendu AAAA-MM-JJ)."}, status=400)
+
+    destinataires_raw = request.POST.get('destinataires', '').strip()
+    destinataires = [e.strip() for e in destinataires_raw.split(',') if e.strip()] \
+        or settings.RAPPORT_QUOTIDIEN_DESTINATAIRES
+    if not destinataires:
+        return JsonResponse({
+            'error': "Aucun destinataire configuré (RAPPORT_QUOTIDIEN_DESTINATAIRES dans .env)."
+        }, status=400)
+
+    try:
+        envoyer_rapport(jour, destinataires)
+    except Exception as e:
+        return JsonResponse({'error': f"Échec de l'envoi : {e}"}, status=500)
+
+    return JsonResponse({'status': 'sent', 'destinataires': destinataires, 'date': jour.isoformat()})
