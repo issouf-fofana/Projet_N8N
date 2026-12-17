@@ -6910,12 +6910,14 @@ def rapport_magasin_config(request):
     magasin(s), quotidien ou hebdomadaire."""
     from dashboard.models import AbonnementMagasinRapport
     from core.models import Magasin
+    from dashboard.services_rapport_quotidien import SECTIONS_DISPONIBLES
 
     abonnements = AbonnementMagasinRapport.objects.all()
     magasins = list(Magasin.objects.order_by('code').values('code', 'nom'))
     return render(request, 'dashboard/rapport_magasin_config.html', {
         'abonnements': abonnements,
         'magasins': magasins,
+        'sections_disponibles': SECTIONS_DISPONIBLES,
     })
 
 
@@ -6953,8 +6955,16 @@ def api_creer_abonnement_magasin(request):
     if frequence == 'hebdomadaire' and jour_semaine is None:
         return JsonResponse({'error': "Précisez le jour de la semaine pour un envoi hebdomadaire."}, status=400)
 
+    from dashboard.services_rapport_quotidien import SECTIONS_DISPONIBLES
+    ids_valides = {sid for sid, _ in SECTIONS_DISPONIBLES}
+    sections_choisies = [s.strip() for s in request.POST.getlist('sections') if s.strip()]
+    sections_invalides = [s for s in sections_choisies if s not in ids_valides]
+    if sections_invalides:
+        return JsonResponse({'error': f"Section(s) inconnue(s) : {', '.join(sections_invalides)}"}, status=400)
+    sections_str = ', '.join(sections_choisies)
+
     abo = AbonnementMagasinRapport.objects.create(
-        email=email, magasins=magasins_str,
+        email=email, magasins=magasins_str, sections=sections_str,
         frequence=frequence, jour_semaine=jour_semaine,
     )
     return JsonResponse({'status': 'created', 'id': abo.id})

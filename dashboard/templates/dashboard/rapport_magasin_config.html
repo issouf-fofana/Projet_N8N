@@ -1,7 +1,7 @@
 {% extends "core/base.html" %}
 {% block title %}Récap par magasin{% endblock %}
 {% block content %}
-<div style="max-width: 760px; margin: 0 auto; padding: 20px 0;">
+<div style="max-width: 900px; margin: 0 auto; padding: 20px 0;">
 
   <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
     <h3 style="margin:0;">Récap par magasin</h3>
@@ -39,6 +39,19 @@
         <div style="font-size:11px; color:#8a8078; margin-top:4px;">Ctrl/Cmd + clic pour sélectionner plusieurs magasins.</div>
       </div>
 
+      <div style="margin-bottom:12px;">
+        <label style="font-size:13px; font-weight:600; display:block; margin-bottom:4px;">Sections incluses</label>
+        <div id="nouvellesSections" style="display:flex; gap:12px; flex-wrap:wrap;">
+          {% for sid, titre in sections_disponibles %}
+          <label style="display:flex; align-items:center; gap:6px; font-size:12.5px; cursor:pointer;">
+            <input type="checkbox" class="case-nouvelle-section" value="{{ sid }}" checked>
+            {{ titre }}
+          </label>
+          {% endfor %}
+        </div>
+        <div style="font-size:11px; color:#8a8078; margin-top:4px;">Décochez ce que ce destinataire n'a pas besoin de recevoir (ex: les magasins n'ont pas forcément besoin des factures).</div>
+      </div>
+
       <div style="display:flex; gap:16px; align-items:flex-end; margin-bottom:12px; flex-wrap:wrap;">
         <div>
           <label style="font-size:13px; font-weight:600; display:block; margin-bottom:4px;">Fréquence</label>
@@ -72,6 +85,7 @@
       <tr>
         <th>Email</th>
         <th>Magasins</th>
+        <th>Sections</th>
         <th>Fréquence</th>
         <th>Jour</th>
         <th>Dernier envoi</th>
@@ -84,6 +98,7 @@
       <tr id="ligne-abo-{{ abo.id }}">
         <td>{{ abo.email }}</td>
         <td>{% if abo.est_tous_magasins %}Tous les magasins{% else %}{{ abo.magasins }}{% endif %}</td>
+        <td style="font-size:12px; color:#6b5f54;">{% if abo.sections %}{{ abo.sections }}{% else %}Toutes{% endif %}</td>
         <td>{{ abo.get_frequence_display }}</td>
         <td>{{ abo.get_jour_semaine_display|default:"—" }}</td>
         <td>{{ abo.derniere_envoi|default:"jamais" }}</td>
@@ -96,7 +111,7 @@
         </td>
       </tr>
       {% empty %}
-      <tr id="ligne-vide"><td colspan="7" style="color:#8a8078;">Aucun abonnement configuré pour l'instant.</td></tr>
+      <tr id="ligne-vide"><td colspan="8" style="color:#8a8078;">Aucun abonnement configuré pour l'instant.</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -132,6 +147,9 @@ function creerAbonnement() {
   }
   form.append('frequence', frequence);
   if (frequence === 'hebdomadaire') form.append('jour_semaine', jourSemaine);
+
+  const sectionsCochees = Array.from(document.querySelectorAll('.case-nouvelle-section:checked')).map(c => c.value);
+  sectionsCochees.forEach(s => form.append('sections', s));
 
   statut.textContent = 'Création…';
   statut.style.color = '#888';
