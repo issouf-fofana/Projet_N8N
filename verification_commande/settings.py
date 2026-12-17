@@ -266,6 +266,25 @@ GEMINI_MODEL = config('GEMINI_MODEL_DEFAULT', default='gemini-3.5-flash')
 NVIDIA_API_KEY = config('NVIDIA_API_KEY', default='')
 NVIDIA_MODEL = config('NVIDIA_MODEL_DEFAULT', default='mistralai/mixtral-8x7b-instruct-v0.1')
 
+# ── Rapport quotidien par email (récap commandes/factures) ──
+# Postfix local déjà fonctionnel sur le serveur (confirmé via `sendmail -v`,
+# relais vers owa.prosuma.ci) : EMAIL_HOST=localhost suffit, pas d'identifiants
+# ni de TLS à configurer, contrairement à un relais SMTP externe.
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = config('EMAIL_HOST', default='localhost')
+EMAIL_PORT = config('EMAIL_PORT', default=25, cast=int)
+EMAIL_USE_TLS = config('EMAIL_USE_TLS', default=False, cast=bool)
+EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='')
+EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
+DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default='projet-n8n@proservexecut.prosuma.lan')
+
+# Destinataires du rapport quotidien, liste modifiable sans toucher au code :
+# variable d'environnement RAPPORT_QUOTIDIEN_DESTINATAIRES, adresses séparées
+# par des virgules (ex: "a@prosuma.ci,b@prosuma.ci").
+RAPPORT_QUOTIDIEN_DESTINATAIRES = [
+    e.strip() for e in config('RAPPORT_QUOTIDIEN_DESTINATAIRES', default='').split(',') if e.strip()
+]
+
 # ── Pipeline Email → Remontées automatiques ──
 IMAP_HOST     = config('IMAP_HOST', default='')
 IMAP_PORT     = config('IMAP_PORT', default=993, cast=int)

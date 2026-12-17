@@ -28,11 +28,19 @@ BASE=/data/Projet_N8N/Article_commandable
 #    jour (--wait-export patiente si un export traîne encore).
 30 8 * * * SMB_BACKUP_PATH=/mnt/asten/Cegid/AstenProd/ReferentielPrecom/Backup EXPORT_DIR=/data/Projet_N8N/Article_commandable/output EXPORT_DIR_LOG=/data/Projet_N8N/Article_commandable/logs /data/Projet_N8N/env/bin/python3 /data/Projet_N8N/Article_commandable/cron_controle_tous.py --wait-export --wait-timeout 2 >> /data/Projet_N8N/Article_commandable/logs/cron_controle.log 2>&1
 
+# 5) Rapport quotidien par email (tous les jours à 16h30)
+#    Récap Commandes (Asten/GPV/Legend/BR) + Factures (Asten/Sage) + Version
+#    Asten du jour, envoyé par email via Postfix local (déjà fonctionnel sur
+#    le serveur). Destinataires configurés dans .env
+#    (RAPPORT_QUOTIDIEN_DESTINATAIRES, adresses séparées par des virgules).
+30 16 * * * cd /data/Projet_N8N && /data/Projet_N8N/env/bin/python3 manage.py rapport_quotidien_email >> /data/Projet_N8N/Article_commandable/logs/cron_rapport_email.log 2>&1
+
 # Pour installer ces crons sur le serveur :
 #   crontab -e
-# Puis coller les 4 lignes (02h00, 04h00, 05h00, 08h30).
+# Puis coller les 5 lignes (02h00, 04h00, 05h00, 08h30, 16h30).
 #
 # Vérifier les logs :
 #   tail -f /data/Projet_N8N/Article_commandable/logs/cron_export.log
 #   tail -f /data/Projet_N8N/Article_commandable/logs/cron_controle.log
 #   tail -f /data/Projet_N8N/Article_commandable/logs/cron_purge.log
+#   tail -f /data/Projet_N8N/Article_commandable/logs/cron_rapport_email.log
