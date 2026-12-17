@@ -29,7 +29,23 @@
             </td>
           </tr>
 
-          {% for section in sections %}
+          {% regroup sections by groupe as groupes_list %}
+          {% for groupe in groupes_list %}
+
+          <!-- Séparateur de catégorie -->
+          <tr>
+            <td style="padding:{% if forloop.first %}4px{% else %}24px{% endif %} 32px 10px 32px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="border-bottom:2px solid #1a1a1a; padding-bottom:6px;">
+                    <span style="font-size:12px; font-weight:bold; letter-spacing:1.5px; color:#1a1a1a; text-transform:uppercase;">{{ groupe.grouper }}</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          {% for section in groupe.list %}
           <tr>
             <td style="padding:8px 32px;">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:{{ section.bg }}; border-radius:8px; margin-bottom:4px;">
@@ -76,6 +92,7 @@
               </table>
             </td>
           </tr>
+          {% endfor %}
           {% endfor %}
 
           <!-- Bouton -->

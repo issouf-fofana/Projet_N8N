@@ -220,37 +220,37 @@ class Command(BaseCommand):
 
         sections = [
             {
-                'titre': 'Commandes Asten', 'icone': ICONES['asten'], 'bg': '#f0f7f0',
+                'titre': 'Commandes Asten', 'groupe': 'Commandes', 'icone': ICONES['asten'], 'bg': '#f0f7f0',
                 'total': t_asten, 'integrees': i_asten, 'non_integrees': ni_asten,
                 'par_magasin': par_mag_asten,
             },
             {
-                'titre': 'Commandes GPV', 'icone': ICONES['gpv'], 'bg': '#f0f4fa',
+                'titre': 'Commandes GPV', 'groupe': 'Commandes', 'icone': ICONES['gpv'], 'bg': '#f0f4fa',
                 'total': t_gpv, 'integrees': i_gpv, 'non_integrees': ni_gpv,
                 'par_magasin': par_mag_gpv,
             },
             {
-                'titre': 'Commandes Legend (par dépôt)', 'icone': ICONES['legend'], 'bg': '#faf5ec',
+                'titre': 'Commandes Legend (par dépôt)', 'groupe': 'Commandes', 'icone': ICONES['legend'], 'bg': '#faf5ec',
                 'total': t_legend, 'integrees': i_legend, 'non_integrees': ni_legend,
                 'par_magasin': par_depot_legend,
             },
             {
-                'titre': 'Bons de Réception (BR)', 'icone': ICONES['br'], 'bg': '#f5f0fa',
+                'titre': 'Bons de Réception (BR)', 'groupe': 'Commandes', 'icone': ICONES['br'], 'bg': '#f5f0fa',
                 'total': t_br, 'integrees': i_br, 'non_integrees': ni_br,
                 'par_magasin': par_mag_br,
             },
             {
-                'titre': 'Factures Asten', 'icone': ICONES['factures'], 'bg': '#fcefe9',
+                'titre': 'Factures Asten', 'groupe': 'Factures', 'icone': ICONES['factures'], 'bg': '#fcefe9',
                 'total': t_fa, 'integrees': i_fa, 'non_integrees': ni_fa,
                 'par_magasin': par_mag_factures,
             },
             {
-                'titre': 'Factures Sage', 'icone': ICONES['factures'], 'bg': '#fcefe9',
+                'titre': 'Factures Sage', 'groupe': 'Factures', 'icone': ICONES['factures'], 'bg': '#fcefe9',
                 'total': nb_fichiers_sage, 'integrees': nb_fichiers_sage, 'non_integrees': 0,
                 'par_magasin': [],
             },
             {
-                'titre': 'Version Asten', 'icone': ICONES['version'], 'bg': '#eef6fb',
+                'titre': 'Version Asten', 'groupe': 'Suivi', 'icone': ICONES['version'], 'bg': '#eef6fb',
                 'total': data_versions.get('total', 0),
                 'integrees': data_versions.get('nb_ok', 0),
                 'non_integrees': data_versions.get('nb_error', 0),
