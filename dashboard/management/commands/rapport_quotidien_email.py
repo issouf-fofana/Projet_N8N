@@ -130,6 +130,36 @@ def _par_magasin_factures_asten(jour):
     return lignes
 
 
+def _svg(path_content, viewbox="0 0 24 24"):
+    """Icône SVG inline monochrome (style stroke), pour remplacer les emoji
+    dans le mail — rendu incohérent des emoji selon le client mail
+    (Gmail/Outlook/mobile), contrairement à un SVG inline qui s'affiche à
+    l'identique partout."""
+    return (
+        f'<svg width="20" height="20" viewBox="{viewbox}" fill="none">'
+        f'{path_content}'
+        f'</svg>'
+    )
+
+
+_ICONE_COMMUN = 'stroke="#1a1a1a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'
+
+ICONES = {
+    'asten': _svg(f'<path d="M3 6h18l-2 10H5L3 6z" {_ICONE_COMMUN}/><path d="M3 6L2 3H1" {_ICONE_COMMUN}/>'
+                  f'<circle cx="8" cy="20" r="1.5" {_ICONE_COMMUN}/><circle cx="17" cy="20" r="1.5" {_ICONE_COMMUN}/>'),
+    'gpv': _svg(f'<path d="M3 7l9-4 9 4-9 4-9-4z" {_ICONE_COMMUN}/><path d="M3 7v10l9 4 9-4V7" {_ICONE_COMMUN}/>'
+                f'<path d="M12 11v10" {_ICONE_COMMUN}/>'),
+    'legend': _svg(f'<rect x="2" y="9" width="13" height="8" rx="1" {_ICONE_COMMUN}/>'
+                   f'<path d="M15 12h4l3 3v2h-7v-5z" {_ICONE_COMMUN}/>'
+                   f'<circle cx="6.5" cy="19" r="1.6" {_ICONE_COMMUN}/><circle cx="17.5" cy="19" r="1.6" {_ICONE_COMMUN}/>'),
+    'br': _svg(f'<path d="M7 3h7l4 4v14H7V3z" {_ICONE_COMMUN}/><path d="M14 3v4h4" {_ICONE_COMMUN}/>'
+               f'<path d="M9.5 12l2 2 4-4" {_ICONE_COMMUN}/>'),
+    'factures': _svg(f'<path d="M6 3h9l4 4v14H6V3z" {_ICONE_COMMUN}/><path d="M15 3v4h4" {_ICONE_COMMUN}/>'
+                     f'<path d="M9 13h6M9 17h6" {_ICONE_COMMUN}/>'),
+    'version': _svg(f'<path d="M20 11A8 8 0 1 0 18.5 16" {_ICONE_COMMUN}/><path d="M20 5v6h-6" {_ICONE_COMMUN}/>'),
+}
+
+
 class Command(BaseCommand):
     help = "Envoie le récap quotidien (Asten/GPV/Legend/BR/Factures/Sage/Version) par email, détaillé par magasin"
 
@@ -190,37 +220,37 @@ class Command(BaseCommand):
 
         sections = [
             {
-                'titre': '🛒 Commandes Asten', 'bg': '#f0f7f0',
+                'titre': 'Commandes Asten', 'icone': ICONES['asten'], 'bg': '#f0f7f0',
                 'total': t_asten, 'integrees': i_asten, 'non_integrees': ni_asten,
                 'par_magasin': par_mag_asten,
             },
             {
-                'titre': '📦 Commandes GPV', 'bg': '#f0f4fa',
+                'titre': 'Commandes GPV', 'icone': ICONES['gpv'], 'bg': '#f0f4fa',
                 'total': t_gpv, 'integrees': i_gpv, 'non_integrees': ni_gpv,
                 'par_magasin': par_mag_gpv,
             },
             {
-                'titre': '🚚 Commandes Legend (par dépôt)', 'bg': '#faf5ec',
+                'titre': 'Commandes Legend (par dépôt)', 'icone': ICONES['legend'], 'bg': '#faf5ec',
                 'total': t_legend, 'integrees': i_legend, 'non_integrees': ni_legend,
                 'par_magasin': par_depot_legend,
             },
             {
-                'titre': '📋 Bons de Réception (BR)', 'bg': '#f5f0fa',
+                'titre': 'Bons de Réception (BR)', 'icone': ICONES['br'], 'bg': '#f5f0fa',
                 'total': t_br, 'integrees': i_br, 'non_integrees': ni_br,
                 'par_magasin': par_mag_br,
             },
             {
-                'titre': '🧾 Factures Asten', 'bg': '#fcefe9',
+                'titre': 'Factures Asten', 'icone': ICONES['factures'], 'bg': '#fcefe9',
                 'total': t_fa, 'integrees': i_fa, 'non_integrees': ni_fa,
                 'par_magasin': par_mag_factures,
             },
             {
-                'titre': '🧾 Factures Sage', 'bg': '#fcefe9',
+                'titre': 'Factures Sage', 'icone': ICONES['factures'], 'bg': '#fcefe9',
                 'total': nb_fichiers_sage, 'integrees': nb_fichiers_sage, 'non_integrees': 0,
                 'par_magasin': [],
             },
             {
-                'titre': '🔄 Version Asten', 'bg': '#eef6fb',
+                'titre': 'Version Asten', 'icone': ICONES['version'], 'bg': '#eef6fb',
                 'total': data_versions.get('total', 0),
                 'integrees': data_versions.get('nb_ok', 0),
                 'non_integrees': data_versions.get('nb_error', 0),

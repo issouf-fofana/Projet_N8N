@@ -14,7 +14,16 @@
           <!-- En-tête -->
           <tr>
             <td style="padding:28px 32px 12px 32px;">
-              <div style="font-size:28px; margin-bottom:8px;">📊</div>
+              <table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:10px;">
+                <tr>
+                  <td style="width:36px; height:36px; background-color:#1a1a1a; border-radius:8px; text-align:center; vertical-align:middle;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="vertical-align:middle;">
+                      <path d="M3 3v18h18" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                      <path d="M7 15l4-4 3 3 5-6" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </td>
+                </tr>
+              </table>
               <h1 style="margin:0; font-size:22px; color:#1a1a1a;">Récap quotidien — {{ jour_affiche }}</h1>
               <p style="margin:6px 0 0 0; color:#666666; font-size:14px;">Bonjour, voici la synthèse des commandes et factures du jour.</p>
             </td>
@@ -26,7 +35,14 @@
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:{{ section.bg }}; border-radius:8px; margin-bottom:4px;">
                 <tr>
                   <td style="padding:16px 18px;">
-                    <h2 style="margin:0 0 10px 0; font-size:16px; color:#1a1a1a;">{{ section.titre }}</h2>
+                    <table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:10px;">
+                      <tr>
+                        <td style="width:26px; vertical-align:middle;">{{ section.icone|safe }}</td>
+                        <td style="vertical-align:middle;">
+                          <h2 style="margin:0; font-size:16px; color:#1a1a1a;">{{ section.titre }}</h2>
+                        </td>
+                      </tr>
+                    </table>
                     <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
                       <tr>
                         <td style="font-size:13px; color:#444444; padding:2px 0;">
