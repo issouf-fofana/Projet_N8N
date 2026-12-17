@@ -13,6 +13,14 @@ from django.conf import settings
 from django.db.models import Count, Q
 from django.template.loader import render_to_string
 
+_JOURS_FR = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche']
+
+
+def _date_fr(d):
+    """Formate une date en français (jour de semaine), indépendamment de la
+    locale système (qui peut rendre 'Thursday' au lieu de 'Jeudi')."""
+    return f"{_JOURS_FR[d.weekday()]} {d.strftime('%d/%m/%Y')}"
+
 
 def _par_magasin_commande(commande_model, ecart_model, ecart_fk, periode, champ_date='date_commande'):
     """
@@ -435,7 +443,7 @@ def construire_html(date_debut, date_fin=None, actives=None):
     date_fin = date_fin or date_debut
     sections = construire_sections(date_debut, date_fin, actives=actives)
     if date_debut == date_fin:
-        periode_affichee = date_debut.strftime('%A %d/%m/%Y')
+        periode_affichee = _date_fr(date_debut)
     else:
         periode_affichee = f"du {date_debut.strftime('%d/%m/%Y')} au {date_fin.strftime('%d/%m/%Y')}"
     contexte = {
@@ -520,7 +528,7 @@ def construire_html_magasin(date_debut, date_fin, codes_magasins, actives=None):
         sections = filtrer_sections_par_magasin(sections_completes, codes_magasins)
 
     if date_debut == date_fin:
-        periode_affichee = date_debut.strftime('%A %d/%m/%Y')
+        periode_affichee = _date_fr(date_debut)
     else:
         periode_affichee = f"du {date_debut.strftime('%d/%m/%Y')} au {date_fin.strftime('%d/%m/%Y')}"
 
