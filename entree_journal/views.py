@@ -310,6 +310,7 @@ def _run_controle(magasin_codes):
             subprocess.run(
                 [sys.executable, str(CONTROLE_SCRIPT), code],
                 cwd=str(CONTROLE_SCRIPT.parent),
+                timeout=600,
             )
     finally:
         CONTROLE_PROGRESS_F.write_text(
