@@ -188,6 +188,13 @@ def lire_products(backup_prefix, backup_dir):
     return result
 
 
+# Cache par process : plusieurs magasins partagent le même backup_prefix
+# (ex: 420 → 15 magasins, 303 → 6, 290 → 5, voir assortiments_magasins.json).
+# Sans ce cache, chaque magasin refusionnait indépendamment le même VG_VERIF
+# (~220k lignes) + les mêmes dizaines/centaines de prdP2A cumulés — jusqu'à
+# 15x le même travail et la même RAM gaspillée pour un seul backup_prefix.
+_PRODUCTS_FUSIONNE_CACHE = {}
+
 def lire_products_fusionne(backup_prefix):
     """
     Fusionne les sources CEGID pour ce backup_prefix :
@@ -210,6 +217,9 @@ def lire_products_fusionne(backup_prefix):
     par-dessus écraserait à tort une correction déjà intégrée dans ce VG
     avec un statut expiré depuis.
     """
+    if backup_prefix in _PRODUCTS_FUSIONNE_CACHE:
+        return _PRODUCTS_FUSIONNE_CACHE[backup_prefix]
+
     vg_dirs = sorted(SMB_BACKUP.glob("VG_VERIF_PPROMO*"),
                      key=lambda p: p.stat().st_mtime, reverse=True)
     vg_dir = next((d for d in vg_dirs if list(d.glob(f"{backup_prefix}_products_*.csv"))), None)
@@ -260,7 +270,9 @@ def lire_products_fusionne(backup_prefix):
         # (détecter si quelque chose a changé depuis le dernier contrôle)
         # sur une longueur fixe courte.
         signature = hashlib.sha256(signature_complete.encode('utf-8')).hexdigest()
-        return base, (prd_dir_plus_recent or vg_dir), signature
+        resultat = (base, (prd_dir_plus_recent or vg_dir), signature)
+        _PRODUCTS_FUSIONNE_CACHE[backup_prefix] = resultat
+        return resultat
 
     raise FileNotFoundError(
         f"Fichier {backup_prefix}_products_*.csv introuvable dans prdP2A_* ni VG_VERIF_PPROMO*"
