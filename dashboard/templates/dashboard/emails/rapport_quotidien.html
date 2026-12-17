@@ -48,7 +48,7 @@
           {% for section in groupe.list %}
           <tr>
             <td style="padding:8px 32px; background-color:#ffffff;">
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f0e8e0; border-radius:8px; margin-bottom:4px; border:1px solid #e4d9cd;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f0e8e0; border-radius:8px; margin-bottom:10px; border:1px solid #d6c7b8;">
                 <tr>
                   <td style="padding:16px 18px;">
                     <table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:10px;">
@@ -70,19 +70,19 @@
                     </table>
 
                     {% if section.par_magasin %}
-                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:10px; border-top:1px solid #e4d9cd; padding-top:8px;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:10px; border-top:2px solid #6b4c35; border-collapse:collapse;">
                       <tr>
-                        <td style="font-size:11px; color:#8a8078; text-transform:uppercase; padding:4px 0;">Magasin</td>
-                        <td style="font-size:11px; color:#8a8078; text-transform:uppercase; padding:4px 0; text-align:center;">Total</td>
-                        <td style="font-size:11px; color:#8a8078; text-transform:uppercase; padding:4px 0; text-align:center;">Intégrées</td>
-                        <td style="font-size:11px; color:#8a8078; text-transform:uppercase; padding:4px 0; text-align:center;">Non intég.</td>
+                        <td style="font-size:11px; color:#8a8078; text-transform:uppercase; padding:6px 6px; border-bottom:1px solid #d6c7b8;">Magasin</td>
+                        <td style="font-size:11px; color:#8a8078; text-transform:uppercase; padding:6px 6px; text-align:center; border-bottom:1px solid #d6c7b8;">Total</td>
+                        <td style="font-size:11px; color:#8a8078; text-transform:uppercase; padding:6px 6px; text-align:center; border-bottom:1px solid #d6c7b8;">Intégrées</td>
+                        <td style="font-size:11px; color:#8a8078; text-transform:uppercase; padding:6px 6px; text-align:center; border-bottom:1px solid #d6c7b8;">Non intég.</td>
                       </tr>
                       {% for m in section.par_magasin %}
                       <tr>
-                        <td style="font-size:12px; color:#1c1917; padding:3px 0;">{{ m.nom }}</td>
-                        <td style="font-size:12px; color:#1c1917; padding:3px 0; text-align:center;">{{ m.total }}</td>
-                        <td style="font-size:12px; color:#2f6b3a; padding:3px 0; text-align:center;">{{ m.integrees }}</td>
-                        <td style="font-size:12px; padding:3px 0; text-align:center; color:{% if m.non_integrees > 0 %}#b5451f{% else %}#8a8078{% endif %};">{{ m.non_integrees }}</td>
+                        <td style="font-size:12px; color:#1c1917; padding:6px 6px; border-bottom:1px solid #e4d9cd;{% if forloop.last %} border-bottom:none;{% endif %}">{{ m.nom }}</td>
+                        <td style="font-size:12px; color:#1c1917; padding:6px 6px; text-align:center; border-bottom:1px solid #e4d9cd;{% if forloop.last %} border-bottom:none;{% endif %}">{{ m.total }}</td>
+                        <td style="font-size:12px; color:#2f6b3a; padding:6px 6px; text-align:center; border-bottom:1px solid #e4d9cd;{% if forloop.last %} border-bottom:none;{% endif %}">{{ m.integrees }}</td>
+                        <td style="font-size:12px; padding:6px 6px; text-align:center; border-bottom:1px solid #e4d9cd;{% if forloop.last %} border-bottom:none;{% endif %} color:{% if m.non_integrees > 0 %}#b5451f{% else %}#8a8078{% endif %};">{{ m.non_integrees }}</td>
                       </tr>
                       {% endfor %}
                     </table>
