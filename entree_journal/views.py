@@ -847,8 +847,20 @@ def rapport_controle_db(request):
     q            = request.GET.get("q", "").strip()
     sort_col     = request.GET.get("sort", "")
     sort_dir     = request.GET.get("sort_dir", "asc")
-    page         = max(1, int(request.GET.get("page", 1)))
-    page_size    = min(200, max(10, int(request.GET.get("page_size", 50))))
+    # Valeurs non bornées/invalides tolérées en silence (retombent sur le
+    # défaut) : un ?page= malformé ou démesuré ne doit ni faire planter la
+    # vue (int() lève sinon ValueError, 500) ni forcer un OFFSET énorme sur
+    # une table de 1.6M+ lignes (coûteux côté Postgres, Postgres doit quand
+    # même scanner et jeter les N lignes précédentes).
+    try:
+        page = max(1, int(request.GET.get("page", 1)))
+    except (TypeError, ValueError):
+        page = 1
+    page = min(page, 100_000)
+    try:
+        page_size = min(200, max(10, int(request.GET.get("page_size", 50))))
+    except (TypeError, ValueError):
+        page_size = 50
 
     # Mapping frontend → champ Django
     SORT_FIELDS = {
@@ -1177,7 +1189,7 @@ TACHES_DEF = [
     {
         "id":          "purge",
         "nom":         "Purge anciens rapports",
-        "description": "Supprime les rapports de plus de 30 jours",
+        "description": "Supprime les rapports de plus de 3 jours",
         "cron":        "0 5 * * *",
         "heure":       "05h00",
         "log":         BASE_DIR / "Article_commandable" / "logs" / "cron_purge.log",
