@@ -285,6 +285,10 @@ RAPPORT_QUOTIDIEN_DESTINATAIRES = [
     e.strip() for e in config('RAPPORT_QUOTIDIEN_DESTINATAIRES', default='').split(',') if e.strip()
 ]
 
+# URL de base du site, pour le lien "voir le dashboard" du rapport quotidien
+# (gunicorn écoute sur le port 1212, cf. projet_n8n.service).
+SITE_URL = config('SITE_URL', default='http://proservexecut.prosuma.lan:1212')
+
 # ── Pipeline Email → Remontées automatiques ──
 IMAP_HOST     = config('IMAP_HOST', default='')
 IMAP_PORT     = config('IMAP_PORT', default=993, cast=int)
