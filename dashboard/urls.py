@@ -65,6 +65,7 @@ urlpatterns = [
     path('rapport-quotidien/magasins/creer/', views.api_creer_abonnement_magasin, name='api_creer_abonnement_magasin'),
     path('rapport-quotidien/magasins/<int:abonnement_id>/supprimer/', views.api_supprimer_abonnement_magasin, name='api_supprimer_abonnement_magasin'),
     path('rapport-quotidien/magasins/<int:abonnement_id>/basculer/', views.api_basculer_abonnement_magasin, name='api_basculer_abonnement_magasin'),
+    path('rapport-quotidien/magasins/<int:abonnement_id>/envoyer/', views.api_envoyer_abonnement_magasin_maintenant, name='api_envoyer_abonnement_magasin_maintenant'),
     path('activite/', views.activite_live, name='activite_live'),
     path('api/activite/', views.api_activite, name='api_activite'),
     path('api/import-status/', views.api_import_status, name='api_import_status'),

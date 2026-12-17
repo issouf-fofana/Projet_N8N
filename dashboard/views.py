@@ -6957,3 +6957,31 @@ def api_basculer_abonnement_magasin(request, abonnement_id):
     abo.actif = not abo.actif
     abo.save(update_fields=['actif'])
     return JsonResponse({'status': 'ok', 'actif': abo.actif})
+
+
+@require_http_methods(["POST"])
+def api_envoyer_abonnement_magasin_maintenant(request, abonnement_id):
+    """Envoie immédiatement le récap de cet abonnement (test manuel), sans
+    attendre le cron ni se soucier de doit_envoyer()/derniere_envoi — ne
+    modifie pas derniere_envoi pour ne pas perturber le prochain envoi
+    automatique prévu par le cron."""
+    from datetime import date, timedelta
+    from dashboard.models import AbonnementMagasinRapport
+    from dashboard.services_rapport_quotidien import envoyer_rapport_magasin
+
+    abo = AbonnementMagasinRapport.objects.filter(id=abonnement_id).first()
+    if not abo:
+        return JsonResponse({'error': "Abonnement introuvable."}, status=404)
+
+    jour = date.today()
+    date_debut = jour - timedelta(days=6) if abo.frequence == 'hebdomadaire' else jour
+    actives = set(abo.liste_sections()) if abo.liste_sections() else None
+
+    try:
+        envoyer_rapport_magasin(
+            date_debut, jour, abo.liste_magasins(), abo.email, actives=actives,
+        )
+    except Exception as e:
+        return JsonResponse({'error': f"Échec de l'envoi : {e}"}, status=500)
+
+    return JsonResponse({'status': 'envoye'})

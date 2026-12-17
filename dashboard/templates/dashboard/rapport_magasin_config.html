@@ -91,6 +91,7 @@
           <input type="checkbox" {% if abo.actif %}checked{% endif %} onchange="basculerAbonnement({{ abo.id }})">
         </td>
         <td>
+          <button type="button" class="btn btn-sm btn-outline-secondary" onclick="envoyerAbonnementMaintenant({{ abo.id }}, this)">Envoyer maintenant</button>
           <button type="button" class="btn btn-sm btn-outline-danger" onclick="supprimerAbonnement({{ abo.id }})">Supprimer</button>
         </td>
       </tr>
@@ -154,6 +155,33 @@ function creerAbonnement() {
   .catch(err => {
     statut.textContent = '✗ Erreur réseau : ' + err;
     statut.style.color = '#dc2626';
+  });
+}
+
+function envoyerAbonnementMaintenant(id, btn) {
+  const texteOriginal = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Envoi…';
+  fetch(`/rapport-quotidien/magasins/${id}/envoyer/`, {
+    method: 'POST',
+    headers: {'X-CSRFToken': getCookie('csrftoken')},
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.error) {
+      alert('Erreur : ' + data.error);
+    } else {
+      btn.textContent = '✓ Envoyé';
+      setTimeout(() => { btn.textContent = texteOriginal; btn.disabled = false; }, 2000);
+      return;
+    }
+    btn.textContent = texteOriginal;
+    btn.disabled = false;
+  })
+  .catch(err => {
+    alert('Erreur réseau : ' + err);
+    btn.textContent = texteOriginal;
+    btn.disabled = false;
   });
 }
 
