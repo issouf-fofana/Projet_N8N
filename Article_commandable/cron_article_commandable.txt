@@ -35,12 +35,22 @@ BASE=/data/Projet_N8N/Article_commandable
 #    (RAPPORT_QUOTIDIEN_DESTINATAIRES, adresses séparées par des virgules).
 30 16 * * * cd /data/Projet_N8N && /data/Projet_N8N/env/bin/python3 manage.py rapport_quotidien_email >> /data/Projet_N8N/Article_commandable/logs/cron_rapport_email.log 2>&1
 
+# 6) Récap par magasin (toutes les 15 minutes)
+#    Chaque destinataire abonné (configuré depuis /rapport-quotidien/magasins/)
+#    reçoit le récap filtré sur son/ses magasin(s), quotidien ou hebdomadaire.
+#    La commande elle-même ne déclenche un envoi que pour les abonnements
+#    réellement dus ce jour-là (voir AbonnementMagasinRapport.doit_envoyer) ;
+#    un passage fréquent assure un envoi rapide après minuit/le jour voulu
+#    sans dépendre d'un horaire fixe par abonné.
+*/15 * * * * cd /data/Projet_N8N && /data/Projet_N8N/env/bin/python3 manage.py rapport_magasin_email >> /data/Projet_N8N/Article_commandable/logs/cron_rapport_magasin.log 2>&1
+
 # Pour installer ces crons sur le serveur :
 #   crontab -e
-# Puis coller les 5 lignes (02h00, 04h00, 05h00, 08h30, 16h30).
+# Puis coller les 6 lignes (02h00, 04h00, 05h00, 08h30, 16h30, */15 min).
 #
 # Vérifier les logs :
 #   tail -f /data/Projet_N8N/Article_commandable/logs/cron_export.log
 #   tail -f /data/Projet_N8N/Article_commandable/logs/cron_controle.log
 #   tail -f /data/Projet_N8N/Article_commandable/logs/cron_purge.log
 #   tail -f /data/Projet_N8N/Article_commandable/logs/cron_rapport_email.log
+#   tail -f /data/Projet_N8N/Article_commandable/logs/cron_rapport_magasin.log
