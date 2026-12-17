@@ -104,12 +104,24 @@
 
       <div id="blocMagasinsSelect" style="margin-bottom:10px;">
         <label style="font-size:13px; font-weight:600; display:block; margin-bottom:4px;">Magasin(s)</label>
-        <select id="nouveauxMagasins" multiple class="form-control form-control-sm" style="max-width:360px; height:140px;">
-          {% for m in magasins %}
-          <option value="{{ m.code }}">{{ m.code }} — {{ m.nom }}</option>
-          {% endfor %}
-        </select>
-        <div style="font-size:11px; color:#8a8078; margin-top:4px;">Ctrl/Cmd + clic pour sélectionner plusieurs magasins.</div>
+        <div class="menu-select-wrap" style="max-width:420px;">
+          <button type="button" class="menu-select-trigger" id="triggerMagasins" onclick="toggleMenuSelect('panelMagasins', 'triggerMagasins')">
+            <span id="labelMagasins">Aucun magasin sélectionné</span>
+            <span class="menu-select-chevron">▾</span>
+          </button>
+          <div id="panelMagasins" class="menu-select-panel" style="display:none;">
+            <input type="text" id="rechercheMagasins" placeholder="Rechercher un magasin…" class="form-control form-control-sm" style="margin-bottom:8px;" oninput="filtrerMagasins()">
+            <div id="listeMagasins">
+              {% for m in magasins %}
+              <label class="menu-select-option magasin-option" data-recherche="{{ m.code }} {{ m.nom|lower }}">
+                <input type="checkbox" class="case-magasin" value="{{ m.code }}" onchange="majLabelMagasins()">
+                {{ m.code }} — {{ m.nom }}
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        <div style="font-size:11px; color:#8a8078; margin-top:4px;">Cochez un ou plusieurs magasins.</div>
       </div>
 
       <div style="margin-bottom:12px;">
@@ -251,6 +263,26 @@ document.addEventListener('DOMContentLoaded', function () {
   majLabelMenuSelect('nouvellesSections', 'labelNouvellesSections', 'section(s) sélectionnée(s)');
 });
 
+function majLabelMagasins() {
+  const cochees = document.querySelectorAll('.case-magasin:checked');
+  const label = document.getElementById('labelMagasins');
+  if (cochees.length === 0) {
+    label.textContent = 'Aucun magasin sélectionné';
+  } else if (cochees.length === 1) {
+    label.textContent = cochees[0].closest('.magasin-option').textContent.trim();
+  } else {
+    label.textContent = `${cochees.length} magasins sélectionnés`;
+  }
+}
+
+function filtrerMagasins() {
+  const terme = document.getElementById('rechercheMagasins').value.trim().toLowerCase();
+  document.querySelectorAll('.magasin-option').forEach(opt => {
+    const correspond = opt.dataset.recherche.includes(terme);
+    opt.style.display = correspond ? 'flex' : 'none';
+  });
+}
+
 function enregistrerSectionsDefaut(appliquerATous) {
   const sections = Array.from(document.querySelectorAll('.case-section-defaut:checked')).map(c => c.value);
   const statut = document.getElementById('statutSectionsDefaut');
@@ -287,8 +319,7 @@ function enregistrerSectionsDefaut(appliquerATous) {
 function creerAbonnement() {
   const email = document.getElementById('nouvelEmail').value.trim();
   const tousMagasins = document.getElementById('nouveauTousMagasins').checked;
-  const select = document.getElementById('nouveauxMagasins');
-  const codes = Array.from(select.selectedOptions).map(o => o.value);
+  const codes = Array.from(document.querySelectorAll('.case-magasin:checked')).map(c => c.value);
   const frequence = document.getElementById('nouvelleFrequence').value;
   const jourSemaine = document.getElementById('nouveauJourSemaine').value;
   const statut = document.getElementById('statutCreation');
