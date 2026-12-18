@@ -6824,6 +6824,7 @@ def rapport_quotidien(request):
         'sections_disponibles': [
             {'id': sid, 'titre': titre, 'actif': sid in actives} for sid, titre in SECTIONS_DISPONIBLES
         ],
+        'heure_envoi': _config_rapport_courante().heure_envoi,
     })
 
 
@@ -6939,6 +6940,30 @@ def api_enregistrer_sections_rapport(request):
     return JsonResponse({'status': 'saved', 'sections': sections})
 
 
+@require_http_methods(["POST"])
+def api_enregistrer_heure_rapport(request):
+    """Change l'heure d'envoi du récap quotidien global (admin), lue par le
+    cron rapport_quotidien_email (tourne toutes les 15 min, vérifie si
+    l'heure configurée est atteinte) — permet de changer l'heure sans
+    toucher au crontab du serveur."""
+    import datetime as dt
+    from dashboard.models import RapportQuotidienConfig
+
+    heure_str = request.POST.get('heure_envoi', '').strip()
+    try:
+        heure_envoi = dt.datetime.strptime(heure_str, '%H:%M').time()
+    except ValueError:
+        return JsonResponse({'error': "Heure invalide (format attendu HH:MM)."}, status=400)
+
+    config_actuelle = _config_rapport_courante()
+    RapportQuotidienConfig.objects.create(
+        destinataires=config_actuelle.destinataires,
+        sections=config_actuelle.sections,
+        heure_envoi=heure_envoi,
+    )
+    return JsonResponse({'status': 'saved', 'heure_envoi': heure_envoi.strftime('%H:%M')})
+
+
 def rapport_magasin_config(request):
     """Page de configuration des abonnements au récap par magasin : chaque
     destinataire reçoit, par email, uniquement les données de son/ses
@@ -7036,6 +7061,13 @@ def api_creer_abonnement_magasin(request):
     if 'mensuel' in frequences and (jour_mois is None or not (1 <= jour_mois <= 28)):
         return JsonResponse({'error': "Précisez un jour du mois valide (1 à 28) pour un envoi mensuel."}, status=400)
 
+    heure_envoi_str = request.POST.get('heure_envoi', '').strip()
+    import datetime as _dt
+    try:
+        heure_envoi = _dt.datetime.strptime(heure_envoi_str, '%H:%M').time() if heure_envoi_str else _dt.time(16, 30)
+    except ValueError:
+        return JsonResponse({'error': "Heure d'envoi invalide (format attendu HH:MM)."}, status=400)
+
     from dashboard.models import SectionsDefautMagasin
     from dashboard.services_rapport_quotidien import SECTIONS_DISPONIBLES
     ids_valides = {sid for sid, _ in SECTIONS_DISPONIBLES}
@@ -7062,6 +7094,7 @@ def api_creer_abonnement_magasin(request):
             frequence=freq,
             jour_semaine=jour_semaine if freq == 'hebdomadaire' else None,
             jour_mois=jour_mois if freq == 'mensuel' else None,
+            heure_envoi=heure_envoi,
         )
         ids_crees.append(abo.id)
     return JsonResponse({'status': 'created', 'ids': ids_crees})

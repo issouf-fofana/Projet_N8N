@@ -43,6 +43,14 @@ class RapportQuotidienConfig(models.Model):
         blank=True, default='',
         verbose_name="Identifiants de sections actives (séparés par des virgules)",
     )
+    heure_envoi = models.TimeField(
+        default='16:30',
+        verbose_name="Heure d'envoi (le cron vérifie toutes les 15 min si l'heure est atteinte)",
+    )
+    derniere_envoi = models.DateField(
+        null=True, blank=True,
+        verbose_name="Date du dernier envoi automatique (évite un double envoi le même jour)",
+    )
     date_modification = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -94,6 +102,10 @@ class AbonnementMagasinRapport(models.Model):
         null=True, blank=True,
         verbose_name="Jour du mois d'envoi (si mensuel, 1 à 28)",
     )
+    heure_envoi = models.TimeField(
+        default='16:30',
+        verbose_name="Heure d'envoi (le cron, toutes les 15 min, vérifie si l'heure est atteinte)",
+    )
     actif = models.BooleanField(default=True)
     derniere_envoi = models.DateField(null=True, blank=True)
     date_creation = models.DateTimeField(auto_now_add=True)
@@ -118,14 +130,25 @@ class AbonnementMagasinRapport(models.Model):
     def liste_sections(self):
         return [s.strip() for s in self.sections.split(',') if s.strip()]
 
-    def doit_envoyer(self, jour):
+    def doit_envoyer(self, jour, heure_actuelle=None):
         """True si cet abonnement doit être envoyé pour ce jour (date), en
-        tenant compte de la fréquence et de ce qui a déjà été envoyé —
-        évite un double envoi si le cron tourne plusieurs fois le même
-        jour."""
+        tenant compte de la fréquence, de l'heure configurée (heure_envoi) et
+        de ce qui a déjà été envoyé — évite un double envoi si le cron
+        tourne plusieurs fois le même jour.
+
+        heure_actuelle : heure (datetime.time) à laquelle on vérifie, par
+        défaut l'heure système au moment de l'appel. Le cron tournant toutes
+        les 15 min, on considère que l'heure est atteinte dès qu'on l'a
+        dépassée (pas d'égalité stricte, sinon un léger décalage du cron
+        ferait sauter l'envoi du jour)."""
         if not self.actif:
             return False
         if self.derniere_envoi == jour:
+            return False
+        if heure_actuelle is None:
+            from django.utils import timezone
+            heure_actuelle = timezone.localtime().time()
+        if heure_actuelle < self.heure_envoi:
             return False
         if self.frequence == 'quotidien':
             return True

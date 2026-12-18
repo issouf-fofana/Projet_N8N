@@ -177,6 +177,10 @@
           <label style="font-size:13px; font-weight:600; display:block; margin-bottom:4px;">Jour du mois</label>
           <select id="nouveauJourMois" class="form-control form-control-sm"></select>
         </div>
+        <div>
+          <label style="font-size:13px; font-weight:600; display:block; margin-bottom:4px;">Heure d'envoi</label>
+          <input type="time" id="nouvelleHeureEnvoi" class="form-control form-control-sm" value="16:30">
+        </div>
       </div>
 
       <button type="button" class="btn btn-sm btn-primary" onclick="creerAbonnement()">Ajouter l'abonnement</button>
@@ -193,6 +197,7 @@
         <th>Sections</th>
         <th>Fréquence</th>
         <th>Jour</th>
+        <th>Heure</th>
         <th>Dernier envoi</th>
         <th>Actif</th>
         <th></th>
@@ -206,6 +211,7 @@
         <td style="font-size:12px; color:#6b5f54;">{% if abo.sections %}{{ abo.sections }}{% else %}Toutes{% endif %}</td>
         <td>{{ abo.get_frequence_display }}</td>
         <td>{% if abo.frequence == 'mensuel' %}{{ abo.jour_mois|default:"—" }}{% else %}{{ abo.get_jour_semaine_display|default:"—" }}{% endif %}</td>
+        <td>{{ abo.heure_envoi|time:"H:i" }}</td>
         <td>{{ abo.derniere_envoi|default:"jamais" }}</td>
         <td>
           <input type="checkbox" {% if abo.actif %}checked{% endif %} onchange="basculerAbonnement({{ abo.id }})">
@@ -346,6 +352,7 @@ function creerAbonnement() {
   const frequences = Array.from(document.querySelectorAll('.case-frequence:checked')).map(c => c.value);
   const jourSemaine = document.getElementById('nouveauJourSemaine').value;
   const jourMois = document.getElementById('nouveauJourMois').value;
+  const heureEnvoi = document.getElementById('nouvelleHeureEnvoi').value;
   const statut = document.getElementById('statutCreation');
 
   const form = new FormData();
@@ -363,6 +370,7 @@ function creerAbonnement() {
   frequences.forEach(f => form.append('frequences', f));
   if (frequences.includes('hebdomadaire')) form.append('jour_semaine', jourSemaine);
   if (frequences.includes('mensuel')) form.append('jour_mois', jourMois);
+  form.append('heure_envoi', heureEnvoi);
 
   const personnalise = document.getElementById('personnaliserSections').checked;
   if (personnalise) {
