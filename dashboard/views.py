@@ -7012,18 +7012,28 @@ def api_creer_abonnement_magasin(request):
             return JsonResponse({'error': f"Code(s) magasin inconnu(s) : {', '.join(codes_invalides)}"}, status=400)
         magasins_str = ', '.join(codes_magasins)
 
-    frequence = request.POST.get('frequence', 'quotidien')
-    if frequence not in dict(AbonnementMagasinRapport.FREQUENCE_CHOICES):
-        return JsonResponse({'error': f"Fréquence invalide : {frequence}"}, status=400)
+    # Plusieurs fréquences peuvent être cochées en même temps (ex: Quotidien
+    # ET Hebdomadaire) : un abonnement distinct est créé par fréquence, pour
+    # que chacun garde sa propre logique d'envoi (doit_envoyer()) et son
+    # propre historique (derniere_envoi) indépendamment des autres.
+    frequences_valides = dict(AbonnementMagasinRapport.FREQUENCE_CHOICES)
+    frequences = [f for f in request.POST.getlist('frequences') if f in frequences_valides]
+    if not frequences:
+        # Compat : ancien champ 'frequence' (valeur unique)
+        frequence_unique = request.POST.get('frequence', '').strip()
+        if frequence_unique in frequences_valides:
+            frequences = [frequence_unique]
+    if not frequences:
+        return JsonResponse({'error': "Sélectionnez au moins une fréquence."}, status=400)
 
     jour_semaine = request.POST.get('jour_semaine', '').strip()
     jour_semaine = int(jour_semaine) if jour_semaine.isdigit() else None
-    if frequence == 'hebdomadaire' and jour_semaine is None:
+    if 'hebdomadaire' in frequences and jour_semaine is None:
         return JsonResponse({'error': "Précisez le jour de la semaine pour un envoi hebdomadaire."}, status=400)
 
     jour_mois = request.POST.get('jour_mois', '').strip()
     jour_mois = int(jour_mois) if jour_mois.isdigit() else None
-    if frequence == 'mensuel' and (jour_mois is None or not (1 <= jour_mois <= 28)):
+    if 'mensuel' in frequences and (jour_mois is None or not (1 <= jour_mois <= 28)):
         return JsonResponse({'error': "Précisez un jour du mois valide (1 à 28) pour un envoi mensuel."}, status=400)
 
     from dashboard.models import SectionsDefautMagasin
@@ -7044,12 +7054,17 @@ def api_creer_abonnement_magasin(request):
         config_defaut = SectionsDefautMagasin.objects.order_by('-date_modification').first()
         sections_str = config_defaut.sections if config_defaut else ''
 
-    abo = AbonnementMagasinRapport.objects.create(
-        email=email, magasins=magasins_str, sections=sections_str,
-        sections_personnalisees=personnalise,
-        frequence=frequence, jour_semaine=jour_semaine, jour_mois=jour_mois,
-    )
-    return JsonResponse({'status': 'created', 'id': abo.id})
+    ids_crees = []
+    for freq in frequences:
+        abo = AbonnementMagasinRapport.objects.create(
+            email=email, magasins=magasins_str, sections=sections_str,
+            sections_personnalisees=personnalise,
+            frequence=freq,
+            jour_semaine=jour_semaine if freq == 'hebdomadaire' else None,
+            jour_mois=jour_mois if freq == 'mensuel' else None,
+        )
+        ids_crees.append(abo.id)
+    return JsonResponse({'status': 'created', 'ids': ids_crees})
 
 
 @require_http_methods(["POST"])

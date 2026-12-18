@@ -148,12 +148,18 @@
 
       <div style="display:flex; gap:16px; align-items:flex-end; margin-bottom:12px; flex-wrap:wrap;">
         <div>
-          <label style="font-size:13px; font-weight:600; display:block; margin-bottom:4px;">Fréquence</label>
-          <select id="nouvelleFrequence" class="form-control form-control-sm" onchange="toggleJourSemaine()">
-            <option value="quotidien">Quotidien</option>
-            <option value="hebdomadaire">Hebdomadaire</option>
-            <option value="mensuel">Mensuel</option>
-          </select>
+          <label style="font-size:13px; font-weight:600; display:block; margin-bottom:4px;">Fréquence (plusieurs possibles)</label>
+          <div style="display:flex; gap:10px; align-items:center;">
+            <label style="font-size:13px; font-weight:normal; display:flex; align-items:center; gap:4px;">
+              <input type="checkbox" class="case-frequence" value="quotidien" onchange="toggleJourSemaine()" checked> Quotidien
+            </label>
+            <label style="font-size:13px; font-weight:normal; display:flex; align-items:center; gap:4px;">
+              <input type="checkbox" class="case-frequence" value="hebdomadaire" onchange="toggleJourSemaine()"> Hebdomadaire
+            </label>
+            <label style="font-size:13px; font-weight:normal; display:flex; align-items:center; gap:4px;">
+              <input type="checkbox" class="case-frequence" value="mensuel" onchange="toggleJourSemaine()"> Mensuel
+            </label>
+          </div>
         </div>
         <div id="blocJourSemaine" style="display:none;">
           <label style="font-size:13px; font-weight:600; display:block; margin-bottom:4px;">Jour d'envoi</label>
@@ -219,9 +225,9 @@
 
 <script>
 function toggleJourSemaine() {
-  const freq = document.getElementById('nouvelleFrequence').value;
-  document.getElementById('blocJourSemaine').style.display = freq === 'hebdomadaire' ? 'block' : 'none';
-  document.getElementById('blocJourMois').style.display = freq === 'mensuel' ? 'block' : 'none';
+  const frequences = Array.from(document.querySelectorAll('.case-frequence:checked')).map(c => c.value);
+  document.getElementById('blocJourSemaine').style.display = frequences.includes('hebdomadaire') ? 'block' : 'none';
+  document.getElementById('blocJourMois').style.display = frequences.includes('mensuel') ? 'block' : 'none';
 }
 
 (function initJourMoisSelect() {
@@ -337,7 +343,7 @@ function creerAbonnement() {
   const email = document.getElementById('nouvelEmail').value.trim();
   const tousMagasins = document.getElementById('nouveauTousMagasins').checked;
   const codes = Array.from(document.querySelectorAll('.case-magasin:checked')).map(c => c.value);
-  const frequence = document.getElementById('nouvelleFrequence').value;
+  const frequences = Array.from(document.querySelectorAll('.case-frequence:checked')).map(c => c.value);
   const jourSemaine = document.getElementById('nouveauJourSemaine').value;
   const jourMois = document.getElementById('nouveauJourMois').value;
   const statut = document.getElementById('statutCreation');
@@ -349,9 +355,14 @@ function creerAbonnement() {
   } else {
     codes.forEach(c => form.append('magasins', c));
   }
-  form.append('frequence', frequence);
-  if (frequence === 'hebdomadaire') form.append('jour_semaine', jourSemaine);
-  if (frequence === 'mensuel') form.append('jour_mois', jourMois);
+  if (frequences.length === 0) {
+    statut.textContent = '✗ Sélectionnez au moins une fréquence.';
+    statut.style.color = '#dc2626';
+    return;
+  }
+  frequences.forEach(f => form.append('frequences', f));
+  if (frequences.includes('hebdomadaire')) form.append('jour_semaine', jourSemaine);
+  if (frequences.includes('mensuel')) form.append('jour_mois', jourMois);
 
   const personnalise = document.getElementById('personnaliserSections').checked;
   if (personnalise) {
