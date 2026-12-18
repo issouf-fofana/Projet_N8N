@@ -67,6 +67,10 @@
     <div class="filter-card">
         <form method="get" class="row g-2 align-items-end">
             <div class="col-auto">
+                <label class="form-label small fw-semibold mb-1">N° facture (NFAC / clé)</label>
+                <input type="text" name="numero" class="form-control form-control-sm" placeholder="ex: 396651" value="{{ f_numero }}" style="min-width:160px">
+            </div>
+            <div class="col-auto">
                 <label class="form-label small fw-semibold mb-1">Magasin (CIDC)</label>
                 <select name="magasin" class="form-select form-select-sm" style="min-width:110px">
                     <option value="">Tous</option>

@@ -4780,11 +4780,13 @@ def vue_factures_asten(request):
 
     # Filtres
     f_magasin    = request.GET.get('magasin', '').strip()
+    f_numero     = request.GET.get('numero', '').strip()
     f_date_debut = _factures_parse_date_filter(request.GET.get('date_debut', ''))
     f_date_fin   = _factures_parse_date_filter(request.GET.get('date_fin', ''))
 
-    # Par défaut : 30 derniers jours
-    if not f_date_debut and not f_date_fin and not f_magasin:
+    # Par défaut : 30 derniers jours (sauf si on cherche un numéro précis,
+    # qui peut être ancien)
+    if not f_date_debut and not f_date_fin and not f_magasin and not f_numero:
         f_date_fin   = _date.today()
         f_date_debut = f_date_fin - _td(days=30)
 
@@ -4794,6 +4796,8 @@ def vue_factures_asten(request):
 
         if f_magasin:
             qs = qs.filter(magasin=f_magasin)
+        if f_numero:
+            qs = qs.filter(n_bon_livraison__icontains=f_numero)
         if f_date_debut:
             qs = qs.filter(date_reception_date__gte=f_date_debut)
         if f_date_fin:
@@ -4812,6 +4816,7 @@ def vue_factures_asten(request):
         'error':         error,
         'magasins_list': magasins_list,
         'f_magasin':     f_magasin,
+        'f_numero':      f_numero,
         'f_date_debut':  request.GET.get('date_debut', ''),
         'f_date_fin':    request.GET.get('date_fin', ''),
         'total':         total,
@@ -4825,11 +4830,13 @@ def vue_factures_cyrus(request):
 
     f_magasin    = request.GET.get('magasin', '').strip()
     f_nsee       = request.GET.get('nsee', '').strip()
+    f_numero     = request.GET.get('numero', '').strip()
     f_date_debut = request.GET.get('date_debut', '').strip()
     f_date_fin   = request.GET.get('date_fin', '').strip()
 
-    # Par défaut : 30 derniers jours
-    if not f_date_debut and not f_date_fin and not f_magasin and not f_nsee:
+    # Par défaut : 30 derniers jours (sauf si on cherche un numéro précis,
+    # qui peut être ancien)
+    if not f_date_debut and not f_date_fin and not f_magasin and not f_nsee and not f_numero:
         f_date_fin   = _date.today().isoformat()
         f_date_debut = (_date.today() - _td(days=30)).isoformat()
 
@@ -4844,6 +4851,10 @@ def vue_factures_cyrus(request):
         where.append("cidc = %s"); params.append(f_magasin)
     if f_nsee:
         where.append("nsee = %s"); params.append(f_nsee)
+    if f_numero:
+        where.append("(cle_facture ILIKE %s OR nfac ILIKE %s)")
+        params.append(f"%{f_numero}%")
+        params.append(f"%{f_numero}%")
     if f_date_debut:
         where.append("dfac_date >= %s"); params.append(f_date_debut)
     if f_date_fin:
@@ -4898,6 +4909,7 @@ def vue_factures_cyrus(request):
         'nsee_list':     nsee_list,
         'f_magasin':     f_magasin,
         'f_nsee':        f_nsee,
+        'f_numero':      f_numero,
         'f_date_debut':  f_date_debut,
         'f_date_fin':    f_date_fin,
     })
