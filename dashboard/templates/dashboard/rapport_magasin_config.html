@@ -152,6 +152,7 @@
           <select id="nouvelleFrequence" class="form-control form-control-sm" onchange="toggleJourSemaine()">
             <option value="quotidien">Quotidien</option>
             <option value="hebdomadaire">Hebdomadaire</option>
+            <option value="mensuel">Mensuel</option>
           </select>
         </div>
         <div id="blocJourSemaine" style="display:none;">
@@ -165,6 +166,10 @@
             <option value="5">Samedi</option>
             <option value="6">Dimanche</option>
           </select>
+        </div>
+        <div id="blocJourMois" style="display:none;">
+          <label style="font-size:13px; font-weight:600; display:block; margin-bottom:4px;">Jour du mois</label>
+          <select id="nouveauJourMois" class="form-control form-control-sm"></select>
         </div>
       </div>
 
@@ -194,7 +199,7 @@
         <td>{% if abo.est_tous_magasins %}Tous les magasins{% else %}{{ abo.magasins }}{% endif %}</td>
         <td style="font-size:12px; color:#6b5f54;">{% if abo.sections %}{{ abo.sections }}{% else %}Toutes{% endif %}</td>
         <td>{{ abo.get_frequence_display }}</td>
-        <td>{{ abo.get_jour_semaine_display|default:"—" }}</td>
+        <td>{% if abo.frequence == 'mensuel' %}{{ abo.jour_mois|default:"—" }}{% else %}{{ abo.get_jour_semaine_display|default:"—" }}{% endif %}</td>
         <td>{{ abo.derniere_envoi|default:"jamais" }}</td>
         <td>
           <input type="checkbox" {% if abo.actif %}checked{% endif %} onchange="basculerAbonnement({{ abo.id }})">
@@ -216,7 +221,19 @@
 function toggleJourSemaine() {
   const freq = document.getElementById('nouvelleFrequence').value;
   document.getElementById('blocJourSemaine').style.display = freq === 'hebdomadaire' ? 'block' : 'none';
+  document.getElementById('blocJourMois').style.display = freq === 'mensuel' ? 'block' : 'none';
 }
+
+(function initJourMoisSelect() {
+  const sel = document.getElementById('nouveauJourMois');
+  for (let j = 1; j <= 28; j++) {
+    const opt = document.createElement('option');
+    opt.value = j;
+    opt.textContent = j;
+    if (j === 1) opt.selected = true;
+    sel.appendChild(opt);
+  }
+})();
 
 function toggleTousMagasins() {
   const tous = document.getElementById('nouveauTousMagasins').checked;
@@ -322,6 +339,7 @@ function creerAbonnement() {
   const codes = Array.from(document.querySelectorAll('.case-magasin:checked')).map(c => c.value);
   const frequence = document.getElementById('nouvelleFrequence').value;
   const jourSemaine = document.getElementById('nouveauJourSemaine').value;
+  const jourMois = document.getElementById('nouveauJourMois').value;
   const statut = document.getElementById('statutCreation');
 
   const form = new FormData();
@@ -333,6 +351,7 @@ function creerAbonnement() {
   }
   form.append('frequence', frequence);
   if (frequence === 'hebdomadaire') form.append('jour_semaine', jourSemaine);
+  if (frequence === 'mensuel') form.append('jour_mois', jourMois);
 
   const personnalise = document.getElementById('personnaliserSections').checked;
   if (personnalise) {

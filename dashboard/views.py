@@ -7021,6 +7021,11 @@ def api_creer_abonnement_magasin(request):
     if frequence == 'hebdomadaire' and jour_semaine is None:
         return JsonResponse({'error': "Précisez le jour de la semaine pour un envoi hebdomadaire."}, status=400)
 
+    jour_mois = request.POST.get('jour_mois', '').strip()
+    jour_mois = int(jour_mois) if jour_mois.isdigit() else None
+    if frequence == 'mensuel' and (jour_mois is None or not (1 <= jour_mois <= 28)):
+        return JsonResponse({'error': "Précisez un jour du mois valide (1 à 28) pour un envoi mensuel."}, status=400)
+
     from dashboard.models import SectionsDefautMagasin
     from dashboard.services_rapport_quotidien import SECTIONS_DISPONIBLES
     ids_valides = {sid for sid, _ in SECTIONS_DISPONIBLES}
@@ -7042,7 +7047,7 @@ def api_creer_abonnement_magasin(request):
     abo = AbonnementMagasinRapport.objects.create(
         email=email, magasins=magasins_str, sections=sections_str,
         sections_personnalisees=personnalise,
-        frequence=frequence, jour_semaine=jour_semaine,
+        frequence=frequence, jour_semaine=jour_semaine, jour_mois=jour_mois,
     )
     return JsonResponse({'status': 'created', 'id': abo.id})
 

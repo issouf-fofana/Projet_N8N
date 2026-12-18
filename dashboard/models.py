@@ -68,6 +68,7 @@ class AbonnementMagasinRapport(models.Model):
     FREQUENCE_CHOICES = [
         ('quotidien', 'Quotidien'),
         ('hebdomadaire', 'Hebdomadaire'),
+        ('mensuel', 'Mensuel'),
     ]
     JOUR_CHOICES = [
         (0, 'Lundi'), (1, 'Mardi'), (2, 'Mercredi'), (3, 'Jeudi'),
@@ -88,6 +89,10 @@ class AbonnementMagasinRapport(models.Model):
     jour_semaine = models.IntegerField(
         choices=JOUR_CHOICES, null=True, blank=True,
         verbose_name="Jour d'envoi (si hebdomadaire)",
+    )
+    jour_mois = models.IntegerField(
+        null=True, blank=True,
+        verbose_name="Jour du mois d'envoi (si mensuel, 1 à 28)",
     )
     actif = models.BooleanField(default=True)
     derniere_envoi = models.DateField(null=True, blank=True)
@@ -124,7 +129,11 @@ class AbonnementMagasinRapport(models.Model):
             return False
         if self.frequence == 'quotidien':
             return True
-        return self.jour_semaine is not None and jour.weekday() == self.jour_semaine
+        if self.frequence == 'hebdomadaire':
+            return self.jour_semaine is not None and jour.weekday() == self.jour_semaine
+        if self.frequence == 'mensuel':
+            return self.jour_mois is not None and jour.day == self.jour_mois
+        return False
 
 
 class HistoriqueRapportEnvoye(models.Model):
