@@ -46,7 +46,7 @@
 
     .slide {
         position: fixed; inset: 0; display: none; flex-direction: column;
-        align-items: center; justify-content: center; padding: 50px 6vw 120px;
+        align-items: center; justify-content: safe center; padding: 50px 6vw 120px;
         overflow-y: auto;
         animation: fadein .4s ease;
         background:
@@ -474,10 +474,14 @@
             <div class="spark-title">Évolution du taux d'intégration</div>
             <div class="spark-svg-wrap" id="fa-spark"></div>
         </div>
-        <div class="detail-grid single">
+        <div class="detail-grid">
             <div class="top5-wrap">
                 <div class="top5-title">Magasins les plus concernés (non intégrées)</div>
                 <div id="fa-motifs"></div>
+            </div>
+            <div class="top5-wrap">
+                <div class="top5-title">Jours avec factures non intégrées</div>
+                <div id="fa-non-integrees-jours"></div>
             </div>
         </div>
     </div>
@@ -695,6 +699,23 @@
         }).join('');
     }
 
+    function renderNonIntegreesParJour(containerId, evolution) {
+        const el = document.getElementById(containerId);
+        if (!el) return;
+        const jours = (evolution || []).filter(function(j) { return j.non_integrees > 0; });
+        if (jours.length === 0) {
+            el.innerHTML = '<div class="empty-msg">Aucune facture non intégrée sur cette période.</div>';
+            return;
+        }
+        const max = Math.max.apply(null, jours.map(function(j) { return j.non_integrees; }));
+        el.innerHTML = jours.map(function(j) {
+            const w = max ? Math.round((j.non_integrees / max) * 100) : 0;
+            return '<div class="top5-row"><span class="mag-nom">' + fmtDateFr(j.date) + '</span>'
+                + '<span class="mag-bar-wrap"><span class="mag-bar-fill" style="width:' + w + '%;"></span></span>'
+                + '<span class="mag-nb">' + j.non_integrees + '</span></div>';
+        }).join('');
+    }
+
     function renderCalendrierSage(containerId, calendrier) {
         const el = document.getElementById(containerId);
         if (!el) return;
@@ -903,6 +924,7 @@
         setText('fa-integrees-vide', data.factures_asten.integrees_vide);
         setText('fa-ecarts-valo', data.factures_asten.ecarts_valo);
         renderMotifs('fa-motifs', data.factures_asten.top_motifs, 'facture non intégrée');
+        renderNonIntegreesParJour('fa-non-integrees-jours', data.factures_asten.evolution);
         renderSparkline('fa-spark', data.factures_asten.evolution);
         setDonut('fa', data.factures_asten.integrees, data.factures_asten.total);
 
