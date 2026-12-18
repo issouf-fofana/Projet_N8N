@@ -1224,8 +1224,22 @@ def importer_fichier_cyrus(chemin_fichier):
         nombre_nouveaux = 0
         nombre_dupliques = 0
         
+        # Détecter l'encodage (fallback utf-8 → utf-8-sig → latin-1, cf. fichiers
+        # Cyrus parfois produits en Windows-1252 avec des accents non-UTF-8)
+        encodage_ok = None
+        for encoding in ('utf-8', 'utf-8-sig', 'latin-1'):
+            try:
+                with open(chemin_fichier, 'r', encoding=encoding) as f:
+                    f.read()
+                encodage_ok = encoding
+                break
+            except UnicodeDecodeError:
+                continue
+        if encodage_ok is None:
+            encodage_ok = 'latin-1'  # dernier recours : latin-1 ne lève jamais d'erreur
+
         # Détecter le délimiteur (point-virgule ou virgule)
-        with open(chemin_fichier, 'r', encoding='utf-8') as f:
+        with open(chemin_fichier, 'r', encoding=encodage_ok) as f:
             first_line = f.readline()
             delimiter = ';' if ';' in first_line else ','
             f.seek(0)
