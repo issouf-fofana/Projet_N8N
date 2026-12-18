@@ -4989,9 +4989,11 @@ def vue_factures_backup(request):
     # directement TOUS les écarts non traités, pas seulement ceux du jour —
     # une restriction "aujourd'hui" masquait les écarts des jours précédents
     # encore non résolus. L'utilisateur reste libre de filtrer par date.
-    # Par défaut : Full Asten actif (même défaut que le Dashboard) —
-    # désactivable explicitement via full_asten=0.
-    f_full_asten = request.GET.get('full_asten', '1').strip()
+    # Par défaut : Full Asten inactif — on veut voir TOUTES les factures
+    # non intégrées, pas seulement celles des magasins marqués "Full Asten"
+    # (sinon des écarts bien réels restent invisibles par défaut).
+    # Activable explicitement via full_asten=1.
+    f_full_asten = request.GET.get('full_asten', '0').strip()
     if f_full_asten == '0':
         f_full_asten = ''
     try:
