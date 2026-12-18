@@ -1506,7 +1506,10 @@ function pollStatut() {
       } else if (data.finished) {
         stopPolling(); showBandeau(false);
         document.getElementById('btnLancer').disabled = false;
-        setTimeout(() => window.location.reload(), 800);
+        // Rafraîchit les données en place (fetchDB) plutôt qu'un reload complet
+        // de la page, pour conserver l'onglet actif, les filtres et la page
+        // en cours — un window.location.reload() les réinitialisait tous.
+        setTimeout(() => fetchDB(), 800);
       } else {
         showBandeau(false);
         document.getElementById('btnLancer').disabled = false;
