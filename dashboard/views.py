@@ -2378,49 +2378,9 @@ def liste_ecarts(request):
             WHERE {' AND '.join(w_leg)}
         """)
 
-    # ─ Factures Asten (Cyrus sans correspondance Asten) ─
-    # Pas de table ecarts dédiée : statut dérivé de mv_factures_joined
-    # (non_integre → ouvert) avec surcharge manuelle (imports_factureecartstatut).
-    if not type_ecart or type_ecart == 'factures':
-        w_fact = [
-            "(CASE WHEN es.statut = 'ignore' THEN 'ignore' WHEN es.statut = 'integre' THEN 'resolu' WHEN es.statut = 'non_integre' THEN 'ouvert' WHEN mv.statut_effectif = 'non_integre' THEN 'ouvert' ELSE 'resolu' END) != 'resolu'"
-        ]
-        if statut:
-            w_fact.append(
-                "(CASE WHEN es.statut = 'ignore' THEN 'ignore' WHEN es.statut = 'integre' THEN 'resolu' WHEN es.statut = 'non_integre' THEN 'ouvert' WHEN mv.statut_effectif = 'non_integre' THEN 'ouvert' ELSE 'resolu' END) = %s"
-            )
-            params.append(statut)
-        else:
-            w_fact.append(
-                "(CASE WHEN es.statut = 'ignore' THEN 'ignore' WHEN es.statut = 'integre' THEN 'resolu' WHEN es.statut = 'non_integre' THEN 'ouvert' WHEN mv.statut_effectif = 'non_integre' THEN 'ouvert' ELSE 'resolu' END) = ANY(%s)"
-            )
-            params.append(statuts_actifs)
-        if date_debut_parsed:
-            w_fact.append("mv.dfac_date >= %s"); params.append(date_debut_parsed)
-        if date_fin_parsed:
-            w_fact.append("mv.dfac_date <= %s"); params.append(date_fin_parsed)
-        if code_magasin:
-            w_fact.append("mv.cidc = %s"); params.append(code_magasin)
-        unions.append(f"""
-            SELECT ('facture_' || mv.cle_facture || '_' || mv.dfac_str || '_' || mv.cidc) AS id,
-                   'factures' AS type_ecart,
-                   (CASE WHEN es.statut = 'ignore' THEN 'ignore' WHEN es.statut = 'integre' THEN 'resolu' WHEN es.statut = 'non_integre' THEN 'ouvert' WHEN mv.statut_effectif = 'non_integre' THEN 'ouvert' ELSE 'resolu' END) AS statut,
-                   COALESCE(es.date_modif, mv.dfac_date::timestamp) AS date_creation,
-                   mv.dfac_date AS date_commande,
-                   mv.nfac AS numero_commande,
-                   mv.cidc::text AS code_magasin,
-                   COALESCE(m.nom, '') AS nom_magasin,
-                   mv.pfth_total::text AS montant,
-                   NULL::text AS depot_origine,
-                   NULL::text AS depot_destination,
-                   NULL::timestamp AS date_validation,
-                   NULL::boolean AS theme_promo
-            FROM mv_factures_joined mv
-            LEFT JOIN imports_factureecartstatut es
-                ON es.cle_facture = mv.cle_facture AND es.dfac_str = mv.dfac_str AND es.cidc = mv.cidc
-            LEFT JOIN core_magasin m ON m.code = mv.cidc::text
-            WHERE {' AND '.join(w_fact)}
-        """)
+    # Les factures ont leur propre page dédiée (Factures > Écarts Cyrus/Asten,
+    # vue_factures_backup) : commandes et factures doivent rester indépendantes,
+    # elles ne sont donc plus incluses dans cette page "Écarts de commandes".
 
     if not unions:
         rows = []
