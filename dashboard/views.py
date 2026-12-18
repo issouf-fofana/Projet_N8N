@@ -2383,16 +2383,16 @@ def liste_ecarts(request):
     # (non_integre → ouvert) avec surcharge manuelle (imports_factureecartstatut).
     if not type_ecart or type_ecart == 'factures':
         w_fact = [
-            "COALESCE(es.statut, (CASE WHEN mv.statut_effectif = 'non_integre' THEN 'ouvert' ELSE 'resolu' END)) != 'resolu'"
+            "(CASE WHEN es.statut = 'ignore' THEN 'ignore' WHEN es.statut = 'integre' THEN 'resolu' WHEN es.statut = 'non_integre' THEN 'ouvert' WHEN mv.statut_effectif = 'non_integre' THEN 'ouvert' ELSE 'resolu' END) != 'resolu'"
         ]
         if statut:
             w_fact.append(
-                "COALESCE(es.statut, (CASE WHEN mv.statut_effectif = 'non_integre' THEN 'ouvert' ELSE 'resolu' END)) = %s"
+                "(CASE WHEN es.statut = 'ignore' THEN 'ignore' WHEN es.statut = 'integre' THEN 'resolu' WHEN es.statut = 'non_integre' THEN 'ouvert' WHEN mv.statut_effectif = 'non_integre' THEN 'ouvert' ELSE 'resolu' END) = %s"
             )
             params.append(statut)
         else:
             w_fact.append(
-                "COALESCE(es.statut, (CASE WHEN mv.statut_effectif = 'non_integre' THEN 'ouvert' ELSE 'resolu' END)) = ANY(%s)"
+                "(CASE WHEN es.statut = 'ignore' THEN 'ignore' WHEN es.statut = 'integre' THEN 'resolu' WHEN es.statut = 'non_integre' THEN 'ouvert' WHEN mv.statut_effectif = 'non_integre' THEN 'ouvert' ELSE 'resolu' END) = ANY(%s)"
             )
             params.append(statuts_actifs)
         if date_debut_parsed:
@@ -2404,7 +2404,7 @@ def liste_ecarts(request):
         unions.append(f"""
             SELECT ('facture_' || mv.cle_facture || '_' || mv.dfac_str || '_' || mv.cidc) AS id,
                    'factures' AS type_ecart,
-                   COALESCE(es.statut, (CASE WHEN mv.statut_effectif = 'non_integre' THEN 'ouvert' ELSE 'resolu' END)) AS statut,
+                   (CASE WHEN es.statut = 'ignore' THEN 'ignore' WHEN es.statut = 'integre' THEN 'resolu' WHEN es.statut = 'non_integre' THEN 'ouvert' WHEN mv.statut_effectif = 'non_integre' THEN 'ouvert' ELSE 'resolu' END) AS statut,
                    COALESCE(es.date_modif, mv.dfac_date::timestamp) AS date_creation,
                    mv.dfac_date AS date_commande,
                    mv.nfac AS numero_commande,

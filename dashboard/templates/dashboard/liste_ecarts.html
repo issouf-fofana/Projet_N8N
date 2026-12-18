@@ -272,7 +272,12 @@
                                         <i class="bi bi-eye"></i> Détails
                                     </a>
                                 {% elif item.type_ecart == 'br' %}
-                                    <a href="{% url 'dashboard:detail_ecart_br' item.id %}" 
+                                    <a href="{% url 'dashboard:detail_ecart_br' item.id %}"
+                                       class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye"></i> Détails
+                                    </a>
+                                {% elif item.type_ecart == 'factures' %}
+                                    <a href="{% url 'dashboard:vue_factures_backup' %}?search={{ item.numero_commande }}"
                                        class="btn btn-sm btn-outline-primary">
                                         <i class="bi bi-eye"></i> Détails
                                     </a>
