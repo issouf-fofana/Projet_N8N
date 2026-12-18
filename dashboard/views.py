@@ -2222,6 +2222,19 @@ def liste_ecarts(request):
                     updated += EcartGPV.objects.filter(id=ecart_id).update(statut=new_status)
                 elif type_ecart == 'legend':
                     updated += EcartLegend.objects.filter(id=ecart_id).update(statut=new_status)
+                elif type_ecart == 'factures':
+                    # id synthétique "facture_<cle_facture>_<dfac_str>_<cidc>"
+                    from imports.models import FactureEcartStatut
+                    try:
+                        _, cle_facture, dfac_str, cidc = ecart_id.split('_', 3)
+                    except ValueError:
+                        continue
+                    statut_facture = 'integre' if new_status == 'resolu' else new_status
+                    FactureEcartStatut.objects.update_or_create(
+                        cle_facture=cle_facture, dfac_str=dfac_str, cidc=cidc,
+                        defaults={'statut': statut_facture},
+                    )
+                    updated += 1
 
             if updated > 0:
                 messages.success(request, f"{updated} écart(s) mis à jour.")
@@ -2363,6 +2376,50 @@ def liste_ecarts(request):
             FROM ecarts_ecartlegend el
             JOIN legend_commandelegend cl ON cl.id = el.commande_legend_id
             WHERE {' AND '.join(w_leg)}
+        """)
+
+    # ─ Factures Asten (Cyrus sans correspondance Asten) ─
+    # Pas de table ecarts dédiée : statut dérivé de mv_factures_joined
+    # (non_integre → ouvert) avec surcharge manuelle (imports_factureecartstatut).
+    if not type_ecart or type_ecart == 'factures':
+        w_fact = [
+            "COALESCE(es.statut, (CASE WHEN mv.statut_effectif = 'non_integre' THEN 'ouvert' ELSE 'resolu' END)) != 'resolu'"
+        ]
+        if statut:
+            w_fact.append(
+                "COALESCE(es.statut, (CASE WHEN mv.statut_effectif = 'non_integre' THEN 'ouvert' ELSE 'resolu' END)) = %s"
+            )
+            params.append(statut)
+        else:
+            w_fact.append(
+                "COALESCE(es.statut, (CASE WHEN mv.statut_effectif = 'non_integre' THEN 'ouvert' ELSE 'resolu' END)) = ANY(%s)"
+            )
+            params.append(statuts_actifs)
+        if date_debut_parsed:
+            w_fact.append("mv.dfac_date >= %s"); params.append(date_debut_parsed)
+        if date_fin_parsed:
+            w_fact.append("mv.dfac_date <= %s"); params.append(date_fin_parsed)
+        if code_magasin:
+            w_fact.append("mv.cidc = %s"); params.append(code_magasin)
+        unions.append(f"""
+            SELECT ('facture_' || mv.cle_facture || '_' || mv.dfac_str || '_' || mv.cidc) AS id,
+                   'factures' AS type_ecart,
+                   COALESCE(es.statut, (CASE WHEN mv.statut_effectif = 'non_integre' THEN 'ouvert' ELSE 'resolu' END)) AS statut,
+                   COALESCE(es.date_modif, mv.dfac_date::timestamp) AS date_creation,
+                   mv.dfac_date AS date_commande,
+                   mv.nfac AS numero_commande,
+                   mv.cidc::text AS code_magasin,
+                   COALESCE(m.nom, '') AS nom_magasin,
+                   mv.pfth_total::text AS montant,
+                   NULL::text AS depot_origine,
+                   NULL::text AS depot_destination,
+                   NULL::timestamp AS date_validation,
+                   NULL::boolean AS theme_promo
+            FROM mv_factures_joined mv
+            LEFT JOIN imports_factureecartstatut es
+                ON es.cle_facture = mv.cle_facture AND es.dfac_str = mv.dfac_str AND es.cidc = mv.cidc
+            LEFT JOIN core_magasin m ON m.code = mv.cidc::text
+            WHERE {' AND '.join(w_fact)}
         """)
 
     if not unions:
