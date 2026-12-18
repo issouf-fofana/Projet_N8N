@@ -2301,7 +2301,7 @@ def liste_ecarts(request):
         # jamais apparaître comme écart "ouvert" à traiter.
         w_asten.append("NOT (ea.statut = 'ouvert' AND ca.validee_par = 'Validation automatique')")
         unions.append(f"""
-            SELECT ea.id, 'asten' AS type_ecart,
+            SELECT ea.id::text AS id, 'asten' AS type_ecart,
                    ea.statut, ea.date_creation,
                    ca.date_commande, ca.numero_commande,
                    ca.code_magasin::text AS code_magasin,
@@ -2334,7 +2334,7 @@ def liste_ecarts(request):
         if code_magasin:
             w_gpv.append("cg.code_magasin = %s"); params.append(code_magasin)
         unions.append(f"""
-            SELECT eg.id, 'gpv' AS type_ecart,
+            SELECT eg.id::text AS id, 'gpv' AS type_ecart,
                    eg.statut, eg.date_creation,
                    cg.date_creation::date AS date_commande,
                    cg.numero_commande,
@@ -2363,7 +2363,7 @@ def liste_ecarts(request):
         if date_fin_parsed:
             w_leg.append("cl.date_commande <= %s"); params.append(date_fin_parsed)
         unions.append(f"""
-            SELECT el.id, 'legend' AS type_ecart,
+            SELECT el.id::text AS id, 'legend' AS type_ecart,
                    el.statut, el.date_creation,
                    cl.date_commande, cl.numero_commande,
                    NULL::text AS code_magasin,
