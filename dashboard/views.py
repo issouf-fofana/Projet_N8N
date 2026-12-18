@@ -7051,10 +7051,17 @@ def api_creer_abonnement_magasin(request):
     if not frequences:
         return JsonResponse({'error': "Sélectionnez au moins une fréquence."}, status=400)
 
-    jour_semaine = request.POST.get('jour_semaine', '').strip()
-    jour_semaine = int(jour_semaine) if jour_semaine.isdigit() else None
-    if 'hebdomadaire' in frequences and jour_semaine is None:
-        return JsonResponse({'error': "Précisez le jour de la semaine pour un envoi hebdomadaire."}, status=400)
+    # Plusieurs jours de la semaine peuvent être cochés pour un envoi
+    # hebdomadaire (ex: Lundi ET Vendredi) : un abonnement distinct par jour,
+    # même logique que pour les fréquences cumulables.
+    jours_semaine = [int(j) for j in request.POST.getlist('jours_semaine') if j.isdigit() and 0 <= int(j) <= 6]
+    if not jours_semaine:
+        # Compat : ancien champ 'jour_semaine' (valeur unique)
+        jour_semaine_unique = request.POST.get('jour_semaine', '').strip()
+        if jour_semaine_unique.isdigit():
+            jours_semaine = [int(jour_semaine_unique)]
+    if 'hebdomadaire' in frequences and not jours_semaine:
+        return JsonResponse({'error': "Précisez au moins un jour de la semaine pour un envoi hebdomadaire."}, status=400)
 
     jour_mois = request.POST.get('jour_mois', '').strip()
     jour_mois = int(jour_mois) if jour_mois.isdigit() else None
@@ -7088,15 +7095,24 @@ def api_creer_abonnement_magasin(request):
 
     ids_crees = []
     for freq in frequences:
-        abo = AbonnementMagasinRapport.objects.create(
-            email=email, magasins=magasins_str, sections=sections_str,
-            sections_personnalisees=personnalise,
-            frequence=freq,
-            jour_semaine=jour_semaine if freq == 'hebdomadaire' else None,
-            jour_mois=jour_mois if freq == 'mensuel' else None,
-            heure_envoi=heure_envoi,
-        )
-        ids_crees.append(abo.id)
+        if freq == 'hebdomadaire':
+            for js in jours_semaine:
+                abo = AbonnementMagasinRapport.objects.create(
+                    email=email, magasins=magasins_str, sections=sections_str,
+                    sections_personnalisees=personnalise,
+                    frequence=freq, jour_semaine=js, jour_mois=None,
+                    heure_envoi=heure_envoi,
+                )
+                ids_crees.append(abo.id)
+        else:
+            abo = AbonnementMagasinRapport.objects.create(
+                email=email, magasins=magasins_str, sections=sections_str,
+                sections_personnalisees=personnalise,
+                frequence=freq, jour_semaine=None,
+                jour_mois=jour_mois if freq == 'mensuel' else None,
+                heure_envoi=heure_envoi,
+            )
+            ids_crees.append(abo.id)
     return JsonResponse({'status': 'created', 'ids': ids_crees})
 
 

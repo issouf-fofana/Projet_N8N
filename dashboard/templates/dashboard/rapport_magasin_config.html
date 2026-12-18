@@ -162,16 +162,30 @@
           </div>
         </div>
         <div id="blocJourSemaine" style="display:none;">
-          <label style="font-size:13px; font-weight:600; display:block; margin-bottom:4px;">Jour d'envoi</label>
-          <select id="nouveauJourSemaine" class="form-control form-control-sm">
-            <option value="0">Lundi</option>
-            <option value="1">Mardi</option>
-            <option value="2">Mercredi</option>
-            <option value="3">Jeudi</option>
-            <option value="4" selected>Vendredi</option>
-            <option value="5">Samedi</option>
-            <option value="6">Dimanche</option>
-          </select>
+          <label style="font-size:13px; font-weight:600; display:block; margin-bottom:4px;">Jour(s) d'envoi</label>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <label style="font-size:13px; font-weight:normal; display:flex; align-items:center; gap:3px;">
+              <input type="checkbox" class="case-jour-semaine" value="0"> Lun
+            </label>
+            <label style="font-size:13px; font-weight:normal; display:flex; align-items:center; gap:3px;">
+              <input type="checkbox" class="case-jour-semaine" value="1"> Mar
+            </label>
+            <label style="font-size:13px; font-weight:normal; display:flex; align-items:center; gap:3px;">
+              <input type="checkbox" class="case-jour-semaine" value="2"> Mer
+            </label>
+            <label style="font-size:13px; font-weight:normal; display:flex; align-items:center; gap:3px;">
+              <input type="checkbox" class="case-jour-semaine" value="3"> Jeu
+            </label>
+            <label style="font-size:13px; font-weight:normal; display:flex; align-items:center; gap:3px;">
+              <input type="checkbox" class="case-jour-semaine" value="4" checked> Ven
+            </label>
+            <label style="font-size:13px; font-weight:normal; display:flex; align-items:center; gap:3px;">
+              <input type="checkbox" class="case-jour-semaine" value="5"> Sam
+            </label>
+            <label style="font-size:13px; font-weight:normal; display:flex; align-items:center; gap:3px;">
+              <input type="checkbox" class="case-jour-semaine" value="6"> Dim
+            </label>
+          </div>
         </div>
         <div id="blocJourMois" style="display:none;">
           <label style="font-size:13px; font-weight:600; display:block; margin-bottom:4px;">Jour du mois</label>
@@ -350,7 +364,7 @@ function creerAbonnement() {
   const tousMagasins = document.getElementById('nouveauTousMagasins').checked;
   const codes = Array.from(document.querySelectorAll('.case-magasin:checked')).map(c => c.value);
   const frequences = Array.from(document.querySelectorAll('.case-frequence:checked')).map(c => c.value);
-  const jourSemaine = document.getElementById('nouveauJourSemaine').value;
+  const joursSemaine = Array.from(document.querySelectorAll('.case-jour-semaine:checked')).map(c => c.value);
   const jourMois = document.getElementById('nouveauJourMois').value;
   const heureEnvoi = document.getElementById('nouvelleHeureEnvoi').value;
   const statut = document.getElementById('statutCreation');
@@ -367,8 +381,13 @@ function creerAbonnement() {
     statut.style.color = '#dc2626';
     return;
   }
+  if (frequences.includes('hebdomadaire') && joursSemaine.length === 0) {
+    statut.textContent = '✗ Sélectionnez au moins un jour pour l\'envoi hebdomadaire.';
+    statut.style.color = '#dc2626';
+    return;
+  }
   frequences.forEach(f => form.append('frequences', f));
-  if (frequences.includes('hebdomadaire')) form.append('jour_semaine', jourSemaine);
+  joursSemaine.forEach(j => form.append('jours_semaine', j));
   if (frequences.includes('mensuel')) form.append('jour_mois', jourMois);
   form.append('heure_envoi', heureEnvoi);
 
